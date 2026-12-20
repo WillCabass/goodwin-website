@@ -1,0 +1,17 @@
+<% const sb = typeof sbOpts !== 'undefined' ? sbOpts : {}; const fx = sb.f || {}; const dealSel = sb.deal || 'sale'; %>
+<form class="searchbar" action="<%= u(dealSel === 'rent' ? '/rent' : '/buy') %>" method="get" data-searchbar>
+  <div class="deal-tabs">
+    <label><input type="radio" name="_deal" value="sale" <%= dealSel !== 'rent' ? 'checked' : '' %>><span><%= t.buy %></span></label>
+    <label><input type="radio" name="_deal" value="rent" <%= dealSel === 'rent' ? 'checked' : '' %>><span><%= t.rent %></span></label>
+  </div>
+  <div class="sb-fields">
+    <select name="type" aria-label="<%= t.type %>"><option value=""><%= t.type %></option><% for (const k of TYPES) { %><option value="<%= k %>" <%= fx.type===k?'selected':'' %>><%= d('type', k) %></option><% } %></select>
+    <select name="area" aria-label="<%= t.area %>"><option value=""><%= t.area %></option><% for (const a of (sb.areas||[])) { %><option value="<%= a.slug %>" <%= fx.area===a.slug?'selected':'' %>><%= loc(a,'name') %></option><% } %></select>
+    <select name="beds" aria-label="<%= t.beds %>"><option value=""><%= t.beds %></option><option value="0"><%= t.studio %></option><% for (const b of [1,2,3,4]) { %><option value="<%= b %>"><%= b %><%= b===4?'+':'' %></option><% } %></select>
+    <select name="pmax" aria-label="<%= t.price %>" data-sale-prices="3000000,5000000,8000000,12000000,20000000,40000000" data-rent-prices="15000,25000,40000,60000,100000,200000">
+      <option value=""><%= t.price %></option>
+    </select>
+    <input name="q" placeholder="<%= lang==='ru'?'ID, проект…':'Ref, project…' %>" aria-label="Keyword">
+    <button class="btn btn-gold" type="submit">🔍 <%= t.search %></button>
+  </div>
+</form>

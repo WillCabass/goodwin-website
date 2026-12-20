@@ -1,0 +1,107 @@
+<%- include('_head') %>
+<% const am = json(l.amenities || '[]'); const sel = (a,b) => String(a ?? '') === String(b ?? '') ? 'selected' : ''; %>
+<div class="topbar">
+  <h1><%= l.id ? l.ref : 'New listing' %></h1>
+  <div class="actions">
+    <% if (l.id) { %>
+      <a class="btn sec" href="/property/<%= l.slug %>" target="_blank">↗ View on site</a>
+      <form method="post" action="/admin/listings/<%= l.id %>/duplicate"><button class="btn sec">Duplicate</button></form>
+      <form method="post" action="/admin/listings/<%= l.id %>/delete" onsubmit="return confirm('Delete this listing and its photos? This cannot be undone.')"><button class="btn danger">Delete</button></form>
+    <% } %>
+  </div>
+</div>
+<form method="post" action="/admin/listings/save" enctype="multipart/form-data" class="lform" id="lform">
+  <input type="hidden" name="id" value="<%= l.id || '' %>">
+  <div class="cols wide">
+    <div>
+      <section class="card"><h2>Main</h2>
+        <div class="g4">
+          <label>Deal<select name="deal"><option value="sale" <%= sel(l.deal,'sale') %>>Sale</option><option value="rent" <%= sel(l.deal,'rent') %>>Rent</option><option value="both" <%= sel(l.deal,'both') %>>Sale + rent</option></select></label>
+          <label>Type<select name="type"><% for (const k of Object.keys(DICT.type)) { %><option value="<%= k %>" <%= sel(l.type,k) %>><%= DICT.type[k].en %></option><% } %></select></label>
+          <label>Status<select name="status"><% for (const s of ['draft','published','reserved','sold','rented']) { %><option <%= sel(l.status,s) %>><%= s %></option><% } %></select></label>
+          <label>Ref<input name="ref" value="<%= l.ref || '' %>" placeholder="auto"></label>
+        </div>
+        <div class="tabs" data-tabs><button type="button" class="on" data-tab="en">🇬🇧 EN</button><button type="button" data-tab="ru">🇷🇺 RU</button></div>
+        <div data-pane="en"><label>Title (EN) *<input name="title_en" required value="<%= l.title_en || '' %>" placeholder="2BR sea-view condo in Riviera Jomtien"></label>
+          <label>Description (EN)<textarea name="description_en" rows="9"><%= l.description_en || '' %></textarea></label></div>
+        <div data-pane="ru" hidden><label>Title (RU)<input name="title_ru" value="<%= l.title_ru || '' %>"></label>
+          <label>Description (RU)<textarea name="description_ru" rows="9"><%= l.description_ru || '' %></textarea></label></div>
+      </section>
+
+      <section class="card"><h2>Price</h2>
+        <div class="g4">
+          <label>Sale price, ฿<input name="price_sale" inputmode="numeric" value="<%= l.price_sale || '' %>"></label>
+          <label>Rent per month, ฿<input name="price_rent" inputmode="numeric" value="<%= l.price_rent || '' %>"></label>
+          <label>Old price, ฿ <small>(shows “price drop”)</small><input name="price_old" inputmode="numeric" value="<%= l.price_old || '' %>"></label>
+          <label>Rental yield, % <small>(auto if empty)</small><input name="rental_yield" value="<%= l.rental_yield || '' %>"></label>
+        </div>
+      </section>
+
+      <section class="card"><h2>Parameters</h2>
+        <div class="g4">
+          <label>Bedrooms <small>(0 = studio)</small><input name="bedrooms" type="number" min="0" value="<%= l.bedrooms ?? '' %>"></label>
+          <label>Bathrooms<input name="bathrooms" type="number" min="0" value="<%= l.bathrooms ?? '' %>"></label>
+          <label>Living area, m²<input name="area_sqm" value="<%= l.area_sqm || '' %>"></label>
+          <label>Land, m²<input name="land_sqm" value="<%= l.land_sqm || '' %>"></label>
+          <label>Floor<input name="floor" type="number" value="<%= l.floor || '' %>"></label>
+          <label>Floors total<input name="floors_total" type="number" value="<%= l.floors_total || '' %>"></label>
+          <label>Ownership<select name="ownership"><% for (const k of Object.keys(DICT.ownership)) { %><option value="<%= k %>" <%= sel(l.ownership,k) %>><%= DICT.ownership[k].en %></option><% } %></select></label>
+          <label>View<select name="view"><option value="">—</option><% for (const k of Object.keys(DICT.view)) { %><option value="<%= k %>" <%= sel(l.view,k) %>><%= DICT.view[k].en %></option><% } %></select></label>
+          <label>Furnished<select name="furnished"><% for (const k of Object.keys(DICT.furnished)) { %><option value="<%= k %>" <%= sel(l.furnished,k) %>><%= DICT.furnished[k].en %></option><% } %></select></label>
+          <label class="ck"><input type="checkbox" name="pet_friendly" <%= l.pet_friendly?'checked':'' %>> Pet friendly</label>
+        </div>
+        <h3>Amenities</h3>
+        <div class="amen-grid"><% for (const k of Object.keys(DICT.amenity)) { %><label class="ck"><input type="checkbox" name="amenities" value="<%= k %>" <%= am.includes(k)?'checked':'' %>> <%= DICT.amenity[k].en %></label><% } %></div>
+      </section>
+
+      <section class="card"><h2>Photos</h2>
+        <p class="muted small">Drag to reorder — the first photo is the cover. Uploads are converted to WebP (1600px + 640px thumbnail) automatically.</p>
+        <div class="photos" id="photos">
+          <% for (const p of photos) { %><div class="ph" draggable="true" data-id="<%= p.id %>"><img src="<%= img(p.file) %>" alt=""><button type="button" class="ph-del" data-del="<%= p.id %>" title="Delete">✕</button></div><% } %>
+        </div>
+        <input type="hidden" name="photo_order" id="photo_order">
+        <label class="drop">📷 Drop photos here or click to upload (up to 40)<input type="file" name="photos" multiple accept="image/*" id="photo_input"></label>
+        <div id="preview" class="photos"></div>
+      </section>
+
+      <section class="card"><h2>Media & map</h2>
+        <div class="g2">
+          <label>YouTube / video URL<input name="video_url" value="<%= l.video_url || '' %>"></label>
+          <label>360° tour URL<input name="tour_url" value="<%= l.tour_url || '' %>"></label>
+          <label>Latitude<input name="lat" value="<%= l.lat || '' %>" placeholder="12.8851"></label>
+          <label>Longitude<input name="lng" value="<%= l.lng || '' %>" placeholder="100.8763"></label>
+        </div>
+        <p class="muted small">Tip: right-click the place in Google Maps → copy coordinates → paste “12.88, 100.87” into Latitude and it will split automatically.</p>
+      </section>
+
+      <section class="card"><h2>SEO</h2>
+        <label>URL slug<input name="slug" value="<%= l.slug || '' %>" placeholder="auto from title + ref"></label>
+        <% if (l.id) { %><label class="ck"><input type="checkbox" name="keep_slug" checked> Keep current URL (recommended once indexed)</label><% } %>
+        <label>Meta title<input name="meta_title" value="<%= l.meta_title || '' %>" maxlength="70" placeholder="auto"></label>
+        <label>Meta description<textarea name="meta_description" rows="2" maxlength="170" placeholder="auto: first 160 chars of description"><%= l.meta_description || '' %></textarea></label>
+      </section>
+    </div>
+
+    <div>
+      <section class="card sticky">
+        <button class="btn full big">💾 Save</button>
+        <h3>Placement</h3>
+        <label class="ck"><input type="checkbox" name="featured" <%= l.featured?'checked':'' %>> ⭐ Featured (home page, top of search)</label>
+        <label class="ck"><input type="checkbox" name="hot" <%= l.hot?'checked':'' %>> 🔥 Hot deal</label>
+        <label class="ck"><input type="checkbox" name="exclusive" <%= l.exclusive?'checked':'' %>> 💎 Exclusive</label>
+        <h3>Location</h3>
+        <label>Area<select name="area_id"><option value="">—</option><% for (const a of areas) { %><option value="<%= a.id %>" <%= sel(l.area_id,a.id) %>><%= a.name_en %></option><% } %></select></label>
+        <label>Project<select name="project_id"><option value="">—</option><% for (const p of projects) { %><option value="<%= p.id %>" <%= sel(l.project_id,p.id) %>><%= p.name %></option><% } %></select></label>
+        <h3>Agent</h3>
+        <label>Responsible agent<select name="agent_id"><option value="">—</option><% for (const a of agents) { %><option value="<%= a.id %>" <%= sel(l.agent_id,a.id) %>><%= a.name %></option><% } %></select></label>
+        <h3>Private (not shown on site)</h3>
+        <label>Owner name<input name="owner_name" value="<%= l.owner_name || '' %>"></label>
+        <label>Owner phone<input name="owner_phone" value="<%= l.owner_phone || '' %>"></label>
+        <label>Internal note<textarea name="internal_note" rows="3"><%= l.internal_note || '' %></textarea></label>
+        <% if (l.id) { %><p class="muted small">Views: <%= l.views %> · Created <%= (l.created_at||'').slice(0,10) %></p><% } %>
+      </section>
+      <% if (typeof leads !== 'undefined' && leads.length) { %><section class="card"><h3>Leads for this listing</h3><% for (const ld of leads) { %><div class="small"><b><%= ld.name || '—' %></b> <%= ld.phone %> <span class="muted"><%= ld.created_at.slice(0,10) %></span></div><% } %></section><% } %>
+    </div>
+  </div>
+</form>
+<%- include('_foot') %>

@@ -1,0 +1,42 @@
+</main>
+<footer class="ftr">
+  <div class="wrap ftr-grid">
+    <div>
+      <div class="logo light"><svg viewBox="0 0 40 40" width="30" height="30"><rect rx="9" width="40" height="40" fill="var(--gold)"/><path d="M9 21 20 11l11 10v9a1 1 0 0 1-1 1h-6v-7h-8v7h-6a1 1 0 0 1-1-1z" fill="var(--navy)"/></svg><span><b>Goodwin</b> Properties</span></div>
+      <p class="muted"><%= t.footer_about %></p>
+      <p class="muted small"><%= settings.address %></p>
+    </div>
+    <div>
+      <h4><%= t.buy %></h4>
+      <% for (const k of ['condo','house','villa','townhouse','land','commercial']) { %><a href="<%= u('/buy/' + k) %>"><%= d('type', k, true) %></a><% } %>
+    </div>
+    <div>
+      <h4><%= t.rent %></h4>
+      <% for (const k of ['condo','house','villa']) { %><a href="<%= u('/rent/' + k) %>"><%= d('type', k, true) %></a><% } %>
+      <h4 style="margin-top:16px"><%= t.collections %></h4>
+      <% for (const k of ['hot','price-drop','high-yield']) { %><a href="<%= u('/collections/' + k) %>"><%= d('collections', k) %></a><% } %>
+    </div>
+    <div>
+      <h4><%= t.contact %></h4>
+      <a href="tel:<%= settings.phone.replace(/\s/g,'') %>" data-track="call"><%= settings.phone %></a>
+      <a href="https://wa.me/<%= settings.whatsapp %>" target="_blank" rel="noopener" data-track="whatsapp">WhatsApp</a>
+      <a href="https://line.me/R/ti/p/<%= encodeURIComponent(settings.line_id) %>" target="_blank" rel="noopener" data-track="line">LINE <%= settings.line_id %></a>
+      <% if (settings.telegram) { %><a href="https://t.me/<%= settings.telegram.replace('@','') %>" target="_blank" rel="noopener" data-track="telegram">Telegram</a><% } %>
+      <a href="mailto:<%= settings.email %>"><%= settings.email %></a>
+      <div class="socials"><% if (settings.facebook) { %><a href="<%= settings.facebook %>" target="_blank" rel="noopener">Facebook</a><% } %><% if (settings.instagram) { %><a href="<%= settings.instagram %>" target="_blank" rel="noopener">Instagram</a><% } %><% if (settings.youtube) { %><a href="<%= settings.youtube %>" target="_blank" rel="noopener">YouTube</a><% } %></div>
+    </div>
+  </div>
+  <div class="wrap ftr-bottom"><span>© <%= new Date().getFullYear() %> <%= settings.company_name %>. <%= t.all_rights %>.</span><a href="<%= u('/privacy') %>"><%= t.privacy %></a></div>
+</footer>
+
+<div class="mbar">
+  <a href="tel:<%= settings.phone.replace(/\s/g,'') %>" data-track="call">📞 <%= t.call %></a>
+  <a href="https://wa.me/<%= settings.whatsapp %>" target="_blank" rel="noopener" data-track="whatsapp" class="wa">WhatsApp</a>
+  <a href="https://line.me/R/ti/p/<%= encodeURIComponent(settings.line_id) %>" target="_blank" rel="noopener" data-track="line" class="line">LINE</a>
+</div>
+<div class="compare-bar" hidden><span><b class="cmp-n">0</b> / 4</span><a class="btn sm" href="<%= u('/compare') %>"><%= t.compare %></a><button type="button" class="link" onclick="Compare.clear()">✕</button></div>
+<script>window.I18N = { sent_ok: <%- JSON.stringify(t.sent_ok) %>, lang: '<%= lang %>' };</script>
+<script src="/js/site.js" defer></script>
+<%- typeof footExtra !== 'undefined' ? footExtra : '' %>
+</body>
+</html>

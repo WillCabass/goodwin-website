@@ -1,0 +1,41 @@
+<%- include('_head') %>
+<h1>Settings</h1>
+<form method="post" class="lform">
+<div class="cols wide2">
+  <section class="card"><h2>Company & contacts</h2>
+    <label>Company name<input name="company_name" value="<%= s.company_name %>"></label>
+    <label>Tagline EN<input name="tagline_en" value="<%= s.tagline_en %>"></label>
+    <label>Tagline RU<input name="tagline_ru" value="<%= s.tagline_ru %>"></label>
+    <div class="g2">
+      <label>Phone<input name="phone" value="<%= s.phone %>"></label>
+      <label>WhatsApp (digits, intl.)<input name="whatsapp" value="<%= s.whatsapp %>"></label>
+      <label>LINE ID<input name="line_id" value="<%= s.line_id %>"></label>
+      <label>Telegram username<input name="telegram" value="<%= s.telegram %>"></label>
+      <label>Email<input name="email" value="<%= s.email %>"></label>
+      <label>Facebook URL<input name="facebook" value="<%= s.facebook %>"></label>
+      <label>Instagram URL<input name="instagram" value="<%= s.instagram %>"></label>
+      <label>YouTube URL<input name="youtube" value="<%= s.youtube %>"></label>
+    </div>
+    <label>Address<input name="address" value="<%= s.address %>"></label>
+    <div class="g4"><label>Google rating<input name="google_rating" value="<%= s.google_rating %>"></label><label>Reviews count<input name="google_reviews" value="<%= s.google_reviews %>"></label><label>Years on market<input name="years" value="<%= s.years %>"></label></div>
+  </section>
+  <section>
+    <div class="card"><h2>Currency rates (1 THB = …)</h2>
+      <div class="g4"><% for (const c of ['USD','EUR','RUB','CNY']) { %><label><%= c %><input name="rate_<%= c %>" value="<%= s['rate_' + c] %>"></label><% } %></div>
+      <p class="muted small">Prices are stored in THB; other currencies are shown “for reference”.</p>
+    </div>
+    <div class="card"><h2>Lead routing</h2>
+      <label>Webhook URL (Kommo / Make / Zapier / n8n)<input name="kommo_webhook" value="<%= s.kommo_webhook %>" placeholder="https://…"></label>
+      <p class="muted small">Every lead is POSTed as JSON: name, phone, email, messenger, message, listing_ref, price, page_url, utm_*, gclid, fbclid.</p>
+      <div class="g2"><label>Telegram bot token<input name="telegram_bot_token" value="<%= s.telegram_bot_token %>"></label><label>Telegram chat ID<input name="telegram_chat_id" value="<%= s.telegram_chat_id %>"></label></div>
+    </div>
+    <div class="card"><h2>Analytics</h2>
+      <div class="g2"><label>GTM container ID<input name="gtm_id" value="<%= s.gtm_id %>" placeholder="GTM-XXXXXXX"></label><label>Meta Pixel ID<input name="meta_pixel_id" value="<%= s.meta_pixel_id %>"></label></div>
+      <label>Extra &lt;head&gt; code<textarea name="head_code" rows="4"><%= s.head_code %></textarea></label>
+      <p class="muted small">dataLayer events: <code>generate_lead</code> (form), <code>contact_click</code> (channel: whatsapp/line/call/telegram), <code>add_to_wishlist</code>.</p>
+    </div>
+  </section>
+</div>
+<button class="btn big">💾 Save settings</button>
+</form>
+<%- include('_foot') %>

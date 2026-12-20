@@ -1,0 +1,6 @@
+<%- include('_head') %>
+<div class="topbar"><h1>Projects</h1><a class="btn" href="/admin/projects/new">＋ Add project</a></div>
+<div class="card p0"><table class="tbl list"><tr><th></th><th>Name</th><th>Area</th><th>Developer</th><th>Stage</th><th>Year</th><th>Listings</th><th></th></tr>
+<% for (const p of rows) { %><tr><td><img class="thumb" src="<%= img(p.cover) %>" alt=""></td><td><a href="/admin/projects/<%= p.id %>"><b><%= p.name %></b></a> <%= p.featured?'⭐':'' %></td><td><%= p.area || '' %></td><td><%= p.developer || '' %></td><td><%= p.stage %></td><td><%= p.completion_year || '' %></td><td><a href="/admin/listings?q=<%= encodeURIComponent(p.name) %>"><%= p.n %></a></td><td><a href="/projects/<%= p.slug %>" target="_blank">↗</a></td></tr><% } %>
+</table></div>
+<%- include('_foot') %>

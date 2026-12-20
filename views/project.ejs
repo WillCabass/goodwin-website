@@ -1,0 +1,29 @@
+<% const footExtra = `<link rel="stylesheet" href="/vendor/leaflet/leaflet.css"><script src="/vendor/leaflet/leaflet.js" defer></script>`; %>
+<%- include('partials/head') %>
+<div class="wrap crumbs"><a href="<%= u('/') %>"><%= t.home %></a> › <a href="<%= u('/projects') %>"><%= t.projects %></a> › <%= p.name %></div>
+<section class="wrap proj-hero">
+  <img src="<%= img(p.cover, 'lg') %>" alt="<%= p.name %>">
+  <div class="panel">
+    <span class="b b-navy"><%= t['stage_' + p.stage] %></span>
+    <h1><%= p.name %></h1>
+    <p class="loc">📍 <a href="<%= u('/buy/' + (p.area_slug||'')) %>"><%= lang==='ru' ? (p.area_name_ru||p.area_name_en) : p.area_name_en %></a>, Pattaya</p>
+    <ul class="facts compact">
+      <% if (p.developer) { %><li><span><%= t.developer %></span><b><%= p.developer %></b></li><% } %>
+      <% if (p.completion_year) { %><li><span><%= t.completion %></span><b><%= p.completion_year %></b></li><% } %>
+      <% if (p.floors) { %><li><span><%= lang==='ru'?'Этажей':'Floors' %></span><b><%= p.floors %></b></li><% } %>
+      <% if (p.units) { %><li><span><%= t.units %></span><b><%= p.units %></b></li><% } %>
+      <% if (p.price_from) { %><li><span><%= t.price %></span><b><%= t.from %> <%= money(p.price_from, {short:true}) %></b></li><% } %>
+    </ul>
+    <a class="btn btn-wa full" href="https://wa.me/<%= settings.whatsapp %>?text=<%= encodeURIComponent((lang==='ru'?'Интересует проект ':'Interested in ') + p.name) %>" target="_blank" rel="noopener" data-track="whatsapp"><%= lang==='ru'?'Запросить прайс и планировки':'Get price list & floor plans' %></a>
+  </div>
+</section>
+<div class="wrap detail">
+  <div class="detail-main">
+    <% if (loc(p,'description')) { %><section class="block"><h2><%= t.description %></h2><div class="descr"><%- esc(loc(p,'description')).replace(/\n/g,'<br>') %></div></section><% } %>
+    <% if (facilities.length) { %><section class="block"><h2><%= t.amenities %></h2><ul class="amen"><% for (const a of facilities) { %><li>✓ <%= d('amenity', a) %></li><% } %></ul></section><% } %>
+    <% if (p.lat) { %><section class="block"><h2><%= t.location %></h2><div id="lmap" class="map small" data-lat="<%= p.lat %>" data-lng="<%= p.lng %>"></div></section><% } %>
+  </div>
+  <aside class="detail-side"><div class="panel sticky"><%- include('partials/lead-form', { leadOpts: { kind: 'enquiry', title: lang==='ru'?'Получить прайс-лист':'Request price list', message: p.name } }) %></div></aside>
+</div>
+<% if (units.length) { %><section class="wrap sec"><div class="sec-h"><h2><%= lang==='ru'?'Объекты в этом проекте':'Units for sale & rent in ' + p.name %> (<%= units.length %>)</h2></div><div class="grid"><%- include('partials/cards', { rows: units }) %></div></section><% } %>
+<%- include('partials/foot', { footExtra }) %>

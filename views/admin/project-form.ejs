@@ -1,0 +1,30 @@
+<%- include('_head') %>
+<% const fac = json(p.facilities || '[]'); const sel = (a,b) => String(a ?? '') === String(b ?? '') ? 'selected' : ''; %>
+<div class="topbar"><h1><%= p.id ? p.name : 'New project' %></h1>
+<% if (p.id) { %><form method="post" action="/admin/projects/<%= p.id %>/delete" onsubmit="return confirm('Delete project? Listings stay but lose the link.')"><button class="btn danger">Delete</button></form><% } %></div>
+<form method="post" action="/admin/projects/save" enctype="multipart/form-data" class="card lform">
+  <input type="hidden" name="id" value="<%= p.id || '' %>">
+  <div class="g4">
+    <label>Name *<input name="name" required value="<%= p.name || '' %>"></label>
+    <label>Slug<input name="slug" value="<%= p.slug || '' %>" placeholder="auto"></label>
+    <label>Area<select name="area_id"><option value="">—</option><% for (const a of areas) { %><option value="<%= a.id %>" <%= sel(p.area_id,a.id) %>><%= a.name_en %></option><% } %></select></label>
+    <label>Developer<input name="developer" value="<%= p.developer || '' %>"></label>
+    <label>Stage<select name="stage"><option value="ready" <%= sel(p.stage,'ready') %>>Ready</option><option value="under_construction" <%= sel(p.stage,'under_construction') %>>Under construction</option><option value="off_plan" <%= sel(p.stage,'off_plan') %>>Off-plan</option></select></label>
+    <label>Completion year<input name="completion_year" type="number" value="<%= p.completion_year || '' %>"></label>
+    <label>Floors<input name="floors" type="number" value="<%= p.floors || '' %>"></label>
+    <label>Units<input name="units" type="number" value="<%= p.units || '' %>"></label>
+    <label>Price from, ฿<input name="price_from" value="<%= p.price_from || '' %>"></label>
+    <label>Latitude<input name="lat" value="<%= p.lat || '' %>"></label>
+    <label>Longitude<input name="lng" value="<%= p.lng || '' %>"></label>
+    <label class="ck"><input type="checkbox" name="featured" <%= p.featured?'checked':'' %>> ⭐ Featured</label>
+  </div>
+  <label>Description (EN)<textarea name="description_en" rows="6"><%= p.description_en || '' %></textarea></label>
+  <label>Description (RU)<textarea name="description_ru" rows="6"><%= p.description_ru || '' %></textarea></label>
+  <h3>Facilities</h3>
+  <div class="amen-grid"><% for (const k of Object.keys(DICT.amenity)) { %><label class="ck"><input type="checkbox" name="facilities" value="<%= k %>" <%= fac.includes(k)?'checked':'' %>> <%= DICT.amenity[k].en %></label><% } %></div>
+  <h3>Cover image</h3>
+  <% if (p.cover) { %><img src="<%= img(p.cover) %>" class="cover-prev" alt=""><% } %>
+  <input type="file" name="cover" accept="image/*">
+  <p><button class="btn big">💾 Save</button></p>
+</form>
+<%- include('_foot') %>

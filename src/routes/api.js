@@ -1,0 +1,71 @@
+const express = require('express');
+const { db } = require('../db');
+const { T, d, loc, LANGS } = require('../i18n');
+const { search, BASE, COLS } = require('../lib/search');
+const { forwardLead } = require('../lib/notify');
+const { toInt } = require('../lib/util');
+
+const router = express.Router();
+
+function setLang(req, res) {
+  const lang = LANGS.includes(req.query.lang) ? req.query.lang : 'en';
+  const prefix = lang === 'en' ? '' : '/' + lang;
+  Object.assign(res.locals, { lang, t: T[lang], d: (g, k, p) => d(g, k, lang, p), loc: (o, f) => loc(o, f, lang), u: (p = '/') => (prefix + p).replace(/\/+$/, '') || '/' });
+}
+
+// Lead capture from every form on the site. Simple honeypot + rate limit per IP.
+const recent = new Map();
+router.post('/leads', async (req, res) => {
+  const b = req.body || {};
+  if (b.website) return res.json({ ok: true }); // honeypot field filled → bot
+  const ip = req.ip;
+  const now = Date.now();
+  const hits = (recent.get(ip) || []).filter(t => now - t < 10 * 60 * 1000);
+  if (hits.length >= 5) return res.status(429).json({ ok: false, error: 'Too many requests' });
+  hits.push(now); recent.set(ip, hits);
+
+  const phone = String(b.phone || '').trim().slice(0, 40);
+  const email = String(b.email || '').trim().slice(0, 120);
+  if (!phone && !email) return res.status(400).json({ ok: false, error: 'Phone or email required' });
+
+  const lead = {
+    kind: ['enquiry', 'viewing', 'valuation', 'list_property', 'callback', 'request'].includes(b.kind) ? b.kind : 'enquiry',
+    name: String(b.name || '').slice(0, 120), phone, email,
+    messenger: String(b.messenger || '').slice(0, 40),
+    message: String(b.message || '').slice(0, 3000),
+    listing_id: toInt(b.listing_id),
+    page_url: String(b.page_url || req.get('referer') || '').slice(0, 500),
+    lang: String(b.lang || '').slice(0, 5),
+    utm_source: b.utm_source || null, utm_medium: b.utm_medium || null, utm_campaign: b.utm_campaign || null,
+    utm_term: b.utm_term || null, utm_content: b.utm_content || null,
+    gclid: b.gclid || null, fbclid: b.fbclid || null, referrer: b.referrer || null,
+  };
+  const info = db.prepare(`INSERT INTO leads (kind,name,phone,email,messenger,message,listing_id,page_url,lang,utm_source,utm_medium,utm_campaign,utm_term,utm_content,gclid,fbclid,referrer)
+    VALUES (@kind,@name,@phone,@email,@messenger,@message,@listing_id,@page_url,@lang,@utm_source,@utm_medium,@utm_campaign,@utm_term,@utm_content,@gclid,@fbclid,@referrer)`).run(lead);
+  lead.id = info.lastInsertRowid;
+  forwardLead(lead).catch(() => {});
+  res.json({ ok: true, id: lead.id });
+});
+
+// Markers for the map view (same filters as the search page)
+router.get('/map', (req, res) => {
+  const r = search({ ...req.query, per: 200 });
+  const lang = LANGS.includes(req.query.lang) ? req.query.lang : 'en';
+  res.json(r.rows.filter(x => x.lat && x.lng).map(x => ({
+    id: x.id, lat: x.lat, lng: x.lng, slug: x.slug, ref: x.ref,
+    title: loc(x, 'title', lang), price_sale: x.price_sale, price_rent: x.price_rent, deal: x.deal,
+    beds: x.bedrooms, size: x.area_sqm, cover: x.cover,
+  })));
+});
+
+// Server-rendered cards for favorites / compare (ids stored in localStorage)
+router.get('/cards', (req, res) => {
+  setLang(req, res);
+  const ids = String(req.query.ids || '').split(',').map(Number).filter(Boolean).slice(0, 50);
+  if (!ids.length) return res.send('');
+  const rows = db.prepare(`SELECT ${COLS} ${BASE} WHERE l.id IN (${ids.map(() => '?').join(',')}) AND l.status != 'draft'`).all(...ids);
+  if (req.query.mode === 'compare') return res.render('partials/compare-table', { rows });
+  res.render('partials/cards', { rows });
+});
+
+module.exports = router;

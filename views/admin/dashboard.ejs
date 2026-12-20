@@ -1,0 +1,24 @@
+<%- include('_head') %>
+<h1>Dashboard</h1>
+<div class="kpis">
+  <a href="/admin/listings?status=published"><b><%= stats.published %></b><span>Published</span></a>
+  <a href="/admin/listings?status=draft"><b><%= stats.drafts %></b><span>Drafts</span></a>
+  <a href="/admin/listings?status=sold"><b><%= stats.sold %></b><span>Sold / rented</span></a>
+  <a href="/admin/projects"><b><%= stats.projects %></b><span>Projects</span></a>
+  <a href="/admin/leads?status=new" class="hl"><b><%= stats.leadsNew %></b><span>New leads</span></a>
+  <a href="/admin/leads"><b><%= stats.leads7 %></b><span>Leads, 7 days</span></a>
+</div>
+<div class="cols">
+  <section class="card"><h2>Latest leads</h2>
+    <table class="tbl"><% for (const l of leads) { %><tr><td><span class="st st-<%= l.status %>"><%= l.status %></span></td><td><b><%= l.name || '—' %></b><br><span class="muted"><%= l.phone %> <%= l.messenger ? '· ' + l.messenger : '' %></span></td><td><%= l.kind %><%= l.ref ? ' · ' + l.ref : '' %></td><td class="muted"><%= l.utm_source || (l.gclid ? 'google' : 'direct') %></td><td class="muted"><%= l.created_at.slice(5,16) %></td></tr><% } %></table>
+    <a href="/admin/leads">All leads →</a>
+  </section>
+  <section class="card"><h2>Lead sources, 30 days</h2>
+    <% const mx = Math.max(1, ...sources.map(s=>s.n)); for (const s of sources) { %><div class="bar"><span><%= s.src %></span><i style="width:<%= s.n/mx*100 %>%"></i><b><%= s.n %></b></div><% } %>
+    <% if (!sources.length) { %><p class="muted">No leads yet.</p><% } %>
+    <h2 style="margin-top:24px">Most viewed listings</h2>
+    <table class="tbl"><tr><th>Ref</th><th>Title</th><th>Views</th><th>Leads</th></tr><% for (const t of top) { %><tr><td><a href="/admin/listings/<%= t.id %>"><%= t.ref %></a></td><td><%= t.title_en %></td><td><%= t.views %></td><td><%= t.leads %></td></tr><% } %></table>
+  </section>
+</div>
+<% if (noPhotos.length) { %><section class="card warn"><h2>⚠ Published without photos</h2><% for (const n of noPhotos) { %><a href="/admin/listings/<%= n.id %>"><%= n.ref %> — <%= n.title_en %></a><br><% } %></section><% } %>
+<%- include('_foot') %>

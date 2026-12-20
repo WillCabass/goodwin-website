@@ -1,0 +1,15 @@
+<%- include('partials/head') %>
+<section class="wrap sec two">
+  <div>
+    <h1><%= t.valuation_title %></h1>
+    <p class="lead"><%= t.valuation_sub %></p>
+    <ol class="steps">
+      <li><b><%= lang==='ru'?'Заявка':'Send a request' %></b><span class="muted"><%= lang==='ru'?'Оставьте контакты и пару слов об объекте.':'Leave your contacts and a few words about the property.' %></span></li>
+      <li><b><%= lang==='ru'?'Оценка за 24 часа':'Valuation in 24h' %></b><span class="muted"><%= lang==='ru'?'Сравним с реальными сделками и активными предложениями.':'Based on real deals and active competing listings.' %></span></li>
+      <li><b><%= lang==='ru'?'Съёмка и публикация':'Photos & launch' %></b><span class="muted"><%= lang==='ru'?'Фото, видео, 3D-тур, реклама в Google и Meta.':'Photos, video, 360° tour, Google & Meta ads.' %></span></li>
+      <li><b><%= lang==='ru'?'Сделка':'Closing' %></b><span class="muted"><%= lang==='ru'?'Проводим показы, ведём переговоры и переоформление.':'Viewings, negotiation and Land Office transfer.' %></span></li>
+    </ol>
+  </div>
+  <div class="panel"><%- include('partials/lead-form', { leadOpts: { kind: 'list_property', title: t.get_valuation, button: t.get_valuation, message: lang==='ru' ? 'Проект / район, тип, площадь, желаемая цена:' : 'Project / area, type, size, asking price:' } }) %></div>
+</section>
+<%- include('partials/foot') %>

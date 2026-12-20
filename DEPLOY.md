@@ -1,0 +1,32 @@
+# Деплой
+
+Приложение упаковано в Docker. Данные (SQLite + загруженные фото) живут в томе `/data`.
+При первом запуске на пустом томе автоматически заливаются демо-данные (`SEED_ON_EMPTY=1`).
+`NOINDEX=1` закрывает dev-копию от поисковиков (X-Robots-Tag + robots.txt). На боевом домене ставим `NOINDEX=0`.
+
+## Вариант A: свой VPS (рекомендую)
+Любой VPS c Ubuntu 22/24, 1 vCPU / 1–2 GB RAM (Hetzner, DigitalOcean Singapore, Vultr Bangkok и т.п.).
+
+1. DNS: A-запись `dev.realgoodwin.com` → IP сервера.
+2. На сервере:
+   ```bash
+   curl -fsSL https://get.docker.com | sh
+   git clone https://github.com/<owner>/goodwin-site.git /opt/goodwin-site
+   cd /opt/goodwin-site
+   cp .env.example .env && nano .env      # SITE_DOMAIN, BASE_URL, SESSION_SECRET, ADMIN_PASSWORD
+   docker compose up -d --build
+   ```
+   Caddy сам выпустит HTTPS-сертификат. Сайт: https://dev.realgoodwin.com, админка: /admin.
+3. Автодеплой при каждом пуше в `main` (GitHub Actions, `.github/workflows/deploy.yml`):
+   в репозитории Settings → Secrets: `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`; Settings → Variables: `DEPLOY_ENABLED=true`.
+
+Бэкап: `docker compose exec app sh -c 'tar czf - /data' > backup-$(date +%F).tgz`
+
+## Вариант B: Render.com (без сервера)
+New → Blueprint → выбрать репозиторий (используется `render.yaml`). План Starter + диск 2 GB, около $8–9 в месяц.
+Потом в Settings → Custom Domain добавить `dev.realgoodwin.com` и CNAME у регистратора.
+
+## Локально
+```bash
+npm install && npm run seed && npm start    # http://localhost:3000
+```

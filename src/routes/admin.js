@@ -1,0 +1,274 @@
+// CMS: listings, projects, areas, leads, team, settings.
+const express = require('express');
+const multer = require('multer');
+const bcrypt = require('bcryptjs');
+const { db, getSettings, setSetting } = require('../db');
+const { DICT, T, d } = require('../i18n');
+const { search } = require('../lib/search');
+const { processImage, removeImage } = require('../lib/images');
+const { slugify, toInt, toFloat, arr, json } = require('../lib/util');
+
+const router = express.Router();
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 15 * 1024 * 1024, files: 40 } });
+
+router.use((req, res, next) => {
+  Object.assign(res.locals, { lang: 'en', t: T.en, d: (g, k, p) => d(g, k, 'en', p), DICT, me: req.session.user, flash: req.session.flash });
+  delete req.session.flash;
+  next();
+});
+const flash = (req, msg) => { req.session.flash = msg; };
+
+// ---------- Auth ----------
+router.get('/login', (req, res) => res.render('admin/login', { title: 'Login', error: null }));
+router.post('/login', (req, res) => {
+  const u = db.prepare('SELECT * FROM users WHERE email=? AND active=1').get(String(req.body.email || '').toLowerCase().trim());
+  if (!u || !bcrypt.compareSync(String(req.body.password || ''), u.password_hash)) {
+    return res.status(401).render('admin/login', { title: 'Login', error: 'Wrong email or password' });
+  }
+  req.session.regenerate(() => {
+    req.session.user = { id: u.id, name: u.name, email: u.email, role: u.role };
+    res.redirect('/admin');
+  });
+});
+router.post('/logout', (req, res) => req.session.destroy(() => res.redirect('/admin/login')));
+
+router.use((req, res, next) => {
+  if (!req.session.user) return res.redirect('/admin/login');
+  res.locals.me = req.session.user;
+  res.locals.newLeads = db.prepare(`SELECT COUNT(*) n FROM leads WHERE status='new'`).get().n;
+  next();
+});
+const adminOnly = (req, res, next) => req.session.user.role === 'admin' ? next() : res.status(403).send('Admins only');
+
+// ---------- Dashboard ----------
+router.get('/', (req, res) => {
+  const c = (sql, ...a) => db.prepare(sql).get(...a).n;
+  const stats = {
+    published: c(`SELECT COUNT(*) n FROM listings WHERE status='published'`),
+    drafts: c(`SELECT COUNT(*) n FROM listings WHERE status='draft'`),
+    sold: c(`SELECT COUNT(*) n FROM listings WHERE status IN ('sold','rented')`),
+    leads7: c(`SELECT COUNT(*) n FROM leads WHERE created_at >= datetime('now','-7 days')`),
+    leadsNew: c(`SELECT COUNT(*) n FROM leads WHERE status='new'`),
+    projects: c(`SELECT COUNT(*) n FROM projects`),
+  };
+  const sources = db.prepare(`SELECT COALESCE(utm_source, CASE WHEN gclid IS NOT NULL THEN 'google (gclid)' WHEN fbclid IS NOT NULL THEN 'facebook (fbclid)' ELSE 'direct / organic' END) AS src, COUNT(*) n
+     FROM leads WHERE created_at >= datetime('now','-30 days') GROUP BY src ORDER BY n DESC`).all();
+  const top = db.prepare(`SELECT l.id, l.ref, l.title_en, l.views, (SELECT COUNT(*) FROM leads WHERE listing_id=l.id) AS leads FROM listings l ORDER BY l.views DESC LIMIT 8`).all();
+  const leads = db.prepare(`SELECT ld.*, l.ref FROM leads ld LEFT JOIN listings l ON l.id=ld.listing_id ORDER BY ld.id DESC LIMIT 8`).all();
+  const noPhotos = db.prepare(`SELECT id, ref, title_en FROM listings l WHERE status='published' AND NOT EXISTS (SELECT 1 FROM listing_photos p WHERE p.listing_id=l.id) LIMIT 10`).all();
+  res.render('admin/dashboard', { title: 'Dashboard', stats, sources, top, leads, noPhotos });
+});
+
+// ---------- Listings ----------
+router.get('/listings', (req, res) => {
+  const f = { ...req.query, per: 50 };
+  if (!f.sort) f.sort = 'new';
+  const result = search(f, { admin: true });
+  const agents = db.prepare('SELECT id,name FROM users ORDER BY name').all();
+  const areas = db.prepare('SELECT id,slug,name_en FROM areas ORDER BY sort,name_en').all();
+  res.render('admin/listings', { title: 'Listings', result, f: req.query, agents, areas });
+});
+
+function formData() {
+  return {
+    areas: db.prepare('SELECT id,name_en FROM areas ORDER BY sort,name_en').all(),
+    projects: db.prepare('SELECT id,name FROM projects ORDER BY name').all(),
+    agents: db.prepare('SELECT id,name FROM users WHERE active=1 ORDER BY name').all(),
+  };
+}
+function nextRef(type) {
+  const p = { condo: 'C', house: 'H', villa: 'V', townhouse: 'T', land: 'L', commercial: 'B' }[type] || 'X';
+  const n = db.prepare('SELECT COALESCE(MAX(id),0)+1 AS n FROM listings').get().n;
+  return `GW-${p}${String(1000 + n)}`;
+}
+
+router.get('/listings/new', (req, res) => {
+  res.render('admin/listing-form', { title: 'New listing', l: { deal: 'sale', type: 'condo', status: 'draft', ownership: 'foreign', furnished: 'full', bedrooms: 1, bathrooms: 1, agent_id: req.session.user.id, amenities: '[]' }, photos: [], ...formData() });
+});
+router.get('/listings/:id', (req, res, next) => {
+  const l = db.prepare('SELECT * FROM listings WHERE id=?').get(req.params.id);
+  if (!l) return next();
+  const photos = db.prepare('SELECT * FROM listing_photos WHERE listing_id=? ORDER BY sort,id').all(l.id);
+  const leads = db.prepare('SELECT * FROM leads WHERE listing_id=? ORDER BY id DESC LIMIT 20').all(l.id);
+  res.render('admin/listing-form', { title: `${l.ref} — edit`, l, photos, leads, ...formData() });
+});
+
+router.post('/listings/save', upload.array('photos', 40), async (req, res) => {
+  const b = req.body;
+  const id = toInt(b.id);
+  const existing = id ? db.prepare('SELECT * FROM listings WHERE id=?').get(id) : null;
+  const type = Object.keys(DICT.type).includes(b.type) ? b.type : 'condo';
+  const ref = (b.ref || '').trim() || existing?.ref || nextRef(type);
+  const status = b.status || 'draft';
+  const priceSale = toInt(b.price_sale);
+  let priceOld = toInt(b.price_old);
+  // automatic "price drop": if sale price went down, remember the previous one
+  if (existing && existing.price_sale && priceSale && priceSale < existing.price_sale && !priceOld) priceOld = existing.price_sale;
+  const v = {
+    ref, deal: b.deal, type, status,
+    title_en: (b.title_en || '').trim() || 'Untitled', title_ru: b.title_ru || null,
+    description_en: b.description_en || null, description_ru: b.description_ru || null,
+    price_sale: priceSale, price_rent: toInt(b.price_rent), price_old: priceOld,
+    bedrooms: toInt(b.bedrooms) ?? 0, bathrooms: toInt(b.bathrooms) ?? 1,
+    area_sqm: toFloat(b.area_sqm), land_sqm: toFloat(b.land_sqm),
+    floor: toInt(b.floor), floors_total: toInt(b.floors_total),
+    ownership: b.ownership || null, view: b.view || null, furnished: b.furnished || null,
+    pet_friendly: b.pet_friendly ? 1 : 0, amenities: JSON.stringify(arr(b.amenities)),
+    area_id: toInt(b.area_id), project_id: toInt(b.project_id), agent_id: toInt(b.agent_id),
+    lat: toFloat(b.lat), lng: toFloat(b.lng),
+    video_url: b.video_url || null, tour_url: b.tour_url || null,
+    featured: b.featured ? 1 : 0, hot: b.hot ? 1 : 0, exclusive: b.exclusive ? 1 : 0,
+    rental_yield: toFloat(b.rental_yield),
+    meta_title: b.meta_title || null, meta_description: b.meta_description || null,
+    owner_name: b.owner_name || null, owner_phone: b.owner_phone || null, internal_note: b.internal_note || null,
+  };
+  // auto yield if both prices known
+  if (!v.rental_yield && v.price_sale && v.price_rent) v.rental_yield = Math.round(v.price_rent * 12 / v.price_sale * 1000) / 10;
+  v.slug = existing && b.keep_slug ? existing.slug : (slugify(b.slug) || slugify(`${v.title_en} ${ref}`));
+  if (db.prepare('SELECT id FROM listings WHERE slug=? AND id IS NOT ?').get(v.slug, id)) v.slug += '-' + Date.now().toString(36);
+
+  let listingId = id;
+  if (existing) {
+    v.id = id;
+    v.published_at = status === 'published' && !existing.published_at ? new Date().toISOString() : existing.published_at;
+    db.prepare(`UPDATE listings SET ${Object.keys(v).filter(k => k !== 'id').map(k => `${k}=@${k}`).join(',')}, updated_at=datetime('now') WHERE id=@id`).run(v);
+  } else {
+    v.published_at = status === 'published' ? new Date().toISOString() : null;
+    listingId = db.prepare(`INSERT INTO listings (${Object.keys(v).join(',')}) VALUES (${Object.keys(v).map(k => '@' + k).join(',')})`).run(v).lastInsertRowid;
+  }
+
+  if (req.files?.length) {
+    let sort = db.prepare('SELECT COALESCE(MAX(sort),0) m FROM listing_photos WHERE listing_id=?').get(listingId).m;
+    for (const file of req.files) {
+      try {
+        const fid = await processImage(file.buffer, 'l' + listingId);
+        db.prepare('INSERT INTO listing_photos (listing_id,file,sort) VALUES (?,?,?)').run(listingId, fid, ++sort);
+      } catch (e) { console.error('image failed', e.message); }
+    }
+  }
+  // photo order from drag & drop
+  if (b.photo_order) {
+    String(b.photo_order).split(',').map(Number).filter(Boolean).forEach((pid, i) => db.prepare('UPDATE listing_photos SET sort=? WHERE id=? AND listing_id=?').run(i, pid, listingId));
+  }
+  flash(req, 'Saved');
+  res.redirect('/admin/listings/' + listingId);
+});
+
+router.post('/listings/:id/duplicate', (req, res) => {
+  const l = db.prepare('SELECT * FROM listings WHERE id=?').get(req.params.id);
+  if (!l) return res.redirect('/admin/listings');
+  delete l.id;
+  l.ref = nextRef(l.type); l.slug = slugify(l.title_en + ' ' + l.ref); l.status = 'draft'; l.views = 0; l.published_at = null;
+  const nid = db.prepare(`INSERT INTO listings (${Object.keys(l).join(',')}) VALUES (${Object.keys(l).map(k => '@' + k).join(',')})`).run(l).lastInsertRowid;
+  flash(req, 'Copy created as draft (photos are not copied)');
+  res.redirect('/admin/listings/' + nid);
+});
+router.post('/listings/:id/status', (req, res) => {
+  const st = req.body.status;
+  if (['draft', 'published', 'reserved', 'sold', 'rented'].includes(st)) {
+    db.prepare(`UPDATE listings SET status=?, updated_at=datetime('now'), published_at=COALESCE(published_at, CASE WHEN ?='published' THEN datetime('now') END) WHERE id=?`).run(st, st, req.params.id);
+  }
+  res.redirect(req.get('referer') || '/admin/listings');
+});
+router.post('/listings/:id/delete', (req, res) => {
+  for (const p of db.prepare('SELECT file FROM listing_photos WHERE listing_id=?').all(req.params.id)) removeImage(p.file);
+  db.prepare('DELETE FROM listings WHERE id=?').run(req.params.id);
+  flash(req, 'Listing deleted');
+  res.redirect('/admin/listings');
+});
+router.post('/photos/:id/delete', (req, res) => {
+  const p = db.prepare('SELECT * FROM listing_photos WHERE id=?').get(req.params.id);
+  if (p) { removeImage(p.file); db.prepare('DELETE FROM listing_photos WHERE id=?').run(p.id); }
+  res.json({ ok: true });
+});
+
+// ---------- Projects ----------
+router.get('/projects', (req, res) => {
+  const rows = db.prepare(`SELECT p.*, a.name_en AS area, (SELECT COUNT(*) FROM listings l WHERE l.project_id=p.id) n FROM projects p LEFT JOIN areas a ON a.id=p.area_id ORDER BY p.name`).all();
+  res.render('admin/projects', { title: 'Projects', rows });
+});
+router.get('/projects/:id', (req, res) => {
+  const p = req.params.id === 'new' ? { stage: 'ready', facilities: '[]' } : db.prepare('SELECT * FROM projects WHERE id=?').get(req.params.id);
+  if (!p) return res.redirect('/admin/projects');
+  res.render('admin/project-form', { title: p.id ? p.name : 'New project', p, areas: formData().areas });
+});
+router.post('/projects/save', upload.single('cover'), async (req, res) => {
+  const b = req.body, id = toInt(b.id);
+  const v = {
+    name: b.name, slug: slugify(b.slug || b.name), area_id: toInt(b.area_id), developer: b.developer || null,
+    stage: b.stage, completion_year: toInt(b.completion_year), floors: toInt(b.floors), units: toInt(b.units),
+    price_from: toInt(b.price_from), facilities: JSON.stringify(arr(b.facilities)),
+    description_en: b.description_en || null, description_ru: b.description_ru || null,
+    lat: toFloat(b.lat), lng: toFloat(b.lng), featured: b.featured ? 1 : 0,
+  };
+  if (req.file) v.cover = await processImage(req.file.buffer, 'p');
+  let pid = id;
+  if (id) { v.id = id; db.prepare(`UPDATE projects SET ${Object.keys(v).filter(k => k !== 'id').map(k => `${k}=@${k}`).join(',')} WHERE id=@id`).run(v); }
+  else pid = db.prepare(`INSERT INTO projects (${Object.keys(v).join(',')}) VALUES (${Object.keys(v).map(k => '@' + k).join(',')})`).run(v).lastInsertRowid;
+  flash(req, 'Saved');
+  res.redirect('/admin/projects/' + pid);
+});
+router.post('/projects/:id/delete', (req, res) => { db.prepare('DELETE FROM projects WHERE id=?').run(req.params.id); res.redirect('/admin/projects'); });
+
+// ---------- Areas ----------
+router.get('/areas', (req, res) => {
+  const rows = db.prepare(`SELECT a.*, (SELECT COUNT(*) FROM listings l WHERE l.area_id=a.id) n FROM areas a ORDER BY sort, name_en`).all();
+  res.render('admin/areas', { title: 'Areas', rows, edit: req.query.edit ? db.prepare('SELECT * FROM areas WHERE id=?').get(req.query.edit) : null });
+});
+router.post('/areas/save', (req, res) => {
+  const b = req.body, id = toInt(b.id);
+  const v = { name_en: b.name_en, name_ru: b.name_ru || null, slug: slugify(b.slug || b.name_en), intro_en: b.intro_en || null, intro_ru: b.intro_ru || null, seo_en: b.seo_en || null, seo_ru: b.seo_ru || null, lat: toFloat(b.lat), lng: toFloat(b.lng), sort: toInt(b.sort) || 0 };
+  if (id) { v.id = id; db.prepare(`UPDATE areas SET ${Object.keys(v).filter(k => k !== 'id').map(k => `${k}=@${k}`).join(',')} WHERE id=@id`).run(v); }
+  else db.prepare(`INSERT INTO areas (${Object.keys(v).join(',')}) VALUES (${Object.keys(v).map(k => '@' + k).join(',')})`).run(v);
+  flash(req, 'Saved');
+  res.redirect('/admin/areas');
+});
+router.post('/areas/:id/delete', adminOnly, (req, res) => { db.prepare('DELETE FROM areas WHERE id=?').run(req.params.id); res.redirect('/admin/areas'); });
+
+// ---------- Leads ----------
+router.get('/leads', (req, res) => {
+  const where = [], p = {};
+  if (req.query.status) { where.push('ld.status=@status'); p.status = req.query.status; }
+  if (req.query.kind) { where.push('ld.kind=@kind'); p.kind = req.query.kind; }
+  const rows = db.prepare(`SELECT ld.*, l.ref, l.title_en, u.name AS agent FROM leads ld LEFT JOIN listings l ON l.id=ld.listing_id LEFT JOIN users u ON u.id=ld.assigned_to ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY ld.id DESC LIMIT 300`).all(p);
+  const agents = db.prepare('SELECT id,name FROM users WHERE active=1').all();
+  res.render('admin/leads', { title: 'Leads', rows, agents, f: req.query });
+});
+router.post('/leads/:id', (req, res) => {
+  db.prepare('UPDATE leads SET status=COALESCE(@status,status), assigned_to=@assigned_to, note=@note WHERE id=@id').run({ id: req.params.id, status: req.body.status || null, assigned_to: toInt(req.body.assigned_to), note: req.body.note || null });
+  res.redirect(req.get('referer') || '/admin/leads');
+});
+router.get('/leads.csv', (req, res) => {
+  const rows = db.prepare(`SELECT ld.id, ld.created_at, ld.kind, ld.status, ld.name, ld.phone, ld.email, ld.messenger, l.ref, ld.message, ld.utm_source, ld.utm_medium, ld.utm_campaign, ld.utm_term, ld.utm_content, ld.gclid, ld.fbclid, ld.page_url FROM leads ld LEFT JOIN listings l ON l.id=ld.listing_id ORDER BY ld.id DESC`).all();
+  const cols = rows[0] ? Object.keys(rows[0]) : ['id'];
+  const csv = [cols.join(','), ...rows.map(r => cols.map(c => `"${String(r[c] ?? '').replace(/"/g, '""')}"`).join(','))].join('\n');
+  res.attachment('leads.csv').type('text/csv').send('\uFEFF' + csv);
+});
+
+// ---------- Team ----------
+router.get('/users', adminOnly, (req, res) => {
+  res.render('admin/users', { title: 'Team', rows: db.prepare('SELECT * FROM users ORDER BY id').all(), edit: req.query.edit ? db.prepare('SELECT * FROM users WHERE id=?').get(req.query.edit) : null });
+});
+router.post('/users/save', adminOnly, upload.single('photo'), async (req, res) => {
+  const b = req.body, id = toInt(b.id);
+  const v = { name: b.name, email: String(b.email).toLowerCase().trim(), role: b.role === 'admin' ? 'admin' : 'agent', phone: b.phone || null, whatsapp: b.whatsapp || null, line_id: b.line_id || null, languages: b.languages || null, active: b.active ? 1 : 0 };
+  if (req.file) v.photo = await processImage(req.file.buffer, 'u');
+  if (b.password) v.password_hash = bcrypt.hashSync(b.password, 10);
+  try {
+    if (id) { v.id = id; db.prepare(`UPDATE users SET ${Object.keys(v).filter(k => k !== 'id').map(k => `${k}=@${k}`).join(',')} WHERE id=@id`).run(v); }
+    else { if (!v.password_hash) throw new Error('Password required for a new user'); db.prepare(`INSERT INTO users (${Object.keys(v).join(',')}) VALUES (${Object.keys(v).map(k => '@' + k).join(',')})`).run(v); }
+    flash(req, 'Saved');
+  } catch (e) { flash(req, 'Error: ' + e.message); }
+  res.redirect('/admin/users');
+});
+
+// ---------- Settings ----------
+router.get('/settings', adminOnly, (req, res) => res.render('admin/settings', { title: 'Settings', s: getSettings() }));
+router.post('/settings', adminOnly, (req, res) => {
+  const allowed = Object.keys(getSettings());
+  for (const [k, v] of Object.entries(req.body)) if (allowed.includes(k)) setSetting(k, String(v));
+  flash(req, 'Settings saved');
+  res.redirect('/admin/settings');
+});
+
+module.exports = router;

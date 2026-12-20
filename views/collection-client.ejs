@@ -1,0 +1,6 @@
+<%- include('partials/head') %>
+<div class="wrap search-head"><h1><%= title %></h1></div>
+<div class="wrap sec">
+  <div id="client-list" class="<%= mode === 'favorites' ? 'grid' : '' %>" data-mode="<%= mode %>" data-empty="<%= mode === 'favorites' ? t.fav_empty : t.compare_empty %>"></div>
+</div>
+<%- include('partials/foot') %>

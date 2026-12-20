@@ -1,0 +1,22 @@
+<%- include('partials/head') %>
+<div class="wrap crumbs"><a href="<%= u('/') %>"><%= t.home %></a> › <%= t.projects %></div>
+<div class="wrap search-head">
+  <h1><%= lang==='ru' ? 'Новостройки и проекты Паттайи' : 'New developments & condo projects in Pattaya' %></h1>
+  <div class="chips">
+    <a class="chip <%= !stage?'on':'' %>" href="<%= u('/projects') %>"><%= t.any %></a>
+    <% for (const s of ['off_plan','under_construction','ready']) { %><a class="chip <%= stage===s?'on':'' %>" href="<%= u('/projects') %>?stage=<%= s %>"><%= t['stage_' + s] %></a><% } %>
+  </div>
+</div>
+<div class="wrap sec"><div class="grid g3">
+  <% for (const p of projects) { %>
+  <a class="pcard tall" href="<%= u('/projects/' + p.slug) %>">
+    <img src="<%= img(p.cover) %>" alt="<%= p.name %>" loading="lazy">
+    <div><span class="b b-navy"><%= t['stage_' + p.stage] %><%= p.completion_year ? ' · ' + p.completion_year : '' %></span>
+      <h3><%= p.name %></h3>
+      <p class="muted">📍 <%= lang==='ru' ? (p.area_name_ru||p.area_name_en) : p.area_name_en %><%= p.developer ? ' · ' + p.developer : '' %></p>
+      <p><% if (p.min_price || p.price_from) { %><%= t.from %> <b><%= money(p.min_price || p.price_from, {short:true}) %></b><% } %><% if (p.n) { %> · <%= p.n %> <%= lang==='ru'?'в продаже':'available' %><% } %></p>
+    </div>
+  </a>
+  <% } %>
+</div></div>
+<%- include('partials/foot') %>

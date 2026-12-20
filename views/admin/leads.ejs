@@ -1,0 +1,23 @@
+<%- include('_head') %>
+<div class="topbar"><h1>Leads</h1><a class="btn sec" href="/admin/leads.csv">⬇ Export CSV</a></div>
+<form class="filters-row" method="get">
+  <select name="status" onchange="this.form.submit()"><option value="">Any status</option><% for (const s of ['new','in_progress','won','lost','spam']) { %><option <%= f.status===s?'selected':'' %>><%= s %></option><% } %></select>
+  <select name="kind" onchange="this.form.submit()"><option value="">Any form</option><% for (const s of ['enquiry','viewing','request','valuation','list_property','callback']) { %><option <%= f.kind===s?'selected':'' %>><%= s %></option><% } %></select>
+</form>
+<div class="card p0"><table class="tbl list leads">
+<tr><th>Date</th><th>Contact</th><th>Form / listing</th><th>Message</th><th>Source</th><th>Status / agent</th></tr>
+<% for (const l of rows) { %><tr>
+  <td class="nowrap small"><%= l.created_at.slice(0,16) %></td>
+  <td><b><%= l.name || '—' %></b><br><a href="tel:<%= l.phone %>"><%= l.phone %></a><% if (l.phone) { %> · <a href="https://wa.me/<%= (l.phone||'').replace(/\D/g,'') %>" target="_blank">WA</a><% } %><br><span class="muted small"><%= l.email || '' %> <%= l.messenger ? '· prefers ' + l.messenger : '' %></span></td>
+  <td><%= l.kind %><% if (l.ref) { %><br><a href="/admin/listings/<%= l.listing_id %>"><%= l.ref %></a><% } %></td>
+  <td class="msg"><%= l.message || '' %></td>
+  <td class="small"><b><%= l.utm_source || (l.gclid ? 'google' : (l.fbclid ? 'facebook' : 'direct')) %></b><%= l.utm_medium ? ' / ' + l.utm_medium : '' %><br><span class="muted"><%= l.utm_campaign || '' %><%= l.utm_term ? ' · ' + l.utm_term : '' %></span><% if (l.gclid) { %><br><span class="muted">gclid ✓</span><% } %><% if (l.forwarded) { %><br><span class="muted">→ <%= l.forwarded %></span><% } %></td>
+  <td><form method="post" action="/admin/leads/<%= l.id %>" class="lead-upd">
+    <select name="status" class="st-sel st-<%= l.status %>"><% for (const s of ['new','in_progress','won','lost','spam']) { %><option <%= l.status===s?'selected':'' %>><%= s %></option><% } %></select>
+    <select name="assigned_to"><option value="">— agent —</option><% for (const a of agents) { %><option value="<%= a.id %>" <%= l.assigned_to===a.id?'selected':'' %>><%= a.name %></option><% } %></select>
+    <input name="note" placeholder="note" value="<%= l.note || '' %>">
+    <button class="btn sm">OK</button></form></td>
+</tr><% } %>
+<% if (!rows.length) { %><tr><td colspan="6" class="muted">No leads yet.</td></tr><% } %>
+</table></div>
+<%- include('_foot') %>

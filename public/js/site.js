@@ -1,0 +1,194 @@
+/* Goodwin site — vanilla JS, no build step. */
+(function () {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+  const LANG = document.body.dataset.lang;
+  const dl = (window.dataLayer = window.dataLayer || []);
+  const track = (event, params = {}) => { dl.push({ event, ...params }); if (window.fbq && event === 'generate_lead') fbq('track', 'Lead'); };
+
+  // ---- currency ----
+  window.setCur = (c) => { document.cookie = `cur=${c};path=/;max-age=31536000;samesite=lax`; location.reload(); };
+
+  // ---- first-touch attribution (UTM / gclid / fbclid), kept 90 days ----
+  const ATTR_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'gclid', 'fbclid'];
+  const qp = new URLSearchParams(location.search);
+  if (ATTR_KEYS.some(k => qp.get(k))) {
+    const a = { ts: Date.now(), referrer: document.referrer };
+    ATTR_KEYS.forEach(k => { if (qp.get(k)) a[k] = qp.get(k); });
+    if (a.gclid && !a.utm_source) { a.utm_source = 'google'; a.utm_medium = 'cpc'; }
+    if (a.fbclid && !a.utm_source) { a.utm_source = 'facebook'; a.utm_medium = 'paid'; }
+    localStorage.setItem('gw_attr', JSON.stringify(a));
+  } else if (!localStorage.getItem('gw_attr') && document.referrer && !document.referrer.includes(location.host)) {
+    localStorage.setItem('gw_attr', JSON.stringify({ ts: Date.now(), referrer: document.referrer }));
+  }
+  const attr = () => { try { const a = JSON.parse(localStorage.getItem('gw_attr') || '{}'); return Date.now() - (a.ts || 0) < 90 * 864e5 ? a : {}; } catch { return {}; } };
+
+  // ---- click tracking for messengers / calls ----
+  document.addEventListener('click', e => {
+    const a = e.target.closest('[data-track]');
+    if (a) track('contact_click', { channel: a.dataset.track, page: location.pathname });
+  });
+
+  // ---- lead forms ----
+  $$('form[data-lead]').forEach(f => f.addEventListener('submit', async e => {
+    e.preventDefault();
+    const btn = f.querySelector('button[type=submit]');
+    const data = Object.fromEntries(new FormData(f).entries());
+    Object.assign(data, attr(), { page_url: location.href, lang: LANG });
+    btn.disabled = true;
+    try {
+      const r = await fetch('/api/leads', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+      const j = await r.json();
+      if (!j.ok) throw new Error(j.error);
+      const ok = f.querySelector('.form-ok');
+      ok.textContent = window.I18N.sent_ok; ok.hidden = false;
+      $$('input:not([type=hidden]):not([type=radio]),textarea', f).forEach(i => i.value = '');
+      track('generate_lead', { form: data.kind, listing_id: data.listing_id || null });
+    } catch (err) {
+      alert(LANG === 'ru' ? 'Не удалось отправить. Напишите нам в WhatsApp.' : 'Could not send. Please message us on WhatsApp.');
+    } finally { btn.disabled = false; }
+  }));
+
+  // ---- favorites (localStorage) ----
+  const store = (key) => ({
+    get: () => { try { return JSON.parse(localStorage.getItem(key) || '[]'); } catch { return []; } },
+    set: (v) => localStorage.setItem(key, JSON.stringify(v)),
+  });
+  const favs = store('gw_favs');
+  function paintFavs() {
+    const ids = favs.get();
+    $$('[data-fav]').forEach(b => b.classList.toggle('on', ids.includes(+b.dataset.fav)));
+    const c = $('.fav-count'); if (c) { c.textContent = ids.length; c.hidden = !ids.length; }
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-fav]'); if (!b) return;
+    e.preventDefault();
+    const id = +b.dataset.fav; let ids = favs.get();
+    ids = ids.includes(id) ? ids.filter(x => x !== id) : [id, ...ids];
+    favs.set(ids); paintFavs();
+    if (ids.includes(id)) track('add_to_wishlist', { listing_id: id });
+  });
+  paintFavs();
+
+  // ---- compare (max 4) ----
+  const cmp = store('gw_cmp');
+  window.Compare = {
+    remove: id => { cmp.set(cmp.get().filter(x => x !== id)); paintCmp(); },
+    clear: () => { cmp.set([]); paintCmp(); },
+  };
+  function paintCmp() {
+    const ids = cmp.get();
+    $$('[data-compare]').forEach(c => c.checked = ids.includes(+c.dataset.compare));
+    const bar = $('.compare-bar'); if (bar) { bar.hidden = !ids.length || location.pathname.endsWith('/compare'); $('.cmp-n', bar).textContent = ids.length; }
+  }
+  document.addEventListener('change', e => {
+    const c = e.target.closest('[data-compare]'); if (!c) return;
+    let ids = cmp.get(); const id = +c.dataset.compare;
+    if (c.checked) { if (ids.length >= 4) { c.checked = false; alert(LANG === 'ru' ? 'Можно сравнить до 4 объектов' : 'You can compare up to 4 properties'); return; } ids.push(id); }
+    else ids = ids.filter(x => x !== id);
+    cmp.set(ids); paintCmp();
+  });
+  paintCmp();
+
+  // favorites / compare pages
+  const cl = $('#client-list');
+  if (cl) {
+    const ids = (cl.dataset.mode === 'favorites' ? favs : cmp).get();
+    if (!ids.length) cl.innerHTML = `<div class="empty"><p>${cl.dataset.empty}</p></div>`;
+    else fetch(`/api/cards?ids=${ids.join(',')}&lang=${LANG}&mode=${cl.dataset.mode}`).then(r => r.text()).then(h => { cl.innerHTML = h; paintFavs(); paintCmp(); });
+  }
+
+  // ---- hero search bar: buy/rent switch changes action + price options ----
+  $$('form[data-searchbar]').forEach(f => {
+    const sel = f.querySelector('select[name=pmax]');
+    const prefix = LANG === 'en' ? '' : '/' + LANG;
+    const fmt = n => n >= 1e6 ? '฿' + n / 1e6 + 'M' : '฿' + n / 1e3 + 'K';
+    const sync = () => {
+      const deal = f.querySelector('input[name=_deal]:checked').value;
+      f.action = prefix + (deal === 'rent' ? '/rent' : '/buy');
+      const list = (deal === 'rent' ? sel.dataset.rentPrices : sel.dataset.salePrices).split(',').map(Number);
+      const first = sel.options[0].outerHTML;
+      sel.innerHTML = first + list.map(p => `<option value="${p}">≤ ${fmt(p)}${deal === 'rent' ? (LANG === 'ru' ? '/мес' : '/mo') : ''}</option>`).join('');
+    };
+    f.addEventListener('change', e => { if (e.target.name === '_deal') sync(); });
+    f.addEventListener('submit', () => { $$('select,input', f).forEach(i => { if (!i.value || i.name === '_deal') i.disabled = true; }); });
+    sync();
+  });
+  // drop empty params from the filter form for clean URLs
+  $$('form[data-filters]').forEach(f => f.addEventListener('submit', () => $$('select,input', f).forEach(i => { if (!i.value) i.disabled = true; })));
+
+  // ---- map view on search page ----
+  const mapEl = $('#map');
+  let mapInit = false;
+  $$('[data-view]').forEach(b => b.addEventListener('click', () => {
+    $$('[data-view]').forEach(x => x.classList.toggle('on', x === b));
+    const isMap = b.dataset.view === 'map';
+    mapEl.hidden = !isMap;
+    if (isMap && !mapInit && window.L) {
+      mapInit = true;
+      const map = L.map(mapEl).setView([12.92, 100.88], 12);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(map);
+      fetch(mapEl.dataset.api).then(r => r.json()).then(items => {
+        const pts = [];
+        const cur = document.body.dataset.cur;
+        items.forEach(it => {
+          const p = it.price_sale || it.price_rent;
+          const label = p >= 1e6 ? '฿' + (p / 1e6).toFixed(1) + 'M' : '฿' + Math.round(p / 1e3) + 'K';
+          const icon = L.divIcon({ className: '', html: `<span class="map-pin">${label}</span>`, iconSize: null });
+          const img = it.cover ? (it.cover.startsWith('/') ? it.cover : `/uploads/${it.cover}-sm.webp`) : '/img/placeholder.svg';
+          L.marker([it.lat, it.lng], { icon }).addTo(map).bindPopup(`<a class="map-pop" href="${mapEl.dataset.prefix}${it.slug}"><img src="${img}" alt=""><b>${label}</b><br>${it.title.replace(/</g, '&lt;')}<br><small>${it.ref} · ${it.beds} BR · ${it.size || ''} m²</small></a>`);
+          pts.push([it.lat, it.lng]);
+        });
+        if (pts.length) map.fitBounds(pts, { padding: [30, 30], maxZoom: 15 });
+      });
+    }
+  }));
+
+  // ---- single map on listing/project ----
+  const lm = $('#lmap');
+  if (lm) {
+    const init = () => {
+      if (!window.L) return setTimeout(init, 200);
+      const m = L.map(lm, { scrollWheelZoom: false }).setView([+lm.dataset.lat, +lm.dataset.lng], 15);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(m);
+      L.circle([+lm.dataset.lat, +lm.dataset.lng], { radius: 150, color: '#d9a72b' }).addTo(m);
+    };
+    init();
+  }
+
+  // ---- gallery lightbox ----
+  const g = $('[data-gallery]');
+  if (g) {
+    const photos = JSON.parse($('[data-photos]', g).textContent || '[]');
+    const lb = $('.lightbox'); let i = 0;
+    const show = n => { i = (n + photos.length) % photos.length; $('img', lb).src = photos[i]; $('.lb-c', lb).textContent = `${i + 1} / ${photos.length}`; lb.hidden = false; };
+    g.addEventListener('click', e => { const a = e.target.closest('a[data-i]'); if (a) { e.preventDefault(); show(+a.dataset.i); } if (e.target.closest('[data-open-gallery]')) show(0); });
+    $('.lb-x', lb).onclick = () => lb.hidden = true;
+    $('.lb-p', lb).onclick = () => show(i - 1);
+    $('.lb-n', lb).onclick = () => show(i + 1);
+    document.addEventListener('keydown', e => { if (lb.hidden) return; if (e.key === 'Escape') lb.hidden = true; if (e.key === 'ArrowLeft') show(i - 1); if (e.key === 'ArrowRight') show(i + 1); });
+  }
+
+  // ---- share ----
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-share]'); if (!b) return;
+    if (navigator.share) navigator.share({ title: b.dataset.title, url: b.dataset.url });
+    else { navigator.clipboard.writeText(b.dataset.url); b.textContent = '✓ Copied'; }
+  });
+
+  // ---- ROI calculator ----
+  const calc = $('[data-calc]');
+  if (calc) {
+    const v = k => +$(`[data-c=${k}]`, calc).value || 0;
+    const fmt = n => '฿' + Math.round(n).toLocaleString('en-US');
+    const run = () => {
+      const price = v('price'), rent = v('rent'), occ = v('occ') / 100, costs = v('costs');
+      const gross = price ? rent * 12 / price * 100 : 0;
+      const income = rent * 12 * occ - costs;
+      $('[data-o=gross]', calc).textContent = gross.toFixed(1) + '%';
+      $('[data-o=net]', calc).textContent = (price ? income / price * 100 : 0).toFixed(1) + '%';
+      $('[data-o=income]', calc).textContent = fmt(income);
+    };
+    calc.addEventListener('input', run); run();
+  }
+})();

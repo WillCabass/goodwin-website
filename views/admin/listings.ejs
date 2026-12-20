@@ -1,0 +1,28 @@
+<%- include('_head') %>
+<div class="topbar"><h1>Listings <span class="muted">(<%= result.total %>)</span></h1><a class="btn" href="/admin/listings/new">＋ Add listing</a></div>
+<form class="filters-row" method="get">
+  <input name="q" placeholder="Ref, title, project…" value="<%= f.q || '' %>">
+  <select name="status"><option value="">Any status</option><% for (const s of ['draft','published','reserved','sold','rented']) { %><option <%= f.status===s?'selected':'' %>><%= s %></option><% } %></select>
+  <select name="deal"><option value="">Sale & rent</option><option value="sale" <%= f.deal==='sale'?'selected':'' %>>Sale</option><option value="rent" <%= f.deal==='rent'?'selected':'' %>>Rent</option></select>
+  <select name="type"><option value="">Any type</option><% for (const k of Object.keys(DICT.type)) { %><option value="<%= k %>" <%= f.type===k?'selected':'' %>><%= DICT.type[k].en %></option><% } %></select>
+  <select name="area"><option value="">Any area</option><% for (const a of areas) { %><option value="<%= a.slug %>" <%= f.area===a.slug?'selected':'' %>><%= a.name_en %></option><% } %></select>
+  <select name="agent"><option value="">Any agent</option><% for (const a of agents) { %><option value="<%= a.id %>" <%= f.agent==a.id?'selected':'' %>><%= a.name %></option><% } %></select>
+  <button class="btn sec">Filter</button>
+</form>
+<div class="card p0"><table class="tbl list">
+<tr><th></th><th>Ref</th><th>Title</th><th>Type</th><th>Price</th><th>Area</th><th>Status</th><th>Views</th><th>Updated</th><th></th></tr>
+<% for (const l of result.rows) { %><tr>
+  <td><img class="thumb" src="<%= img(l.cover) %>" alt=""></td>
+  <td><a href="/admin/listings/<%= l.id %>"><b><%= l.ref %></b></a></td>
+  <td><a href="/admin/listings/<%= l.id %>"><%= l.title_en %></a><br><span class="muted small"><%= l.project_name || '' %> <%= l.featured?'⭐':'' %><%= l.hot?'🔥':'' %><%= l.exclusive?'💎':'' %> · 📷 <%= l.photo_count %></span></td>
+  <td><%= DICT.type[l.type].en %><br><span class="muted small"><%= l.deal %> · <%= l.bedrooms===0?'studio':l.bedrooms+' BR' %></span></td>
+  <td><%= l.price_sale ? '฿' + l.price_sale.toLocaleString('en-US') : '' %><% if (l.price_rent) { %><br><span class="muted small">฿<%= l.price_rent.toLocaleString('en-US') %>/mo</span><% } %></td>
+  <td><%= l.area_name_en || '' %></td>
+  <td><form method="post" action="/admin/listings/<%= l.id %>/status"><select name="status" class="st-sel st-<%= l.status %>" onchange="this.form.submit()"><% for (const s of ['draft','published','reserved','sold','rented']) { %><option <%= l.status===s?'selected':'' %>><%= s %></option><% } %></select></form></td>
+  <td><%= l.views %></td>
+  <td class="muted small"><%= (l.updated_at||'').slice(0,10) %></td>
+  <td class="nowrap"><a href="/property/<%= l.slug %>" target="_blank" title="View">↗</a></td>
+</tr><% } %>
+</table></div>
+<% if (result.pages > 1) { %><div class="pager"><% for (let i=1;i<=result.pages;i++) { const p = new URLSearchParams({...f, page: i}); %><a class="<%= i===result.page?'on':'' %>" href="?<%= p %>"><%= i %></a><% } %></div><% } %>
+<%- include('_foot') %>

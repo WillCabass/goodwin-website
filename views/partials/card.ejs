@@ -1,0 +1,43 @@
+<% const title = loc(l, 'title'); const areaName = lang === 'ru' ? (l.area_name_ru || l.area_name_en) : l.area_name_en;
+   const isNew = l.published_at && (Date.now() - new Date(l.published_at).getTime()) < 7*864e5;
+   const drop = l.price_old && l.price_sale && l.price_old > l.price_sale; %>
+<article class="card <%= ['sold','rented','reserved'].includes(l.status) ? 'is-' + l.status : '' %>" data-id="<%= l.id %>">
+  <a class="card-img" href="<%= u('/property/' + l.slug) %>">
+    <img src="<%= img(l.cover) %>" alt="<%= title %>" loading="lazy" width="640" height="480">
+    <div class="badges">
+      <% if (l.status === 'reserved') { %><span class="b b-gray"><%= t.reserved %></span><% } %>
+      <% if (l.hot) { %><span class="b b-red"><%= t.hot %></span><% } %>
+      <% if (drop) { %><span class="b b-green">↓ <%= Math.round((1 - l.price_sale / l.price_old) * 100) %>%</span><% } %>
+      <% if (l.exclusive) { %><span class="b b-gold"><%= t.exclusive %></span><% } %>
+      <% if (l.featured && !l.hot) { %><span class="b b-navy"><%= t.featured %></span><% } %>
+      <% if (isNew) { %><span class="b b-blue"><%= t.new_badge %></span><% } %>
+    </div>
+    <% if (l.photo_count) { %><span class="pc">📷 <%= l.photo_count %></span><% } %>
+  </a>
+  <button type="button" class="fav" data-fav="<%= l.id %>" aria-label="<%= t.save %>">♥</button>
+  <div class="card-body">
+    <div class="price">
+      <% if (l.deal !== 'rent' && l.price_sale) { %><b><%= money(l.price_sale) %></b><% if (drop) { %> <s><%= money(l.price_old, {short:true}) %></s><% } %><% } %>
+      <% if (l.deal !== 'sale' && l.price_rent) { %><<%= l.deal === 'rent' ? 'b' : 'span' %> class="<%= l.deal === 'both' ? 'rent2' : '' %>"><%= money(l.price_rent) %><%= t.per_month %></<%= l.deal === 'rent' ? 'b' : 'span' %>><% } %>
+    </div>
+    <% if (l.deal !== 'rent' && l.price_sale && l.area_sqm && l.type !== 'land') { %><div class="ppsqm"><%= money(Math.round(l.price_sale / l.area_sqm)) %> <%= t.price_per_sqm %></div><% } %>
+    <h3><a href="<%= u('/property/' + l.slug) %>"><%= title %></a></h3>
+    <div class="loc">📍 <%= l.project_name ? l.project_name + ' · ' : '' %><%= areaName || 'Pattaya' %></div>
+    <ul class="specs">
+      <% if (l.type !== 'land') { %><li title="<%= t.beds %>">🛏 <%= l.bedrooms === 0 ? t.studio : l.bedrooms %></li><li title="<%= t.baths %>">🛁 <%= l.bathrooms %></li><% } %>
+      <% if (l.area_sqm) { %><li>⬚ <%= l.area_sqm %> <%= t.sqm %></li><% } %>
+      <% if (l.land_sqm) { %><li title="<%= t.land %>">🌳 <%= l.land_sqm %> <%= t.sqm %></li><% } %>
+      <% if (l.floor) { %><li><%= t.floor %> <%= l.floor %></li><% } %>
+    </ul>
+    <div class="tags">
+      <% if (l.ownership) { %><span><%= d('ownership', l.ownership) %></span><% } %>
+      <% if (l.view) { %><span><%= d('view', l.view) %></span><% } %>
+      <% if (l.rental_yield) { %><span class="y"><%= l.rental_yield %>% <%= lang === 'ru' ? 'доход' : 'yield' %></span><% } %>
+    </div>
+    <div class="card-foot">
+      <span class="ref"><%= l.ref %></span>
+      <label class="cmp"><input type="checkbox" data-compare="<%= l.id %>"> <%= t.compare %></label>
+      <a class="wa-mini" href="https://wa.me/<%= settings.whatsapp %>?text=<%= encodeURIComponent((lang==='ru'?'Здравствуйте! Интересует объект ':'Hi! I am interested in ') + l.ref + ' ' + baseUrl + u('/property/' + l.slug)) %>" target="_blank" rel="noopener" data-track="whatsapp" aria-label="WhatsApp">💬</a>
+    </div>
+  </div>
+</article>

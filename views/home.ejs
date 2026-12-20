@@ -1,0 +1,97 @@
+<%- include('partials/head') %>
+<section class="hero">
+  <div class="hero-bg"></div>
+  <div class="wrap hero-in">
+    <h1><%= t.hero_title %></h1>
+    <p class="lead"><%= t.hero_sub %></p>
+    <%- include('partials/searchbar', { sbOpts: { areas } }) %>
+    <div class="hero-trust">
+      <span>⭐ <b><%= settings.google_rating %></b> · <%= settings.google_reviews %> <%= t.reviews %></span>
+      <span>🏠 <b><%= total %></b> <%= t.listings_count.toLowerCase() %></span>
+      <span>🗓 <b><%= settings.years %>+</b> <%= t.years_on_market %></span>
+      <span>🗣 <%= t.languages_spoken %></span>
+    </div>
+  </div>
+</section>
+
+<section class="wrap quick">
+  <% for (const k of ['condo','house','villa','land']) { %><a class="qtile" href="<%= u('/buy/' + k) %>"><span class="qi qi-<%= k %>"></span><%= d('type', k, true) %></a><% } %>
+  <% for (const k of ['hot','price-drop','high-yield']) { %><a class="qtile alt" href="<%= u('/collections/' + k) %>"><%= d('collections', k) %></a><% } %>
+</section>
+
+<% if (featured.length) { %>
+<section class="wrap sec">
+  <div class="sec-h"><h2><%= t.featured_listings %></h2><a href="<%= u('/buy') %>" class="more"><%= t.view_all %> →</a></div>
+  <div class="grid"><%- include('partials/cards', { rows: featured }) %></div>
+</section>
+<% } %>
+
+<% if (projects.length) { %>
+<section class="sec band">
+  <div class="wrap">
+    <div class="sec-h"><h2><%= t.new_projects %></h2><a href="<%= u('/projects') %>" class="more"><%= t.view_all %> →</a></div>
+    <div class="grid g4">
+      <% for (const p of projects) { %>
+      <a class="pcard" href="<%= u('/projects/' + p.slug) %>">
+        <img src="<%= img(p.cover) %>" alt="<%= p.name %>" loading="lazy">
+        <div><span class="b b-navy"><%= t['stage_' + p.stage] %><%= p.completion_year ? ' · ' + p.completion_year : '' %></span>
+        <h3><%= p.name %></h3>
+        <p class="muted">📍 <%= lang==='ru' ? (p.area_name_ru||p.area_name_en) : p.area_name_en %><% if (p.price_from) { %> · <%= t.from %> <%= money(p.price_from, {short:true}) %><% } %></p>
+        <% if (p.n) { %><p class="small"><b><%= p.n %></b> <%= lang==='ru'?'объектов в продаже':'units available' %></p><% } %></div>
+      </a>
+      <% } %>
+    </div>
+  </div>
+</section>
+<% } %>
+
+<section class="wrap sec">
+  <div class="sec-h"><h2><%= t.latest %></h2><a href="<%= u('/buy') %>" class="more"><%= t.view_all %> →</a></div>
+  <div class="grid"><%- include('partials/cards', { rows: latest }) %></div>
+</section>
+
+<section class="wrap sec">
+  <div class="sec-h"><h2><%= t.market_title %></h2><span class="small muted"><%= lang==='ru'?'Считается автоматически по базе объектов':'Calculated live from our listings' %></span></div>
+  <div class="table-wrap"><table class="mkt">
+    <thead><tr><th><%= t.area %></th><th><%= t.for_sale %></th><th><%= t.for_rent %></th><th><%= t.median_sale %></th><th><%= t.median_rent %></th><th><%= t.gross_yield %></th></tr></thead>
+    <tbody><% for (const s of stats) { %><tr>
+      <td><a href="<%= u('/buy/' + s.slug) %>"><%= lang==='ru' ? (s.name_ru||s.name_en) : s.name_en %></a></td>
+      <td><a href="<%= u('/buy/' + s.slug) %>"><%= s.n_sale %></a></td><td><a href="<%= u('/rent/' + s.slug) %>"><%= s.n_rent %></a></td>
+      <td><%= s.median_sale ? money(s.median_sale, {short:true}) : '—' %></td><td><%= s.median_rent ? money(s.median_rent, {short:true}) : '—' %></td>
+      <td><%= s.avg_yield ? s.avg_yield.toFixed(1) + '%' : '—' %></td></tr><% } %></tbody>
+  </table></div>
+</section>
+
+<section class="wrap sec">
+  <div class="sec-h"><h2><%= t.browse_areas %></h2></div>
+  <div class="areas">
+    <% for (const a of areas) { %><a href="<%= u('/buy/' + a.slug) %>"><b><%= loc(a,'name') %></b><span><%= a.n %></span></a><% } %>
+  </div>
+</section>
+
+<section class="sec band dark">
+  <div class="wrap two">
+    <div>
+      <h2><%= t.valuation_title %></h2>
+      <p class="lead"><%= t.valuation_sub %></p>
+      <ul class="checks">
+        <li><%= lang==='ru'?'Оценка по реальным сделкам в вашем проекте':'Valuation based on real deals in your building' %></li>
+        <li><%= lang==='ru'?'Фото, видео и 3D-тур бесплатно':'Free photos, video and 360° tour' %></li>
+        <li><%= lang==='ru'?'Реклама в Google, Meta и на порталах':'Promotion on Google, Meta and major portals' %></li>
+        <li><%= lang==='ru'?'Юридическая проверка и переоформление':'Title check and transfer at the Land Office' %></li>
+      </ul>
+    </div>
+    <div class="panel"><%- include('partials/lead-form', { leadOpts: { kind: 'valuation', title: t.get_valuation, button: t.get_valuation } }) %></div>
+  </div>
+</section>
+
+<section class="wrap sec">
+  <div class="sec-h"><h2><%= t.why_us %></h2></div>
+  <div class="why">
+    <div><b>✓</b><h3><%= lang==='ru'?'Проверенные объекты':'Verified listings' %></h3><p class="muted"><%= lang==='ru'?'Каждый объект проверен агентом, цены обновляются ежедневно.':'Every listing is checked by an agent; prices are updated daily.' %></p></div>
+    <div><b>⚖</b><h3><%= lang==='ru'?'Юридическое сопровождение':'Legal support' %></h3><p class="muted"><%= lang==='ru'?'Проверка чанота, договоры, квоты и переоформление.':'Chanote checks, contracts, quota and transfer.' %></p></div>
+    <div><b>🗣</b><h3><%= lang==='ru'?'Говорим на вашем языке':'We speak your language' %></h3><p class="muted"><%= lang==='ru'?'Русский, английский, тайский.':'English, Russian and Thai.' %></p></div>
+    <div><b>🔑</b><h3><%= lang==='ru'?'Управление после покупки':'After-sale management' %></h3><p class="muted"><%= lang==='ru'?'Сдадим, проверим арендаторов, TM30 и платежи.':'Tenant search, TM30, rent collection.' %></p></div>
+  </div>
+</section>
+<%- include('partials/foot') %>

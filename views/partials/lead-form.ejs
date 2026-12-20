@@ -1,0 +1,17 @@
+<% const lf = typeof leadOpts !== 'undefined' ? leadOpts : {}; %>
+<form class="lead-form" data-lead>
+  <% if (lf.title) { %><h3><%= lf.title %></h3><% } %>
+  <input type="hidden" name="kind" value="<%= lf.kind || 'enquiry' %>">
+  <% if (lf.listingId) { %><input type="hidden" name="listing_id" value="<%= lf.listingId %>"><% } %>
+  <input type="text" name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+  <input name="name" placeholder="<%= t.name %>" autocomplete="name">
+  <input name="phone" placeholder="<%= t.phone %>" autocomplete="tel" required inputmode="tel">
+  <% if (lf.email !== false) { %><input name="email" type="email" placeholder="<%= t.email %>" autocomplete="email"><% } %>
+  <div class="msgr">
+    <% for (const m of ['WhatsApp','LINE','Telegram','Call']) { %><label><input type="radio" name="messenger" value="<%= m %>" <%= m==='WhatsApp'?'checked':'' %>><span><%= m %></span></label><% } %>
+  </div>
+  <textarea name="message" rows="3" placeholder="<%= t.message %>"><%= lf.message || '' %></textarea>
+  <button class="btn btn-gold full" type="submit"><%= lf.button || t.send %></button>
+  <p class="form-ok" hidden></p>
+  <p class="small muted center"><%= lang==='ru' ? 'Нажимая кнопку, вы соглашаетесь с политикой конфиденциальности' : 'By sending you agree to our privacy policy' %></p>
+</form>

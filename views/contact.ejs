@@ -1,0 +1,16 @@
+<%- include('partials/head') %>
+<section class="wrap sec two">
+  <div>
+    <h1><%= t.contact %></h1>
+    <ul class="contact-list">
+      <li>📞 <a href="tel:<%= settings.phone.replace(/\s/g,'') %>" data-track="call"><%= settings.phone %></a></li>
+      <li>💬 <a href="https://wa.me/<%= settings.whatsapp %>" target="_blank" rel="noopener" data-track="whatsapp">WhatsApp</a></li>
+      <li>🟢 <a href="https://line.me/R/ti/p/<%= encodeURIComponent(settings.line_id) %>" target="_blank" rel="noopener" data-track="line">LINE <%= settings.line_id %></a></li>
+      <li>✉️ <a href="mailto:<%= settings.email %>"><%= settings.email %></a></li>
+      <li>📍 <%= settings.address %></li>
+    </ul>
+    <% if (team.length) { %><h2><%= lang==='ru'?'Команда':'Our team' %></h2><div class="team"><% for (const m of team) { %><div class="member"><img src="<%= img(m.photo) %>" alt="<%= m.name %>" loading="lazy"><b><%= m.name %></b><span class="small muted"><%= m.languages || '' %></span><% if (m.whatsapp) { %><a class="small" href="https://wa.me/<%= m.whatsapp %>" target="_blank" rel="noopener" data-track="whatsapp">WhatsApp</a><% } %></div><% } %></div><% } %>
+  </div>
+  <div class="panel"><%- include('partials/lead-form', { leadOpts: { kind: 'callback', title: lang==='ru'?'Напишите нам':'Send us a message' } }) %></div>
+</section>
+<%- include('partials/foot') %>

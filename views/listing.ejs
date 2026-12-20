@@ -1,0 +1,109 @@
+<% const footExtra = `<link rel="stylesheet" href="/vendor/leaflet/leaflet.css"><script src="/vendor/leaflet/leaflet.js" defer></script>`;
+   const title = loc(l, 'title'); const descr = loc(l, 'description');
+   const areaName = lang === 'ru' ? (l.area_name_ru || l.area_name_en) : l.area_name_en;
+   const pageUrl = baseUrl + u('/property/' + l.slug);
+   const waText = encodeURIComponent((lang==='ru'?'Здравствуйте! Интересует объект ':'Hi! I am interested in ') + l.ref + ' ' + pageUrl);
+   const ld = { '@context': 'https://schema.org', '@type': 'RealEstateListing', name: title, url: pageUrl, datePosted: l.published_at, image: photos.slice(0,5).map(p => baseUrl + img(p.file,'lg')),
+     offers: { '@type': 'Offer', price: l.price_sale || l.price_rent, priceCurrency: 'THB', availability: l.status === 'published' ? 'https://schema.org/InStock' : 'https://schema.org/SoldOut' },
+     about: { '@type': l.type === 'condo' ? 'Apartment' : (l.type === 'land' ? 'Landform' : 'SingleFamilyResidence'), numberOfRooms: l.bedrooms, floorSize: l.area_sqm ? { '@type': 'QuantitativeValue', value: l.area_sqm, unitCode: 'MTK' } : undefined,
+       address: { '@type': 'PostalAddress', addressLocality: areaName || 'Pattaya', addressRegion: 'Chonburi', addressCountry: 'TH' }, geo: l.lat ? { '@type': 'GeoCoordinates', latitude: l.lat, longitude: l.lng } : undefined } };
+   const headExtra = `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g,'\\u003c')}</script>`;
+   const drop = l.price_old && l.price_sale && l.price_old > l.price_sale;
+%>
+<%- include('partials/head', { headExtra }) %>
+<div class="wrap crumbs"><a href="<%= u('/') %>"><%= t.home %></a> › <a href="<%= u(l.deal==='rent'?'/rent':'/buy') %>"><%= l.deal==='rent'?t.rent:t.buy %></a> › <a href="<%= u((l.deal==='rent'?'/rent/':'/buy/') + l.type) %>"><%= d('type', l.type, true) %></a><% if (l.area_slug) { %> › <a href="<%= u((l.deal==='rent'?'/rent/':'/buy/') + l.type + '/' + l.area_slug) %>"><%= areaName %></a><% } %> › <%= l.ref %></div>
+
+<div class="wrap">
+  <div class="gallery <%= photos.length < 3 ? 'few' : '' %>" data-gallery>
+    <% photos.slice(0,5).forEach((p, i) => { %><a href="<%= img(p.file,'lg') %>" class="g<%= i %>" data-i="<%= i %>"><img src="<%= img(p.file, i === 0 ? 'lg' : 'sm') %>" alt="<%= title %> — <%= i+1 %>" <%= i ? 'loading="lazy"' : 'fetchpriority="high"' %>></a><% }) %>
+    <% if (!photos.length) { %><div class="g0"><img src="/img/placeholder.svg" alt=""></div><% } %>
+    <div class="g-actions">
+      <% if (photos.length > 5) { %><button type="button" class="btn sm light" data-open-gallery>📷 <%= photos.length %> <%= t.photos %></button><% } %>
+      <% if (l.video_url) { %><a class="btn sm light" href="<%= l.video_url %>" target="_blank" rel="noopener">▶ <%= t.video %></a><% } %>
+      <% if (l.tour_url) { %><a class="btn sm light" href="<%= l.tour_url %>" target="_blank" rel="noopener">⟳ <%= t.tour %></a><% } %>
+    </div>
+    <script type="application/json" data-photos><%- JSON.stringify(photos.map(p => img(p.file,'lg'))) %></script>
+  </div>
+</div>
+
+<div class="wrap detail">
+  <div class="detail-main">
+    <div class="badges static">
+      <span class="b b-navy"><%= l.deal==='rent' ? t.for_rent : (l.deal==='both' ? t.for_sale + ' / ' + t.for_rent : t.for_sale) %></span>
+      <% if (l.status !== 'published') { %><span class="b b-gray"><%= t[l.status] || l.status %></span><% } %>
+      <% if (l.hot) { %><span class="b b-red"><%= t.hot %></span><% } %>
+      <% if (l.exclusive) { %><span class="b b-gold"><%= t.exclusive %></span><% } %>
+      <% if (drop) { %><span class="b b-green"><%= t.price_drop %> −<%= Math.round((1 - l.price_sale/l.price_old)*100) %>%</span><% } %>
+    </div>
+    <h1><%= title %></h1>
+    <p class="loc">📍 <% if (l.project_slug) { %><a href="<%= u('/projects/' + l.project_slug) %>"><%= l.project_name %></a> · <% } %><%= areaName || 'Pattaya' %>, Pattaya · <span class="muted"><%= t.ref %> <%= l.ref %></span></p>
+
+    <div class="price-block">
+      <% if (l.deal !== 'rent' && l.price_sale) { %><div><span class="big"><%= money(l.price_sale) %></span><% if (drop) { %> <s class="muted"><%= money(l.price_old) %></s><% } %><% if (l.area_sqm && l.type !== 'land') { %><div class="muted small"><%= money(Math.round(l.price_sale/l.area_sqm)) %> <%= t.price_per_sqm %></div><% } %></div><% } %>
+      <% if (l.deal !== 'sale' && l.price_rent) { %><div><span class="big <%= l.deal==='both'?'sec':'' %>"><%= money(l.price_rent) %><small><%= t.per_month %></small></span></div><% } %>
+      <div class="pb-actions">
+        <button type="button" class="btn ghost sm" data-fav="<%= l.id %>">♥ <%= t.save %></button>
+        <button type="button" class="btn ghost sm" data-share data-url="<%= pageUrl %>" data-title="<%= title %>">↗ <%= t.share %></button>
+        <label class="btn ghost sm"><input type="checkbox" data-compare="<%= l.id %>"> <%= t.compare %></label>
+      </div>
+    </div>
+
+    <ul class="facts">
+      <li><span><%= t.type %></span><b><%= d('type', l.type) %></b></li>
+      <% if (l.type !== 'land') { %><li><span><%= t.beds %></span><b><%= l.bedrooms === 0 ? t.studio : l.bedrooms %></b></li><li><span><%= t.baths %></span><b><%= l.bathrooms %></b></li><% } %>
+      <% if (l.area_sqm) { %><li><span><%= lang==='ru'?'Площадь':'Living area' %></span><b><%= l.area_sqm %> <%= t.sqm %></b></li><% } %>
+      <% if (l.land_sqm) { %><li><span><%= t.land %></span><b><%= l.land_sqm %> <%= t.sqm %><% if (l.land_sqm) { %> · <%= (l.land_sqm/1600).toFixed(2) %> rai<% } %></b></li><% } %>
+      <% if (l.floor) { %><li><span><%= t.floor %></span><b><%= l.floor %><%= l.floors_total ? ' / ' + l.floors_total : '' %></b></li><% } %>
+      <% if (l.ownership) { %><li><span><%= t.ownership %></span><b><%= d('ownership', l.ownership) %></b></li><% } %>
+      <% if (l.view) { %><li><span><%= t.view %></span><b><%= d('view', l.view) %></b></li><% } %>
+      <% if (l.furnished) { %><li><span><%= t.furnished %></span><b><%= d('furnished', l.furnished) %></b></li><% } %>
+      <li><span><%= t.pet_friendly %></span><b><%= l.pet_friendly ? t.yes : t.no %></b></li>
+      <% if (l.rental_yield) { %><li><span><%= t.gross_yield %></span><b><%= l.rental_yield %>%</b></li><% } %>
+    </ul>
+
+    <% if (descr) { %><section class="block"><h2><%= t.description %></h2><div class="descr"><%- esc(descr).replace(/\n/g, '<br>') %></div></section><% } %>
+
+    <% if (amenities.length) { %><section class="block"><h2><%= t.amenities %></h2>
+      <ul class="amen"><% for (const a of amenities) { %><li>✓ <%= d('amenity', a) %></li><% } %></ul></section><% } %>
+
+    <% if (project) { %><section class="block proj-mini">
+      <img src="<%= img(project.cover) %>" alt="<%= project.name %>" loading="lazy">
+      <div><span class="muted small"><%= t.in_project %></span><h3><a href="<%= u('/projects/' + project.slug) %>"><%= project.name %></a></h3>
+        <p class="small muted"><%= project.developer || '' %><%= project.completion_year ? ' · ' + t.completion + ' ' + project.completion_year : '' %><%= project.floors ? ' · ' + project.floors + (lang==='ru'?' этажей':' floors') : '' %></p>
+        <% if (projectUnits > 1) { %><a href="<%= u('/projects/' + project.slug) %>"><%= t.all_units %> (<%= projectUnits %>) →</a><% } %></div>
+    </section><% } %>
+
+    <% if (l.lat && l.lng) { %><section class="block"><h2><%= t.location %></h2><div id="lmap" class="map small" data-lat="<%= l.lat %>" data-lng="<%= l.lng %>"></div></section><% } %>
+
+    <% if (l.deal !== 'rent' && l.price_sale) { %>
+    <section class="block calc" data-calc>
+      <h2><%= t.roi_calc %></h2>
+      <div class="calc-grid">
+        <label><%= t.purchase_price %>, ฿<input type="number" data-c="price" value="<%= l.price_sale %>"></label>
+        <label><%= t.monthly_rent %>, ฿<input type="number" data-c="rent" value="<%= l.price_rent || Math.round(l.price_sale * 0.065 / 12 / 1000) * 1000 %>"></label>
+        <label><%= t.occupancy %><input type="number" data-c="occ" value="75" min="0" max="100"></label>
+        <label><%= t.yearly_costs %>, ฿<input type="number" data-c="costs" value="<%= Math.round((l.area_sqm || 35) * 50 * 12 + (l.price_sale * 0.004)) %>"></label>
+      </div>
+      <div class="calc-out"><div><span><%= t.gross_yield %></span><b data-o="gross">—</b></div><div><span><%= t.net_yield %></span><b data-o="net">—</b></div><div><span><%= lang==='ru'?'Чистый доход в год':'Net income / year' %></span><b data-o="income">—</b></div></div>
+      <p class="small muted"><%= lang==='ru'?'Расчёт ориентировочный. Расходы на переоформление обычно 3–6,3% от оценочной стоимости, делятся по договорённости.':'Indicative only. Transfer costs are typically 3–6.3% of the appraised value, split by agreement.' %></p>
+    </section><% } %>
+  </div>
+
+  <aside class="detail-side">
+    <div class="panel sticky">
+      <% if (agent) { %><div class="agent"><img src="<%= img(agent.photo) %>" alt="<%= agent.name %>"><div><span class="muted small"><%= t.agent %></span><b><%= agent.name %></b><span class="small muted"><%= agent.languages || '' %></span></div></div><% } %>
+      <div class="contact-btns">
+        <a class="btn btn-wa full" href="https://wa.me/<%= (agent && agent.whatsapp) || settings.whatsapp %>?text=<%= waText %>" target="_blank" rel="noopener" data-track="whatsapp">WhatsApp</a>
+        <a class="btn btn-line full" href="https://line.me/R/ti/p/<%= encodeURIComponent((agent && agent.line_id) || settings.line_id) %>" target="_blank" rel="noopener" data-track="line">LINE</a>
+        <a class="btn ghost full" href="tel:<%= ((agent && agent.phone) || settings.phone).replace(/\s/g,'') %>" data-track="call">📞 <%= (agent && agent.phone) || settings.phone %></a>
+      </div>
+      <%- include('partials/lead-form', { leadOpts: { kind: 'viewing', listingId: l.id, title: t.book_viewing, message: (lang==='ru'?'Хочу посмотреть объект ':'I would like to view ') + l.ref } }) %>
+    </div>
+  </aside>
+</div>
+
+<% if (similar.length) { %>
+<section class="wrap sec"><div class="sec-h"><h2><%= t.similar %></h2></div><div class="grid"><%- include('partials/cards', { rows: similar }) %></div></section>
+<% } %>
+<div class="lightbox" hidden><button type="button" class="lb-x" aria-label="Close">✕</button><button type="button" class="lb-p">‹</button><img alt=""><button type="button" class="lb-n">›</button><span class="lb-c"></span></div>
+<%- include('partials/foot', { footExtra }) %>

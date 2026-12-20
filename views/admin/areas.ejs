@@ -1,0 +1,20 @@
+<%- include('_head') %>
+<h1>Areas & SEO texts</h1>
+<p class="muted">Each area gets landing pages like <code>/buy/jomtien</code>, <code>/buy/condo/jomtien</code>, <code>/rent/jomtien</code> (EN and RU). The intro shows under the H1, the SEO text below the listings. HTML allowed in the SEO text.</p>
+<div class="cols wide">
+  <div class="card p0"><table class="tbl list"><tr><th>#</th><th>Area</th><th>Slug</th><th>Listings</th><th></th></tr>
+    <% for (const a of rows) { %><tr><td><%= a.sort %></td><td><b><%= a.name_en %></b><br><span class="muted small"><%= a.name_ru || '' %></span></td><td><code><%= a.slug %></code></td><td><%= a.n %></td><td class="nowrap"><a href="?edit=<%= a.id %>">Edit</a> · <a href="/buy/<%= a.slug %>" target="_blank">↗</a></td></tr><% } %></table></div>
+  <form method="post" action="/admin/areas/save" class="card lform">
+    <h2><%= edit ? 'Edit ' + edit.name_en : 'Add area' %></h2>
+    <% const e = edit || {}; %>
+    <input type="hidden" name="id" value="<%= e.id || '' %>">
+    <div class="g2"><label>Name EN *<input name="name_en" required value="<%= e.name_en || '' %>"></label><label>Name RU<input name="name_ru" value="<%= e.name_ru || '' %>"></label>
+    <label>Slug<input name="slug" value="<%= e.slug || '' %>"></label><label>Sort<input name="sort" type="number" value="<%= e.sort || 0 %>"></label></div>
+    <label>Intro EN<textarea name="intro_en" rows="2"><%= e.intro_en || '' %></textarea></label>
+    <label>Intro RU<textarea name="intro_ru" rows="2"><%= e.intro_ru || '' %></textarea></label>
+    <label>SEO text EN (HTML)<textarea name="seo_en" rows="6"><%= e.seo_en || '' %></textarea></label>
+    <label>SEO text RU (HTML)<textarea name="seo_ru" rows="6"><%= e.seo_ru || '' %></textarea></label>
+    <button class="btn">💾 Save</button> <% if (edit) { %><a href="/admin/areas">Cancel</a><% } %>
+  </form>
+</div>
+<%- include('_foot') %>

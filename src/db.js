@@ -1,0 +1,150 @@
+// SQLite database: schema, migrations and small query helpers.
+const path = require('path');
+const fs = require('fs');
+const Database = require('better-sqlite3');
+
+const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, '..', 'data');
+fs.mkdirSync(DATA_DIR, { recursive: true });
+const db = new Database(path.join(DATA_DIR, 'site.db'));
+db.pragma('journal_mode = WAL');
+db.pragma('foreign_keys = ON');
+
+db.exec(`
+CREATE TABLE IF NOT EXISTS users (
+  id INTEGER PRIMARY KEY,
+  email TEXT UNIQUE NOT NULL,
+  name TEXT NOT NULL,
+  password_hash TEXT NOT NULL,
+  role TEXT NOT NULL DEFAULT 'agent',          -- admin | agent
+  phone TEXT, whatsapp TEXT, line_id TEXT, languages TEXT, photo TEXT,
+  active INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS areas (
+  id INTEGER PRIMARY KEY,
+  slug TEXT UNIQUE NOT NULL,
+  name_en TEXT NOT NULL, name_ru TEXT,
+  intro_en TEXT, intro_ru TEXT,
+  seo_en TEXT, seo_ru TEXT,
+  lat REAL, lng REAL,
+  sort INTEGER DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS projects (
+  id INTEGER PRIMARY KEY,
+  slug TEXT UNIQUE NOT NULL,
+  name TEXT NOT NULL,
+  area_id INTEGER REFERENCES areas(id) ON DELETE SET NULL,
+  developer TEXT,
+  stage TEXT DEFAULT 'ready',                  -- ready | under_construction | off_plan
+  completion_year INTEGER,
+  floors INTEGER, units INTEGER,
+  price_from INTEGER,
+  facilities TEXT DEFAULT '[]',
+  description_en TEXT, description_ru TEXT,
+  cover TEXT,
+  lat REAL, lng REAL,
+  featured INTEGER DEFAULT 0,
+  created_at TEXT DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS listings (
+  id INTEGER PRIMARY KEY,
+  ref TEXT UNIQUE NOT NULL,
+  slug TEXT UNIQUE NOT NULL,
+  deal TEXT NOT NULL DEFAULT 'sale',            -- sale | rent | both
+  type TEXT NOT NULL DEFAULT 'condo',           -- condo | house | villa | townhouse | land | commercial
+  status TEXT NOT NULL DEFAULT 'draft',         -- draft | published | reserved | sold | rented
+  title_en TEXT NOT NULL, title_ru TEXT,
+  description_en TEXT, description_ru TEXT,
+  price_sale INTEGER, price_rent INTEGER, price_old INTEGER,
+  bedrooms INTEGER DEFAULT 0, bathrooms INTEGER DEFAULT 1,
+  area_sqm REAL, land_sqm REAL,
+  floor INTEGER, floors_total INTEGER,
+  ownership TEXT DEFAULT 'foreign',             -- foreign | thai | company | leasehold
+  view TEXT,                                    -- sea | city | pool | garden | mountain
+  furnished TEXT DEFAULT 'full',                -- full | partial | none
+  pet_friendly INTEGER DEFAULT 0,
+  amenities TEXT DEFAULT '[]',
+  area_id INTEGER REFERENCES areas(id) ON DELETE SET NULL,
+  project_id INTEGER REFERENCES projects(id) ON DELETE SET NULL,
+  agent_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  lat REAL, lng REAL,
+  video_url TEXT, tour_url TEXT,
+  featured INTEGER DEFAULT 0, hot INTEGER DEFAULT 0, exclusive INTEGER DEFAULT 0,
+  rental_yield REAL,
+  meta_title TEXT, meta_description TEXT,
+  views INTEGER DEFAULT 0,
+  owner_name TEXT, owner_phone TEXT, internal_note TEXT,
+  created_at TEXT DEFAULT (datetime('now')),
+  updated_at TEXT DEFAULT (datetime('now')),
+  published_at TEXT
+);
+CREATE INDEX IF NOT EXISTS ix_listings_search ON listings(status, deal, type, area_id);
+
+CREATE TABLE IF NOT EXISTS listing_photos (
+  id INTEGER PRIMARY KEY,
+  listing_id INTEGER NOT NULL REFERENCES listings(id) ON DELETE CASCADE,
+  file TEXT NOT NULL,
+  sort INTEGER DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS leads (
+  id INTEGER PRIMARY KEY,
+  kind TEXT DEFAULT 'enquiry',                  -- enquiry | viewing | valuation | list_property | callback
+  name TEXT, phone TEXT, email TEXT, messenger TEXT, message TEXT,
+  listing_id INTEGER REFERENCES listings(id) ON DELETE SET NULL,
+  page_url TEXT, lang TEXT,
+  utm_source TEXT, utm_medium TEXT, utm_campaign TEXT, utm_term TEXT, utm_content TEXT,
+  gclid TEXT, fbclid TEXT, referrer TEXT,
+  status TEXT DEFAULT 'new',                    -- new | in_progress | won | lost | spam
+  assigned_to INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  forwarded TEXT,
+  note TEXT,
+  created_at TEXT DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT);
+`);
+
+const DEFAULT_SETTINGS = {
+  company_name: 'Goodwin Properties',
+  tagline_en: 'Your trusted real estate partner in Pattaya',
+  tagline_ru: 'Ваш надёжный партнёр по недвижимости в Паттайе',
+  phone: '+66 83 633 3300',
+  whatsapp: '66836333300',
+  line_id: '@realgoodwin',
+  telegram: '',
+  email: 'info@realgoodwin.com',
+  address: '29/1124 Riviera Jomtien CU17, Moo 12, Nongprue, Banglamung, Chonburi 20150',
+  facebook: 'https://www.facebook.com/',
+  instagram: 'https://www.instagram.com/',
+  youtube: '',
+  google_rating: '4.9',
+  google_reviews: '120',
+  years: '10',
+  rate_USD: '0.0295',
+  rate_EUR: '0.0272',
+  rate_RUB: '2.65',
+  rate_CNY: '0.214',
+  kommo_webhook: '',
+  telegram_bot_token: '',
+  telegram_chat_id: '',
+  gtm_id: '',
+  meta_pixel_id: '',
+  head_code: '',
+};
+const insSetting = db.prepare('INSERT OR IGNORE INTO settings(key,value) VALUES (?,?)');
+for (const [k, v] of Object.entries(DEFAULT_SETTINGS)) insSetting.run(k, v);
+
+function getSettings() {
+  const out = {};
+  for (const r of db.prepare('SELECT key, value FROM settings').all()) out[r.key] = r.value;
+  return out;
+}
+function setSetting(key, value) {
+  db.prepare('INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').run(key, value);
+}
+
+module.exports = { db, getSettings, setSetting, DATA_DIR };

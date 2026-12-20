@@ -1,0 +1,79 @@
+// Goodwin Properties — listings website + self-hosted CMS.
+// Run: npm install && npm run seed && npm start   →  http://localhost:3000  (admin: /admin)
+const path = require('path');
+const express = require('express');
+const session = require('express-session');
+const cookieParser = require('cookie-parser');
+
+const { getSettings } = require('./src/db');
+const { T, LANGS, CURRENCIES, DICT, d, loc } = require('./src/i18n');
+const { money, esc, json } = require('./src/lib/util');
+const { src } = require('./src/lib/images');
+const { UPLOAD_DIR } = require('./src/lib/images');
+
+const app = express();
+app.set('view engine', 'ejs');
+app.set('views', path.join(__dirname, 'views'));
+app.set('trust proxy', 1);
+app.disable('x-powered-by');
+// Staging/dev copies (e.g. dev.realgoodwin.com) must not be indexed: set NOINDEX=1
+const NOINDEX = /^(1|true|yes)$/i.test(process.env.NOINDEX || '');
+if (NOINDEX) app.use((req, res, next) => { res.set('X-Robots-Tag', 'noindex, nofollow'); next(); });
+app.get('/healthz', (req, res) => res.type('text/plain').send('ok'));
+
+app.use(express.urlencoded({ extended: true, limit: '2mb' }));
+app.use(express.json({ limit: '1mb' }));
+app.use(cookieParser());
+app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '30d', immutable: true }));
+app.use(express.static(path.join(__dirname, 'public'), { maxAge: '1h' }));
+app.use('/vendor/leaflet', express.static(path.join(__dirname, 'node_modules', 'leaflet', 'dist'), { maxAge: '30d' }));
+app.use(session({
+  secret: process.env.SESSION_SECRET || 'change-me-in-production',
+  resave: false, saveUninitialized: false,
+  cookie: { httpOnly: true, sameSite: 'lax', maxAge: 1000 * 60 * 60 * 12 },
+}));
+
+// Shared template helpers
+app.use((req, res, next) => {
+  const settings = getSettings();
+  const cur = CURRENCIES[req.cookies.cur] ? req.cookies.cur : 'THB';
+  Object.assign(res.locals, {
+    settings, cur, CURRENCIES, LANGS, esc, json, img: src, TYPES: Object.keys(DICT.type), AMENITIES: Object.keys(DICT.amenity),
+    money: (v, o) => money(v, cur, settings, o),
+    baseUrl: process.env.BASE_URL || `${req.protocol}://${req.get('host')}`,
+    path: req.path, query: req.query,
+  });
+  next();
+});
+
+app.use('/api', require('./src/routes/api'));
+app.use('/admin', require('./src/routes/admin'));
+app.use('/', require('./src/routes/seo'));
+// Public site: English at "/", Russian at "/ru/"
+for (const lang of LANGS.slice().reverse()) {
+  const prefix = lang === 'en' ? '' : '/' + lang;
+  app.use(prefix || '/', (req, res, next) => {
+    res.locals.lang = lang;
+    res.locals.t = T[lang];
+    res.locals.d = (g, k, plural) => d(g, k, lang, plural);
+    res.locals.loc = (o, f) => loc(o, f, lang);
+    res.locals.u = (p = '/') => (prefix + p).replace(/\/+$/, '') || '/';
+    // same page in another language
+    const rest = req.originalUrl.replace(new RegExp('^' + prefix), '') || '/';
+    res.locals.altUrl = (l) => ((l === 'en' ? '' : '/' + l) + rest).replace(/\/(\?|$)/, '$1') || '/';
+    next();
+  }, require('./src/routes/public'));
+}
+
+app.use((req, res) => {
+  res.status(404);
+  if (!res.locals.t) { res.locals.lang = 'en'; res.locals.t = T.en; res.locals.d = (g, k, p) => d(g, k, 'en', p); res.locals.loc = (o, f) => loc(o, f, 'en'); res.locals.u = p => p; res.locals.altUrl = () => '/'; }
+  res.render('404', { title: 'Not found' });
+});
+app.use((err, req, res, next) => {
+  console.error(err);
+  res.status(500).send('Server error');
+});
+
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => console.log(`Goodwin site on http://localhost:${PORT}  (admin: /admin)`));

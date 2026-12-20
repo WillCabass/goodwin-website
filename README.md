@@ -1,0 +1,58 @@
+# Goodwin Properties — listings website + self-hosted CMS (prototype)
+
+Node.js + Express + SQLite. Server-rendered (good for SEO), no build step, one process.
+Runs on any VPS / hosting with Node 20+.
+
+## Quick start
+```bash
+npm install
+npm run seed        # demo data: 10 areas, 8 projects, 64 listings, 4 users, generated pictures
+npm start           # http://localhost:3000   admin: http://localhost:3000/admin
+```
+Admin login after seed: `admin@goodwin.local` / `goodwin2026` (change in Admin → Team, or set `ADMIN_PASSWORD` before seeding).
+Agents: `anna@ / mark@ / ploy@goodwin.local` / `agent2026`.
+
+Env vars: `PORT`, `SESSION_SECRET` (set in production!), `BASE_URL` (e.g. https://realgoodwin.com, used in sitemap/canonical), `DATA_DIR`, `UPLOAD_DIR`.
+
+## Website
+- `/` home: hero search (Buy/Rent, type, area, beds, price, keyword/ref), trust bar, quick tiles, featured, new developments, latest, live market table per area (count, median sale/rent, yield), areas, valuation form, why us.
+- `/buy`, `/rent` + SEO landing pages for every combination: `/buy/condo`, `/buy/jomtien`, `/buy/condo/jomtien`, `/rent/villa/...` — unique H1/title, area intro + SEO text from CMS.
+- Filters: type, area, price min/max, bedrooms, ownership (foreign/Thai quota, company, leasehold), view, min size, pet-friendly. Sort: newest / price / size. Pagination "Showing 1–24 of N". List / Map toggle (Leaflet + OSM, price pins).
+- Collections: `/collections/hot | price-drop | high-yield | sea-view | under-3m | exclusive` (auto from flags/prices).
+- Card: photo count, badges (hot, −% price drop, exclusive, featured, new, reserved), price + price per m², sale+rent on one card, beds/baths/m²/land/floor, quota & view tags, yield, ref, compare, favourite, WhatsApp with ref prefilled.
+- Listing page: gallery + lightbox, video / 360° tour, key facts, description, amenities, project block, map, rental-yield calculator, agent card with WhatsApp / LINE / call, "Book a viewing" form, similar properties, JSON-LD (RealEstateListing), OG tags.
+- Projects directory with stage filter (off-plan / under construction / ready) and project pages with all units.
+- Favourites and Compare (up to 4) without registration (localStorage).
+- EN at `/`, RU at `/ru/` with hreflang; currency switcher THB/USD/EUR/RUB/CNY (rates in Settings).
+- Mobile: sticky bottom bar Call / WhatsApp / LINE.
+- `sitemap.xml` (with hreflang), `robots.txt`, canonical.
+
+## Leads & marketing
+- All forms → `/api/leads` → saved in DB (Admin → Leads) with first-touch **utm_*, gclid, fbclid, referrer** (kept 90 days in the browser).
+- Forwarding: any webhook (Kommo / Make / n8n / Zapier) + Telegram bot — Admin → Settings.
+- GTM + Meta Pixel IDs in Settings. dataLayer events: `generate_lead`, `contact_click` {channel}, `add_to_wishlist`.
+- Honeypot + rate limit against spam. CSV export.
+
+## CMS (`/admin`)
+- Dashboard: KPIs, latest leads, lead sources 30 days, most viewed listings, published-without-photos warning.
+- Listings: search/filter, inline status change, edit form (EN/RU tabs, prices, auto price-drop when price decreases, auto yield, parameters, amenities, drag & drop photo upload & ordering → WebP 1600/640, video/tour, coordinates paste, SEO slug/meta, placement flags, area/project/agent, private owner contacts & notes), duplicate, delete.
+- Projects, Areas (with intro + SEO texts EN/RU), Team (admin/agent roles, photo, contacts), Settings.
+
+## Structure
+```
+server.js              app, i18n/currency middleware
+src/db.js              SQLite schema + settings
+src/i18n.js            UI strings EN/RU, dictionaries (types, ownership, views, amenities)
+src/lib/search.js      search/filter/sort/pagination, market stats
+src/lib/images.js      upload → WebP
+src/lib/notify.js      webhook + Telegram forwarding
+src/routes/public.js   site pages     src/routes/admin.js  CMS     src/routes/api.js  leads/map/cards
+views/                 EJS templates (views/admin = CMS)
+public/                css, js, images
+```
+
+## Deploy
+See [DEPLOY.md](DEPLOY.md): Docker + Caddy on a VPS (auto HTTPS, GitHub Actions auto-deploy) or Render.com blueprint.
+
+## Next steps (not in prototype)
+Import of current realgoodwin.com listings, blog/articles section, Thai/Chinese languages, XML feed for portals (DDproperty, FazWaz), Kommo API (two-way), image CDN, backups.
