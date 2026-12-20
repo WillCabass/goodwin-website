@@ -72,6 +72,10 @@ router.get('/collections/:key', (req, res, next) => {
   });
 });
 
+router.get('/areas', (req, res) => {
+  res.render('areas', { title: res.locals.t.area_guides, areas: areasList(), stats: marketStats(),
+    metaDescription: res.locals.lang === 'ru' ? 'Районы Паттайи для покупки и аренды недвижимости: Джомтьен, Пратамнак, Вонгамат, Наклуа, Восточная Паттайя и другие.' : 'Pattaya districts for buying and renting property: Jomtien, Pratumnak, Wongamat, Na Kluea, East Pattaya and more.' });
+});
 router.get('/areas/:slug', (req, res, next) => {
   const a = db.prepare('SELECT slug FROM areas WHERE slug=?').get(req.params.slug);
   if (!a) return next();
@@ -120,6 +124,17 @@ router.get('/list-your-property', (req, res) => res.render('list-property', { ti
 router.get('/contact', (req, res) => {
   const team = db.prepare(`SELECT id,name,phone,whatsapp,line_id,languages,photo FROM users WHERE active=1 ORDER BY id`).all();
   res.render('contact', { title: res.locals.t.contact, team });
+});
+const PAGES = require('../content/pages');
+function teamList() { return db.prepare(`SELECT id,name,phone,whatsapp,line_id,languages,photo FROM users WHERE active=1 AND role='agent' ORDER BY id`).all(); }
+router.get('/about', (req, res) => {
+  const c = PAGES.about[res.locals.lang] || PAGES.about.en;
+  const total = db.prepare(`SELECT COUNT(*) n FROM listings WHERE status IN ('published','reserved')`).get().n;
+  res.render('about', { title: c.title, metaDescription: c.meta, c, team: teamList(), total });
+});
+router.get('/guide', (req, res) => {
+  const c = PAGES.guide[res.locals.lang] || PAGES.guide.en;
+  res.render('guide', { title: c.title, metaDescription: c.meta, c });
 });
 router.get('/privacy', (req, res) => res.render('privacy', { title: res.locals.t.privacy }));
 

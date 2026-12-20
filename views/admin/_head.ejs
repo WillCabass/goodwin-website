@@ -1,10 +1,10 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title><%= title %> · Goodwin CMS</title><meta name="robots" content="noindex">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/css/admin.css"><link rel="icon" href="/img/favicon.svg"></head>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/admin.css"><link rel="icon" href="/img/favicon-32.png" type="image/png"></head>
 <body>
 <aside class="side">
-  <a class="brand" href="/admin"><svg viewBox="0 0 40 40" width="28" height="28"><rect rx="9" width="40" height="40" fill="#d9a72b"/><path d="M9 21 20 11l11 10v9a1 1 0 0 1-1 1h-6v-7h-8v7h-6a1 1 0 0 1-1-1z" fill="#0e2a47"/></svg> Goodwin CMS</a>
+  <a class="brand" href="/admin"><span><img src="/img/logo-white.webp" alt="Goodwin Properties"><small>CMS</small></span></a>
   <nav>
     <a href="/admin" class="<%= title==='Dashboard'?'on':'' %>">📊 Dashboard</a>
     <a href="/admin/listings" class="<%= /listing/i.test(title)||/GW-/.test(title)?'on':'' %>">🏠 Listings</a>

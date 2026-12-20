@@ -2,7 +2,7 @@
 <footer class="ftr">
   <div class="wrap ftr-grid">
     <div>
-      <div class="logo light"><svg viewBox="0 0 40 40" width="30" height="30"><rect rx="9" width="40" height="40" fill="var(--gold)"/><path d="M9 21 20 11l11 10v9a1 1 0 0 1-1 1h-6v-7h-8v7h-6a1 1 0 0 1-1-1z" fill="var(--navy)"/></svg><span><b>Goodwin</b> Properties</span></div>
+      <a class="logo" href="<%= u('/') %>"><img src="/img/logo-white.webp" alt="Goodwin Properties" width="217" height="52"></a>
       <p class="muted"><%= t.footer_about %></p>
       <p class="muted small"><%= settings.address %></p>
     </div>
@@ -15,6 +15,14 @@
       <% for (const k of ['condo','house','villa']) { %><a href="<%= u('/rent/' + k) %>"><%= d('type', k, true) %></a><% } %>
       <h4 style="margin-top:16px"><%= t.collections %></h4>
       <% for (const k of ['hot','price-drop','high-yield']) { %><a href="<%= u('/collections/' + k) %>"><%= d('collections', k) %></a><% } %>
+    </div>
+    <div>
+      <h4>Goodwin</h4>
+      <a href="<%= u('/about') %>"><%= t.about %></a>
+      <a href="<%= u('/guide') %>"><%= t.guide %></a>
+      <a href="<%= u('/areas') %>"><%= t.area_guides %></a>
+      <a href="<%= u('/projects') %>"><%= t.projects %></a>
+      <a href="<%= u('/list-your-property') %>"><%= t.list_property %></a>
     </div>
     <div>
       <h4><%= t.contact %></h4>

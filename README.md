@@ -56,3 +56,14 @@ See [DEPLOY.md](DEPLOY.md): Docker + Caddy on a VPS (auto HTTPS, GitHub Actions 
 
 ## Next steps (not in prototype)
 Import of current realgoodwin.com listings, blog/articles section, Thai/Chinese languages, XML feed for portals (DDproperty, FazWaz), Kommo API (two-way), image CDN, backups.
+
+## Brand (Goodwin Properties)
+- Logo from realgoodwin.com: `public/img/logo.png|webp` (on light), `logo-white.png|webp` (on dark), favicons `favicon-32.png`, `apple-touch-icon.png`, `icon-512.png`, default share image `og-default.jpg`.
+- Colours (from the logo and the current site theme): teal `#00A89E` (accents), deep teal `#007B64` (buttons, links), `#00827A` (teal buttons with white text, AA contrast), near-black `#0B0908` (text), dark green-black `#0D1F1C` (hero overlay, footer, CMS sidebar), warm greys `#F5F5F4` / `#E7E5E3`. Variables at the top of `public/css/site.css`.
+- Font: Open Sans (same as realgoodwin.com).
+- Hero photo `public/img/hero-pattaya.webp` is the one used on realgoodwin.com.
+
+## Content pages
+- `/about`, `/guide` (buyer's guide for foreigners with FAQ + FAQPage schema), `/areas` (area hub). Texts EN/RU in `src/content/pages.js`.
+- District landing pages `/buy/<area>` get a long SEO text and FAQ (FAQPage JSON-LD) from `src/content/areas.js`; editable in Admin → Areas (FAQ as `Question :: Answer` per line).
+- `npm run content` applies bundled texts and brand settings to an existing DB without touching listings (fills only empty/demo fields; `-- --force` overwrites).

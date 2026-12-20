@@ -151,7 +151,7 @@
       if (!window.L) return setTimeout(init, 200);
       const m = L.map(lm, { scrollWheelZoom: false }).setView([+lm.dataset.lat, +lm.dataset.lng], 15);
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(m);
-      L.circle([+lm.dataset.lat, +lm.dataset.lng], { radius: 150, color: '#d9a72b' }).addTo(m);
+      L.circle([+lm.dataset.lat, +lm.dataset.lng], { radius: 150, color: '#00a89e' }).addTo(m);
     };
     init();
   }

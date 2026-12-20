@@ -12,11 +12,11 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="<%= fullTitle %>">
 <meta property="og:site_name" content="<%= settings.company_name %>">
-<% if (typeof ogImage !== 'undefined' && ogImage) { %><meta property="og:image" content="<%= baseUrl + ogImage %>"><% } %>
+<meta property="og:image" content="<%= baseUrl + ((typeof ogImage !== 'undefined' && ogImage) || '/img/og-default.jpg') %>">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/css/site.css">
-<link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/img/favicon-32.png" type="image/png" sizes="32x32"><link rel="apple-touch-icon" href="/img/apple-touch-icon.png"><meta name="theme-color" content="#007b64">
 <% if (settings.gtm_id) { %><script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','<%= settings.gtm_id %>');</script><% } %>
 <% if (settings.meta_pixel_id) { %><script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','<%= settings.meta_pixel_id %>');fbq('track','PageView');</script><% } %>
 <%- settings.head_code || '' %>
@@ -26,20 +26,26 @@
 <header class="hdr">
   <div class="wrap hdr-in">
     <a class="logo" href="<%= u('/') %>" aria-label="<%= settings.company_name %>">
-      <svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><rect rx="9" width="40" height="40" fill="var(--navy)"/><path d="M9 21 20 11l11 10v9a1 1 0 0 1-1 1h-6v-7h-8v7h-6a1 1 0 0 1-1-1z" fill="var(--gold)"/></svg>
-      <span><b>Goodwin</b> Properties</span>
+      <img src="/img/logo.webp" alt="Goodwin Properties" width="183" height="44">
     </a>
     <nav class="nav" id="nav">
       <a href="<%= u('/buy') %>" class="<%= path.match(/\/buy/) ? 'on' : '' %>"><%= t.buy %></a>
       <a href="<%= u('/rent') %>" class="<%= path.match(/\/rent/) ? 'on' : '' %>"><%= t.rent %></a>
       <a href="<%= u('/projects') %>" class="<%= path.match(/\/projects/) ? 'on' : '' %>"><%= t.projects %></a>
+      <a href="<%= u('/areas') %>" class="<%= path.match(/\/areas/) ? 'on' : '' %>"><%= t.areas %></a>
       <div class="dd"><button type="button"><%= t.collections %> ▾</button>
         <div class="dd-menu">
           <% for (const k of ['hot','price-drop','high-yield','sea-view','under-3m','exclusive']) { %><a href="<%= u('/collections/' + k) %>"><%= d('collections', k) %></a><% } %>
         </div>
       </div>
-      <a href="<%= u('/list-your-property') %>"><%= t.list_property %></a>
-      <a href="<%= u('/contact') %>"><%= t.contact %></a>
+      <div class="dd"><button type="button"><%= t.about %> ▾</button>
+        <div class="dd-menu">
+          <a href="<%= u('/about') %>"><%= t.about %></a>
+          <a href="<%= u('/guide') %>"><%= t.guide %></a>
+          <a href="<%= u('/list-your-property') %>"><%= t.list_property %></a>
+        </div>
+      </div>
+      <a href="<%= u('/contact') %>" class="<%= path.match(/\/contact/) ? 'on' : '' %>"><%= t.contact %></a>
     </nav>
     <div class="hdr-tools">
       <select class="cur-sel" aria-label="Currency" onchange="setCur(this.value)">
