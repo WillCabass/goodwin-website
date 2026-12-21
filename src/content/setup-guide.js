@@ -43,8 +43,17 @@ module.exports = [
     title: { en: 'Yandex Webmaster (Russian-speaking buyers)', ru: 'Яндекс Вебмастер (русскоязычные покупатели)' },
     why: { en: 'Many Russian-speaking buyers search in Yandex. Without it the /ru/ pages are indexed slowly.', ru: 'Многие русскоязычные покупатели ищут в Яндексе. Без него страницы /ru/ индексируются медленно.' },
     steps: {
-      en: ['Open <a href="https://webmaster.yandex.ru/sites/add/" target="_blank">Yandex Webmaster → Add site</a>, enter [[copy:{site}]].', 'Choose verification by <b>Meta tag</b>, copy the code (the long value inside content="…").', 'Paste it in <a href="/admin/seo/settings">SEO → Settings → Yandex Webmaster</a> → <b>Save</b>, then press <b>Check</b> in Yandex.', 'In Yandex: <b>Indexing → Sitemap files</b> → add [[copy:{sitemap}]].'],
-      ru: ['Откройте <a href="https://webmaster.yandex.ru/sites/add/" target="_blank">Яндекс Вебмастер → Добавить сайт</a>, введите [[copy:{site}]].', 'Выберите подтверждение через <b>Мета-тег</b>, скопируйте код (длинное значение внутри content="…").', 'Вставьте его в <a href="/admin/seo/settings">SEO → Settings → Yandex Webmaster</a> → <b>Save</b>, затем нажмите <b>Проверить</b> в Яндексе.', 'В Яндексе: <b>Индексирование → Файлы Sitemap</b> → добавьте [[copy:{sitemap}]].'],
+      en: ['Open <a href="/admin/seo/yandex">SEO → Yandex</a> and follow the short guide there (one Yandex OAuth app, ~5 minutes; skip it if Yandex Metrica is already connected in Analytics).', 'Press <b>Connect Yandex Webmaster</b> — the site is added and verified automatically.', 'Press <b>📤 Send sitemap to Yandex</b>.', 'Then switch on <a href="/admin/seo/indexnow">IndexNow</a> — new listings get into Yandex and Bing within hours.'],
+      ru: ['Откройте <a href="/admin/seo/yandex">SEO → Yandex</a> и пройдите короткую инструкцию (одно OAuth-приложение Яндекса, ~5 минут; пропустите, если Яндекс Метрика уже подключена в Analytics).', 'Нажмите <b>Connect Yandex Webmaster</b> — сайт добавится и подтвердится сам.', 'Нажмите <b>📤 Send sitemap to Yandex</b>.', 'Затем включите <a href="/admin/seo/indexnow">IndexNow</a> — новые объекты будут попадать в Яндекс и Bing за часы.'],
+    },
+  },
+  {
+    id: 'domain', icon: '🔒',
+    title: { en: 'Your domain and SSL', ru: 'Свой домен и SSL' },
+    why: { en: 'The lock 🔒 and one main address are a must for Google. The certificate is free and renewed automatically.', ru: 'Замочек 🔒 и один главный адрес обязательны для Google. Сертификат бесплатный и продлевается сам.' },
+    steps: {
+      en: ['Connect the domain at the hosting — step-by-step on <a href="/admin/seo/domain">SEO → Domain & SSL</a>.', 'Press <b>Check</b> there: the certificate and http → https must be ✅.', 'Tick <b>Always open over https</b> and <b>One main domain</b> → <b>Save</b>.'],
+      ru: ['Подключите домен на хостинге — пошагово на странице <a href="/admin/seo/domain">SEO → Domain & SSL</a>.', 'Нажмите там <b>Check</b>: сертификат и http → https должны быть ✅.', 'Отметьте <b>Always open over https</b> и <b>One main domain</b> → <b>Save</b>.'],
     },
   },
   {

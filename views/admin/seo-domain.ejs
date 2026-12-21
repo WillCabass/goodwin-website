@@ -1,0 +1,70 @@
+<%- include('_head') %>
+<%- include('_seo-tabs') %>
+<div class="cols wide2">
+<section>
+  <div class="card lform"><h2>🔒 SSL certificate</h2>
+    <div class="note small">
+      <span class="hl-en"><b>Good news: you don’t need to issue or buy a certificate.</b> The hosting (Render, or Caddy on your own server) gets a free Let’s Encrypt certificate for every connected domain and renews it by itself every ~60 days. A button “issue certificate” is not needed — this page shows whether everything works.</span>
+      <span class="hl-ru"><b>Хорошая новость: выпускать или покупать сертификат не нужно.</b> Хостинг (Render или Caddy на вашем сервере) сам получает бесплатный сертификат Let’s Encrypt для каждого подключённого домена и сам продлевает его каждые ~60 дней. Кнопка «выпустить сертификат» не нужна — эта страница показывает, всё ли работает.</span>
+    </div>
+    <form method="get" style="display:flex;gap:8px;align-items:end;margin:10px 0">
+      <label style="flex:1">Domain to check<input name="host" value="<%= host %>" placeholder="example.com"></label>
+      <button class="btn sec">Check</button>
+    </form>
+    <% if (local) { %>
+      <p class="muted small"><span class="hl-en">This is a local copy (localhost) — open the admin on the real domain to check SSL.</span><span class="hl-ru">Это локальная копия (localhost) — откройте админку на настоящем домене, чтобы проверить SSL.</span></p>
+    <% } else if (r) { %>
+      <table class="tbl small">
+        <tr><td>Certificate</td><td><% if (r.cert.ok) { %><span class="ok">✅ valid</span><% } else { %><span class="warn">❌ <%= r.cert.error %></span><% } %></td></tr>
+        <% if (r.cert.ok) { %>
+        <tr><td>Issued by</td><td><%= r.cert.issuer %></td></tr>
+        <tr><td>Valid until</td><td><%= String(r.cert.to).slice(0, 16) %> — <b class="<%= r.cert.daysLeft < 14 ? 'warn' : 'ok' %>"><%= r.cert.daysLeft %> days left</b></td></tr>
+        <tr><td>Covers</td><td><%= r.cert.names %></td></tr>
+        <% } %>
+        <tr><td>http → https</td><td><%- r.httpToHttps ? '<span class="ok">✅ redirects</span>' : '<span class="warn">○ does not redirect</span>' %></td></tr>
+        <tr><td>www / without www</td><td><%- r.twinOk ? '<span class="ok">✅ ' + r.twin + ' → ' + r.host + '</span>' : r.twinOk === null ? '<span class="muted">' + r.twin + ' is not connected (that’s OK)</span>' : '<span class="warn">○ ' + r.twin + ' opens separately — a duplicate site for Google</span>' %></td></tr>
+        <tr><td>HTTPS answer</td><td><%= r.https && r.https.error ? r.https.error : r.https ? 'HTTP ' + r.https.status : '—' %></td></tr>
+      </table>
+      <% if (r.cert.ok && r.cert.daysLeft < 14) { %><p class="warn small"><span class="hl-en">Less than 14 days left and not renewed — check that the domain’s DNS still points to the hosting (see instructions →).</span><span class="hl-ru">Осталось меньше 14 дней, а продления нет — проверьте, что DNS домена всё ещё указывает на хостинг (см. инструкцию →).</span></p><% } %>
+    <% } %>
+  </div>
+
+  <form method="post" class="card lform"><h2>Redirects & security</h2>
+    <label class="chk"><input type="checkbox" name="seo_force_https" value="1" <%= s.seo_force_https === '1' ? 'checked' : '' %>> <span><b>Always open over https</b> — <span class="hl-en">http://… is redirected (301) to https://…</span><span class="hl-ru">http://… перенаправляется (301) на https://…</span></span></label>
+    <label class="chk"><input type="checkbox" name="seo_main_host" value="1" <%= s.seo_main_host === '1' ? 'checked' : '' %>> <span><b>One main domain<%= main ? ': ' + main : '' %></b> — <span class="hl-en">all other domains of this site (www, the old .onrender.com address) redirect (301) here. Google then sees one site, not duplicates.</span><span class="hl-ru">все другие адреса этого сайта (www, старый адрес .onrender.com) перенаправляются (301) сюда. Тогда Google видит один сайт, а не дубли.</span></span></label>
+    <% if (!main) { %><p class="warn small"><span class="hl-en">BASE_URL is not set on the server, so the main domain is unknown.</span><span class="hl-ru">На сервере не задан BASE_URL, поэтому главный домен неизвестен.</span></p><% } %>
+    <label class="chk"><input type="checkbox" name="seo_hsts" value="1" <%= s.seo_hsts === '1' ? 'checked' : '' %>> <span><b>HSTS</b> — <span class="hl-en">browsers remember to use only https for 1 year. Switch on only when https works everywhere: it can’t be undone quickly.</span><span class="hl-ru">браузеры запоминают, что сайт открывается только по https, на 1 год. Включайте, только когда https точно работает везде: быстро отменить нельзя.</span></span></label>
+    <button class="btn">Save</button>
+    <p class="hint"><span class="hl-en">Before switching on “one main domain”, the site checks that this domain opens over https — so you can’t lock yourself out.</span><span class="hl-ru">Перед включением «одного главного домена» сайт проверяет, что домен открывается по https, — так нельзя случайно «сломать» доступ.</span></p>
+  </form>
+</section>
+<section>
+  <div class="card"><h2>How to connect your own domain</h2>
+    <div class="hl-en small">
+      <p><b>On Render</b> (current hosting)</p>
+      <ol>
+        <li>Render dashboard → your service → <b>Settings → Custom Domains → Add Custom Domain</b>. Add both <code>example.com</code> and <code>www.example.com</code>.</li>
+        <li>At your domain registrar / DNS (e.g. Cloudflare): for <code>www</code> add a <b>CNAME</b> to <code><%= current.endsWith('.onrender.com') ? current : 'your-service.onrender.com' %></code>; for the root domain add the <b>A record</b> Render shows.</li>
+        <li>Cloudflare: set the cloud icon to <b>DNS only</b> (grey). If you want the orange proxy, set SSL mode to <b>Full (strict)</b>.</li>
+        <li>Wait 5–30 minutes — Render shows “Certificate issued”. Then press <b>Check</b> on the left.</li>
+        <li>Set <code>BASE_URL=https://example.com</code> in Render → Environment and redeploy. Then switch on “One main domain”.</li>
+      </ol>
+      <p><b>On your own server</b> (docker-compose with Caddy): point the domain’s A record to the server IP and set <code>SITE_DOMAIN</code> and <code>BASE_URL</code> in <code>.env</code>. Caddy gets the certificate itself.</p>
+      <p><b>After moving to a new domain</b>: add the new site in <a href="/admin/seo/gsc">Google</a> and <a href="/admin/seo/yandex">Yandex</a> and submit the sitemap again.</p>
+    </div>
+    <div class="hl-ru small">
+      <p><b>На Render</b> (текущий хостинг)</p>
+      <ol>
+        <li>Панель Render → ваш сервис → <b>Settings → Custom Domains → Add Custom Domain</b>. Добавьте и <code>example.com</code>, и <code>www.example.com</code>.</li>
+        <li>У регистратора домена / в DNS (например, Cloudflare): для <code>www</code> добавьте <b>CNAME</b> на <code><%= current.endsWith('.onrender.com') ? current : 'your-service.onrender.com' %></code>; для корневого домена — <b>A-запись</b>, которую покажет Render.</li>
+        <li>В Cloudflare поставьте облачко в режим <b>DNS only</b> (серое). Если нужен оранжевый прокси — режим SSL <b>Full (strict)</b>.</li>
+        <li>Подождите 5–30 минут — Render покажет «Certificate issued». Затем нажмите <b>Check</b> слева.</li>
+        <li>Пропишите <code>BASE_URL=https://example.com</code> в Render → Environment и перезапустите. Затем включите «One main domain».</li>
+      </ol>
+      <p><b>На своём сервере</b> (docker-compose с Caddy): направьте A-запись домена на IP сервера и задайте <code>SITE_DOMAIN</code> и <code>BASE_URL</code> в <code>.env</code>. Caddy сам получит сертификат.</p>
+      <p><b>После переезда на новый домен</b>: добавьте сайт в <a href="/admin/seo/gsc">Google</a> и <a href="/admin/seo/yandex">Яндекс</a> и снова отправьте sitemap.</p>
+    </div>
+  </div>
+</section>
+</div>
+<%- include('_foot') %>

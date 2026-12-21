@@ -25,10 +25,12 @@ const NOINDEX = /^(1|true|yes)$/i.test(process.env.NOINDEX || '');
 if (NOINDEX) app.use((req, res, next) => { res.set('X-Robots-Tag', 'noindex, nofollow'); next(); });
 app.get('/healthz', (req, res) => res.type('text/plain').send('ok'));
 redirects.seedOnce();
+app.use(require('./src/lib/domain').middleware); // Admin → SEO → Domain & SSL: main host, https, HSTS
 app.use(redirects.middleware); // Admin → SEO → Redirects, plus trailing-slash cleanup
 
 app.use(express.urlencoded({ extended: true, limit: '2mb' }));
-app.use(express.json({ limit: '1mb' }));
+const jsonBody = express.json({ limit: '1mb' });
+app.use((req, res, next) => (req.path === '/admin/ai/autofill' ? next() : jsonBody(req, res, next))); // autofill carries photos, parses its own body (12 MB)
 app.use(cookieParser());
 // Redesign preview (views/v2): ?design=new / ?design=old
 app.use(require('./src/lib/design').designSwitch);

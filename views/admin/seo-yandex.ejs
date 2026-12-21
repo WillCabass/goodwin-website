@@ -1,0 +1,58 @@
+<%- include('_head') %>
+<%- include('_seo-tabs') %>
+<% const V = st && st.verification && st.verification.verification_state; const sm = st && st.summary; %>
+<div class="cols wide2">
+<section>
+  <div class="card lform"><h2>Yandex Webmaster</h2>
+    <% if (error) { %><p class="warn small">Yandex: <%= error %></p><% } %>
+    <% if (!connected) { %>
+      <p class="status-line warn">⚠️ <span class="hl-en">Not connected</span><span class="hl-ru">Не подключено</span></p>
+      <a class="btn <%= a.id ? '' : 'sec' %>" href="/admin/seo/yandex/connect">Connect Yandex Webmaster</a>
+      <p class="hint"><span class="hl-en">After you allow access, the CMS adds the site to Yandex Webmaster, puts the verification tag on the site and starts the check — no copying codes.</span><span class="hl-ru">После того как вы разрешите доступ, CMS сама добавит сайт в Вебмастер, поставит на сайт тег подтверждения и запустит проверку — копировать коды не нужно.</span></p>
+    <% } else { %>
+      <p class="status-line ok">✅ <span class="hl-en">Connected</span><span class="hl-ru">Подключено</span><%= s.yw_login ? ' (' + s.yw_login + ')' : '' %></p>
+      <p class="small"><span class="hl-en">Site:</span><span class="hl-ru">Сайт:</span> <code><%= s.yw_host_id || '—' %></code> ·
+        <span class="hl-en">verification:</span><span class="hl-ru">подтверждение:</span> <b class="<%= V === 'VERIFIED' ? 'ok' : 'warn' %>"><%= V || '—' %></b></p>
+      <% if (sm && !sm.error) { %><p class="small">
+        <span class="hl-en">Pages in search:</span><span class="hl-ru">Страниц в поиске:</span> <b><%= sm.searchable_pages_count ?? '—' %></b> ·
+        <span class="hl-en">excluded:</span><span class="hl-ru">исключено:</span> <b><%= sm.excluded_pages_count ?? '—' %></b> ·
+        <span class="hl-en">site quality index (ИКС):</span><span class="hl-ru">ИКС:</span> <b><%= sm.sqi ?? '—' %></b>
+        <% if (sm.site_problems && Object.keys(sm.site_problems).length) { %><br><span class="warn"><span class="hl-en">Problems:</span><span class="hl-ru">Проблемы:</span> <%= Object.entries(sm.site_problems).map(([k, v]) => k + ': ' + v).join(', ') %></span><% } %></p><% } %>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <form method="post" action="/admin/seo/yandex/submit"><button class="btn">📤 Submit sitemap to Yandex</button></form>
+        <% if (V !== 'VERIFIED') { %><form method="post" action="/admin/seo/yandex/verify"><button class="btn sec">Check verification again</button></form><% } %>
+        <form method="post" action="/admin/seo/yandex/disconnect" onsubmit="return confirm('Disconnect Yandex Webmaster?')"><button class="btn danger">Disconnect</button></form>
+      </div>
+      <% if (s.yw_last_submit) { %><p class="muted small"><span class="hl-en">Last submit:</span><span class="hl-ru">Последняя отправка:</span> <%= s.yw_last_submit.replace('T', ' ').slice(0, 16) %></p><% } %>
+    <% } %>
+  </div>
+  <% if (st && st.sitemaps.length) { %><div class="card p0"><h2 style="padding:14px 16px 0">Sitemaps in Yandex</h2>
+    <table class="tbl list small"><tr><th>Sitemap</th><th>Added</th></tr><% for (const x of st.sitemaps) { %><tr><td><%= x.sitemap_url %></td><td><%= String(x.added_date || '').slice(0, 10) %></td></tr><% } %></table></div><% } %>
+  <form method="post" action="/admin/seo/yandex/app" class="card lform"><h2><span class="hl-en">Yandex OAuth app</span><span class="hl-ru">Приложение Яндекс OAuth</span></h2>
+    <% if (a.fromAnalytics) { %><p class="small ok">✅ <span class="hl-en">Using the app from <a href="/admin/analytics">Analytics → Yandex</a>. Make sure it has the Webmaster permissions and the redirect URI below (step 2).</span><span class="hl-ru">Используется приложение из <a href="/admin/analytics">Analytics → Yandex</a>. Проверьте, что в нём включены права Вебмастера и добавлен адрес ниже (шаг 2).</span></p><% } %>
+    <label>ClientID<input name="yw_client_id" value="<%= s.yw_client_id || '' %>" placeholder="<%= a.fromAnalytics ? 'leave empty to use the Analytics app' : '' %>"></label>
+    <label>Client secret <span class="muted small"><%= s.yw_client_secret ? '(saved)' : '' %></span><input name="yw_client_secret" type="password" placeholder="leave empty to keep"></label>
+    <button class="btn sec">Save</button>
+  </form>
+</section>
+<section>
+  <div class="card"><h2>🟡 <span class="hl-en">Set up once (~5 minutes)</span><span class="hl-ru">Настройка один раз (~5 минут)</span></h2>
+    <ol class="small hl-en">
+      <li>Open <a href="https://oauth.yandex.ru/client/new" target="_blank">oauth.yandex.ru → Create app</a> (or edit the app you made for Metrika). Platform: <b>Web services</b>.</li>
+      <li>Redirect URI: <%- G.render('[[copy:' + redirectUri + ']]', gv) %></li>
+      <li>Permissions (data access): add <b>Yandex Webmaster</b> → “Getting information about the site status” and “Adding sites, verifying rights”. Keep Metrika permissions if the app is shared.</li>
+      <li>Create the app, copy <b>ClientID</b> and <b>Client secret</b> into the form on the left → <b>Save</b> (not needed if the Analytics app is used).</li>
+      <li>Press <b>Connect Yandex Webmaster</b> and allow access. Then press <b>Submit sitemap to Yandex</b>.</li>
+    </ol>
+    <ol class="small hl-ru">
+      <li>Откройте <a href="https://oauth.yandex.ru/client/new" target="_blank">oauth.yandex.ru → Создать приложение</a> (или отредактируйте приложение, созданное для Метрики). Платформа: <b>Веб-сервисы</b>.</li>
+      <li>Redirect URI: <%- G.render('[[copy:' + redirectUri + ']]', gv) %></li>
+      <li>Доступ к данным: добавьте <b>Яндекс.Вебмастер</b> → «Получение информации о статусе сайта» и «Добавление сайтов, получение информации о статусе владения сайтом». Права Метрики оставьте, если приложение общее.</li>
+      <li>Создайте приложение, скопируйте <b>ClientID</b> и <b>Client secret</b> в форму слева → <b>Save</b> (не нужно, если используется приложение из Analytics).</li>
+      <li>Нажмите <b>Connect Yandex Webmaster</b> и разрешите доступ. Затем нажмите <b>Submit sitemap to Yandex</b>.</li>
+    </ol>
+    <p class="hint"><span class="hl-en">Prefer by hand? Add the site in Yandex Webmaster, choose “Meta tag”, paste the code in <a href="/admin/seo/settings">Templates & settings → Yandex Webmaster</a>, then add the sitemap there.</span><span class="hl-ru">Хотите вручную? Добавьте сайт в Вебмастере, выберите «Мета-тег», вставьте код в <a href="/admin/seo/settings">Templates & settings → Yandex Webmaster</a>, затем добавьте там sitemap.</span></p>
+  </div>
+</section>
+</div>
+<%- include('_foot') %>

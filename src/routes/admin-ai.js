@@ -174,6 +174,39 @@ router.post('/describe', express.json({ limit: '1mb' }), async (req, res) => {
   } catch (e) { res.status(e.status && e.status < 600 ? e.status : 500).json({ ok: false, error: e.message }); }
 });
 
+// ---------- AI: one-button autofill of a new listing (title / pasted text / photos → all fields) ----------
+// Returns values for the form only; the client fills empty fields (or all, if asked). Nothing is saved here.
+router.post('/autofill', express.json({ limit: '12mb' }), async (req, res) => {
+  try {
+    const b = req.body || {};
+    const f = b.form || {};
+    const text = String(b.text || '').slice(0, 8000).trim();
+    const images = [].concat(b.images || []).slice(0, 4).map(String)
+      .map(u => /^data:(image\/(?:jpeg|png|webp|gif));base64,(.+)$/.exec(u)).filter(Boolean)
+      .map(m => ({ media_type: m[1], data: m[2] })).filter(i => i.data.length < 3e6);
+    if (!text && !f.title_en && !images.length) throw Object.assign(new Error('Write a title or paste any text about the property (or add photos) first'), { status: 400 });
+    const areas = db.prepare('SELECT id, name_en FROM areas ORDER BY name_en').all();
+    const projects = db.prepare('SELECT id, name FROM projects').all();
+    const facts = describeFacts(f);
+    const filled = Object.fromEntries(Object.entries(facts).filter(([k, v]) => v !== undefined && !(Array.isArray(v) && !v.length) && k !== 'city' && k !== 'agent_notes'));
+    const opts = { types: Object.keys(DICT.type), views: Object.keys(DICT.view), furnished: Object.keys(DICT.furnished), ownership: Object.keys(DICT.ownership), amenities: Object.keys(DICT.amenity), areas: areas.map(a => a.name_en) };
+    const r = await ai.autofillListing({ city: 'Pattaya, Thailand', text_from_agent: text || undefined, agent_notes: f.ai_notes || undefined, filled_fields: filled,
+      amenity_names: Object.fromEntries(opts.amenities.map(k => [k, DICT.amenity[k].en])) }, opts, images);
+    // names → ids
+    const norm = v => String(v || '').toLowerCase().replace(/[^a-z0-9а-яё]+/g, ' ').trim();
+    const area = r.area && areas.find(a => norm(a.name_en) === norm(r.area));
+    let project = null;
+    if (r.project) {
+      const n = norm(r.project);
+      project = projects.find(p => norm(p.name) === n) || projects.filter(p => norm(p.name).length > 4 && (n.includes(norm(p.name)) || norm(p.name).includes(n))).sort((a, b) => b.name.length - a.name.length)[0] || null;
+    }
+    const out = { ...r, area_id: area ? area.id : null, area_name: area ? area.name_en : null, project_id: project ? project.id : null, project_name: project ? project.name : null,
+      slug: r.title_en ? require('../lib/util').slugify(r.title_en) : null };
+    delete out.area; delete out.project;
+    res.json({ ok: true, ...out });
+  } catch (e) { res.status(e.status && e.status < 600 ? e.status : 500).json({ ok: false, error: e.message }); }
+});
+
 // ---------- AI: draft reply to a lead (UI: lead card in CRM; fallback page /admin/ai/reply?lead=ID) ----------
 const STATUS_TXT = { published: 'available', reserved: 'reserved', sold: 'sold', rented: 'rented out', draft: 'not published' };
 function listingBrief(l, base) {

@@ -24,6 +24,7 @@ module.exports = {
   'admin/listing-form': {
     title: 'How to fill in a listing',
     steps: [
+      'Fastest way: in the green box “✨ Fill everything with AI” type a short title or paste the owner’s message, add photos and press Fill everything. AI fills all fields it can — check the green ones.',
       'Main: choose Sale or Rent, the type and write a clear title, like “2-bedroom sea-view condo in Jomtien”. Russian text is optional but brings Russian-speaking buyers.',
       'Price: enter the price in Thai baht only. The website converts it to USD, EUR and RUB for visitors automatically.',
       'Parameters and Amenities: fill in what you know. Every field you fill becomes a filter buyers can search by.',

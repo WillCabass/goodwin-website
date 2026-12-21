@@ -19,6 +19,7 @@
     </nav>
     <div>
       <section class="ed-sec" id="s-main"><h2>Main</h2>
+        <%- include('../../admin/_ai-autofill', { isNew: !l.id }) %>
         <div class="fl"><span class="lb">Deal</span><div class="segr"><% for (const [v, lbl] of [['sale','Sale'],['rent','Rent'],['both','Sale + rent']]) { %><label><input type="radio" name="deal" value="<%= v %>" <%= chk(l.deal, v) %>><span><%= lbl %></span></label><% } %></div></div>
         <div class="fl"><span class="lb">Type</span><div class="segr"><% for (const k of Object.keys(DICT.type)) { %><label><input type="radio" name="type" value="<%= k %>" <%= chk(l.type, k) %>><span><%= DICT.type[k].en %></span></label><% } %></div></div>
         <div class="g2">
