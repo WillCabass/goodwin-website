@@ -9,6 +9,8 @@ const { processImage, removeImage } = require('../lib/images');
 const { slugify, toInt, toFloat, arr, json } = require('../lib/util');
 const oauth = require('../lib/oauth');
 const security = require('./admin-security');
+const perms = require('../lib/perms');
+const { need, needScope } = perms;
 const redirects = require('../lib/redirects');
 const { LANGS } = require('../i18n');
 
@@ -63,6 +65,7 @@ router.post('/login', (req, res) => {
   security.completeLogin(req, res, u); // asks for the 2FA code when it is on
 });
 router.use(security.login); // /login/2fa
+router.use(require('./admin-users').invite); // /invite/:token — accept an invitation
 // Sign in / sign up with Google, LINE, Microsoft (see src/lib/oauth.js)
 router.get('/auth/:provider', (req, res) => {
   const url = oauth.startUrl(req, req.params.provider);
@@ -95,6 +98,17 @@ router.use((req, res, next) => {
   next();
 });
 router.use(security.enforce); // Sign-in options → “Require two-step sign-in”
+// Rights of the signed-in user (Admin → Users → Roles & rights), fresh from the DB on every request
+router.use((req, res, next) => {
+  req.perms = perms.of(req.me);
+  Object.assign(req.session.user, { name: req.me.name, email: req.me.email, role: req.me.role });
+  res.locals.perms = req.perms;
+  res.locals.can = k => !!req.perms[k] && req.perms[k] !== 'none';
+  res.locals.roleName = perms.role(req.me.role)?.name || req.me.role;
+  if (req.perms.leads === 'own') res.locals.newLeads = db.prepare(`SELECT COUNT(*) n FROM leads WHERE status='new' AND assigned_to=?`).get(req.me.id).n;
+  else if (req.perms.leads === 'none') res.locals.newLeads = 0;
+  next();
+});
 router.use('/security', security.page);
 // "How this page works" box + guide helpers for every screen
 const HELP = require('../content/admin-help');
@@ -112,12 +126,17 @@ router.use((req, res, next) => {
   Object.assign(res.locals, { help: hit ? HELP[hit[1]] : null, helpKey: hit ? hit[1] : '', G, gv: G.vars(res.locals.baseUrl) });
   next();
 });
-router.use('/seo', require('./admin-seo'));
-router.use((req, res, next) => { res.locals.aiCopilot = require('../lib/assistant').copilotConfig; next(); });
+router.use('/seo', need('seo'), require('./admin-seo'));
+// CMS copilot reads all listings and leads through MCP, so only roles that see everything get it
+const copilotOk = p => p.listings === 'all' && p.leads === 'all';
+router.use((req, res, next) => { res.locals.aiCopilot = copilotOk(req.perms) ? require('../lib/assistant').copilotConfig : null; next(); });
+router.post('/ai/chat', (req, res, next) => copilotOk(req.perms) ? next() : res.status(403).json({ ok: false, error: 'Your role has no access to the CMS assistant. Ask an administrator.' }));
 router.use('/ai', require('./admin-ai'));
-router.use('/setup', require('./admin-setup'));
-router.use('/buyers', require('./admin-buyers')); // saved searches, alert channels, PDF brochure, calculators
-const adminOnly = (req, res, next) => req.session.user.role === 'admin' ? next() : res.status(403).send('Admins only');
+router.use('/setup', need('settings'), require('./admin-setup'));
+// saved searches, alert channels, PDF brochure, calculators — buyer contacts, so only people who see all leads
+router.use('/buyers', needScope('leads', 'all'), require('./admin-buyers'));
+const adminOnly = need('settings');
+const canEdit = (req, l) => perms.canEditListing(req.perms, req.me, l);
 
 // ---------- Dashboard ----------
 router.get('/', (req, res) => {
@@ -133,14 +152,16 @@ router.get('/', (req, res) => {
   const CH = require('../lib/crm').CHANNELS;
   const sources = db.prepare(`SELECT COALESCE(channel, 'direct') AS ch, COUNT(*) n FROM leads WHERE created_at >= datetime('now','-30 days') GROUP BY ch ORDER BY n DESC`).all().map(r => ({ src: CH[r.ch] || r.ch, n: r.n }));
   const top = db.prepare(`SELECT l.id, l.ref, l.title_en, l.views, (SELECT COUNT(*) FROM leads WHERE listing_id=l.id) AS leads FROM listings l ORDER BY l.views DESC LIMIT 8`).all();
-  const leads = db.prepare(`SELECT ld.*, l.ref FROM leads ld LEFT JOIN listings l ON l.id=ld.listing_id ORDER BY ld.id DESC LIMIT 8`).all();
+  const leadScope = req.perms.leads === 'all' ? '' : req.perms.leads === 'own' ? 'WHERE ld.assigned_to=' + Number(req.me.id) : 'WHERE 0';
+  const leads = db.prepare(`SELECT ld.*, l.ref FROM leads ld LEFT JOIN listings l ON l.id=ld.listing_id ${leadScope} ORDER BY ld.id DESC LIMIT 8`).all();
   const noPhotos = db.prepare(`SELECT id, ref, title_en FROM listings l WHERE status='published' AND NOT EXISTS (SELECT 1 FROM listing_photos p WHERE p.listing_id=l.id) LIMIT 10`).all();
-  res.render('admin/dashboard', { title: 'Dashboard', setup: req.session.user.role === 'admin' ? require('./admin-setup').progress() : null, stats, sources, top, leads, noPhotos });
+  res.render('admin/dashboard', { title: 'Dashboard', setup: req.perms.settings ? require('./admin-setup').progress() : null, stats, sources, top, leads, noPhotos });
 });
 
 // ---------- Listings ----------
+router.use(/^\/(listings|photos)\b/, needScope('listings', 'all', 'view', 'own'));
 router.get('/listings', (req, res) => {
-  const f = { ...req.query, per: Math.min(200, Math.max(10, parseInt(getSettings().admin_per_page, 10) || 50)) };
+  const f = { ...req.query, ...(req.perms.listings === 'own' ? { agent: req.me.id } : {}), per: Math.min(200, Math.max(10, parseInt(getSettings().admin_per_page, 10) || 50)) };
   if (!f.sort) f.sort = 'new';
   const result = search(f, { admin: true });
   const agents = db.prepare('SELECT id,name FROM users ORDER BY name').all();
@@ -167,6 +188,8 @@ router.get('/listings/new', (req, res) => {
 router.get('/listings/:id', (req, res, next) => {
   const l = db.prepare('SELECT * FROM listings WHERE id=?').get(req.params.id);
   if (!l) return next();
+  if (!perms.canSeeListing(req.perms, req.me, l)) return perms.deny(req, res);
+  if (!canEdit(req, l)) res.locals.readOnly = 'This listing belongs to another agent. You can view it but not change it.';
   const photos = db.prepare('SELECT * FROM listing_photos WHERE listing_id=? ORDER BY sort,id').all(l.id);
   const leads = db.prepare('SELECT * FROM leads WHERE listing_id=? ORDER BY id DESC LIMIT 20').all(l.id);
   res.render('admin/listing-form', { title: `${l.ref} — edit`, l, photos, leads, ...formData() });
@@ -176,9 +199,14 @@ router.post('/listings/save', upload.array('photos', 40), async (req, res) => {
   const b = req.body;
   const id = toInt(b.id);
   const existing = id ? db.prepare('SELECT * FROM listings WHERE id=?').get(id) : null;
+  if (existing && !canEdit(req, existing)) return perms.deny(req, res);
   const type = Object.keys(DICT.type).includes(b.type) ? b.type : 'condo';
   const ref = (b.ref || '').trim() || existing?.ref || nextRef(type);
-  const status = b.status || 'draft';
+  let status = b.status || 'draft';
+  // Without the "Publish listings" right the status can't be changed: new listings stay drafts until
+  // someone who may publish puts them on the site.
+  let heldForReview = false;
+  if (!req.perms.publish) { status = existing?.status || 'draft'; heldForReview = status === 'draft'; }
   const priceSale = toInt(b.price_sale);
   let priceOld = toInt(b.price_old);
   // automatic "price drop": if sale price went down, remember the previous one
@@ -196,7 +224,9 @@ router.post('/listings/save', upload.array('photos', 40), async (req, res) => {
     floor: toInt(b.floor), floors_total: toInt(b.floors_total),
     ownership: b.ownership || null, view: b.view || null, furnished: b.furnished || null,
     pet_friendly: b.pet_friendly ? 1 : 0, amenities: JSON.stringify(arr(b.amenities)),
-    area_id: toInt(b.area_id), project_id: toInt(b.project_id), agent_id: toInt(b.agent_id),
+    area_id: toInt(b.area_id), project_id: toInt(b.project_id),
+    // only people who see all listings may give a listing to someone else
+    agent_id: req.perms.listings === 'all' ? toInt(b.agent_id) : (existing ? existing.agent_id : req.me.id),
     lat: toFloat(b.lat), lng: toFloat(b.lng),
     video_url: b.video_url || null, tour_url: b.tour_url || null,
     featured: b.featured ? 1 : 0, hot: b.hot ? 1 : 0, exclusive: b.exclusive ? 1 : 0,
@@ -239,14 +269,16 @@ router.post('/listings/save', upload.array('photos', 40), async (req, res) => {
   if (b.photo_order) {
     String(b.photo_order).split(',').map(Number).filter(Boolean).forEach((pid, i) => db.prepare('UPDATE listing_photos SET sort=? WHERE id=? AND listing_id=?').run(i, pid, listingId));
   }
-  flash(req, 'Saved');
+  flash(req, heldForReview ? 'Saved as a draft. Someone with the right to publish will check it and put it on the site.' : 'Saved');
   res.redirect('/admin/listings/' + listingId);
 });
 
 router.post('/listings/:id/duplicate', (req, res) => {
   const l = db.prepare('SELECT * FROM listings WHERE id=?').get(req.params.id);
   if (!l) return res.redirect('/admin/listings');
+  if (!perms.canSeeListing(req.perms, req.me, l)) return perms.deny(req, res);
   delete l.id;
+  if (req.perms.listings !== 'all') l.agent_id = req.me.id; // the copy belongs to whoever made it
   l.ref = nextRef(l.type); l.slug = slugify(l.title_en + ' ' + l.ref); l.status = 'draft'; l.views = 0; l.published_at = null;
   const nid = db.prepare(`INSERT INTO listings (${Object.keys(l).join(',')}) VALUES (${Object.keys(l).map(k => '@' + k).join(',')})`).run(l).lastInsertRowid;
   flash(req, 'Copy created as draft (photos are not copied)');
@@ -254,12 +286,16 @@ router.post('/listings/:id/duplicate', (req, res) => {
 });
 router.post('/listings/:id/status', (req, res) => {
   const st = req.body.status;
+  const cur = db.prepare('SELECT * FROM listings WHERE id=?').get(req.params.id);
+  if (!canEdit(req, cur)) return perms.deny(req, res);
+  if (!req.perms.publish) { req.session.flash = 'Only people with the right to publish can change the status.'; return res.redirect(req.get('referer') || '/admin/listings'); }
   if (['draft', 'published', 'reserved', 'sold', 'rented'].includes(st)) {
     db.prepare(`UPDATE listings SET status=?, updated_at=datetime('now'), published_at=COALESCE(published_at, CASE WHEN ?='published' THEN datetime('now') END) WHERE id=?`).run(st, st, req.params.id);
   }
   res.redirect(req.get('referer') || '/admin/listings');
 });
 router.post('/listings/:id/delete', (req, res) => {
+  if (!canEdit(req, db.prepare('SELECT * FROM listings WHERE id=?').get(req.params.id)) || (!req.perms.publish)) return perms.deny(req, res);
   for (const p of db.prepare('SELECT file FROM listing_photos WHERE listing_id=?').all(req.params.id)) removeImage(p.file);
   db.prepare('DELETE FROM listings WHERE id=?').run(req.params.id);
   flash(req, 'Listing deleted');
@@ -267,11 +303,13 @@ router.post('/listings/:id/delete', (req, res) => {
 });
 router.post('/photos/:id/delete', (req, res) => {
   const p = db.prepare('SELECT * FROM listing_photos WHERE id=?').get(req.params.id);
+  if (p && !canEdit(req, db.prepare('SELECT * FROM listings WHERE id=?').get(p.listing_id))) return perms.deny(req, res);
   if (p) { removeImage(p.file); db.prepare('DELETE FROM listing_photos WHERE id=?').run(p.id); }
   res.json({ ok: true });
 });
 
 // ---------- Projects ----------
+router.use(/^\/(projects|areas)\b/, need('catalog'));
 router.get('/projects', (req, res) => {
   const rows = db.prepare(`SELECT p.*, a.name_en AS area, (SELECT COUNT(*) FROM listings l WHERE l.project_id=p.id) n FROM projects p LEFT JOIN areas a ON a.id=p.area_id ORDER BY p.name`).all();
   res.render('admin/projects', { title: 'Projects', rows });
@@ -329,43 +367,23 @@ router.post('/areas/save', (req, res) => {
   flash(req, 'Saved');
   res.redirect('/admin/areas');
 });
-router.post('/areas/:id/delete', adminOnly, (req, res) => { db.prepare('DELETE FROM areas WHERE id=?').run(req.params.id); res.redirect('/admin/areas'); });
+router.post('/areas/:id/delete', (req, res) => { db.prepare('DELETE FROM areas WHERE id=?').run(req.params.id); res.redirect('/admin/areas'); });
 
 // ---------- Leads / CRM (src/routes/admin-crm.js) ----------
 router.use(require('./admin-crm'));
 
 // ---------- Analytics (GA4, Google Ads, GTM, Yandex Metrika, Meta Pixel) ----------
-router.use('/analytics', adminOnly, require('./admin-analytics'));
-router.use('/marketing', adminOnly, require('./admin-marketing'));
-
-// ---------- Team ----------
-router.get('/users', adminOnly, (req, res) => {
-  res.render('admin/users', { title: 'Team', rows: db.prepare(`SELECT u.*, (SELECT group_concat(provider, ', ') FROM user_identities i WHERE i.user_id=u.id) AS providers FROM users u ORDER BY u.id`).all(), edit: req.query.edit ? db.prepare('SELECT * FROM users WHERE id=?').get(req.query.edit) : null });
-});
-router.post('/users/save', adminOnly, upload.single('photo'), async (req, res) => {
-  const b = req.body, id = toInt(b.id);
-  const v = { name: b.name, email: String(b.email).toLowerCase().trim(), role: b.role === 'admin' ? 'admin' : 'agent', phone: b.phone || null, whatsapp: b.whatsapp || null, line_id: b.line_id || null, languages: b.languages || null, active: b.active ? 1 : 0 };
-  if (req.file) v.photo = await processImage(req.file.buffer, 'u');
-  if (b.password) v.password_hash = bcrypt.hashSync(b.password, 10);
-  if (id && b.reset_2fa) security.resetTwoFactor(id);
-  try {
-    if (id) { v.id = id; db.prepare(`UPDATE users SET ${Object.keys(v).filter(k => k !== 'id').map(k => `${k}=@${k}`).join(',')} WHERE id=@id`).run(v); }
-    else {
-      if (!v.password_hash && !oauth.enabledProviders().length) throw new Error('Password required for a new user');
-      if (!v.password_hash) v.password_hash = '!'; // external sign-in only
-      db.prepare(`INSERT INTO users (${Object.keys(v).join(',')}) VALUES (${Object.keys(v).map(k => '@' + k).join(',')})`).run(v);
-    }
-    flash(req, 'Saved');
-  } catch (e) { flash(req, 'Error: ' + e.message); }
-  res.redirect('/admin/users');
-});
+router.use('/analytics', need('analytics'), require('./admin-analytics'));
+router.use('/marketing', need('marketing'), require('./admin-marketing'));
+// ---------- Users, invitations, roles & rights (src/routes/admin-users.js) ----------
+router.use(require('./admin-users').router);
 
 // ---------- Sign-in options (Google / LINE / Microsoft) ----------
-router.get('/users/sign-in', adminOnly, (req, res) => {
+router.get('/users/sign-in', need('team'), (req, res) => {
   const providers = oauth.providers().map(p => ({ ...p, redirectUri: oauth.redirectUri(req, p.id) }));
-  res.render('admin/sign-in', { title: 'Team', providers, pol: oauth.policy(), modes: oauth.SIGNUP_MODES, origin: new URL(oauth.redirectUri(req, 'x')).origin });
+  res.render('admin/sign-in', { title: 'Sign-in options', roles: require('../lib/perms').roles(), providers, pol: oauth.policy(), modes: oauth.SIGNUP_MODES, origin: new URL(oauth.redirectUri(req, 'x')).origin });
 });
-router.post('/users/sign-in', adminOnly, (req, res) => {
+router.post('/users/sign-in', need('team'), (req, res) => {
   oauth.saveSettings(req.body);
   flash(req, 'Sign-in options saved');
   res.redirect('/admin/users/sign-in');

@@ -4,9 +4,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/css/v2-admin.css"><link rel="icon" href="/img/favicon-32.png" type="image/png"></head>
 <body>
-<% const sec = typeof section !== 'undefined' ? section : (title === 'Dashboard' ? 'dash' : /listing|GW-|— edit/i.test(title) ? 'listings' : /project/i.test(title) || (typeof p !== 'undefined') ? 'projects' : title === 'Areas' ? 'areas' : title === 'SEO' ? 'seo' : title === 'Leads' ? 'leads' : title === 'Team' || /sign-in/i.test(title) ? 'team' : title === 'Analytics' ? 'analytics' : title === 'Marketing' ? 'marketing' : title === 'Settings' ? 'settings' : '');
-   const NAV = [['dash','/admin','grid','Dashboard'],['listings','/admin/listings','home','Listings'],['projects','/admin/projects','building','Projects'],['areas','/admin/areas','pin','Areas'],['seo','/admin/seo','search','SEO'],['leads','/admin/leads','inbox','CRM'],['buyers','/admin/buyers','bell','Buyers']];
-   if (me.role === 'admin') NAV.push(['team','/admin/users','users','Team'],['analytics','/admin/analytics','trend','Analytics'],['marketing','/admin/marketing','share','Marketing'],['ai','/admin/ai','sparkle','AI'],['settings','/admin/settings','settings','Settings']); %>
+<% const sec = typeof section !== 'undefined' ? section : (title === 'Dashboard' ? 'dash' : /listing|GW-|— edit/i.test(title) ? 'listings' : /project/i.test(title) || (typeof p !== 'undefined') ? 'projects' : title === 'Areas' ? 'areas' : title === 'SEO' ? 'seo' : title === 'Leads' ? 'leads' : /^(Team|Users|Roles)/.test(title) || /sign-in/i.test(title) ? 'team' : title === 'Analytics' ? 'analytics' : title === 'Marketing' ? 'marketing' : title === 'Settings' ? 'settings' : '');
+   const CAN = k => k === 'buyers' ? (typeof perms === 'undefined' || perms.leads === 'all') : typeof can === 'function' ? can(k) : me.role === 'admin';
+   // Menu follows the person's rights (Admin → Users → Roles & rights)
+   const NAV = [['dash','/admin','grid','Dashboard'],['listings','/admin/listings','home','Listings','listings'],['projects','/admin/projects','building','Projects','catalog'],['areas','/admin/areas','pin','Areas','catalog'],['seo','/admin/seo','search','SEO','seo'],['leads','/admin/leads','inbox','CRM','leads'],['buyers','/admin/buyers','bell','Buyers','buyers'],
+     ['team','/admin/users','users','Users','team'],['analytics','/admin/analytics','trend','Analytics','analytics'],['marketing','/admin/marketing','share','Marketing','marketing'],['ai','/admin/ai','sparkle','AI','ai'],['settings','/admin/settings','settings','Settings','settings']].filter(n => !n[4] || CAN(n[4])); %>
 <header class="tb">
   <a class="brand" href="/admin"><img src="/img/logo.webp" alt="Goodwin"><small>CMS</small></a>
   <nav>
@@ -22,9 +24,9 @@
     <div class="me" data-me>
       <button type="button" class="ava" data-me-btn title="<%= me.name %>" aria-haspopup="true"><%= (me.name || '?').split(' ').map(x => x[0]).join('').slice(0,2).toUpperCase() %></button>
       <div class="me-menu" data-me-menu hidden>
-        <div class="me-h"><b><%= me.name %></b><span><%= me.email %> · <%= me.role %></span></div>
-        <% if (me.role === 'admin') { %><a href="/admin/settings#general"><%- icon('settings') %> General settings</a><% } %>
-        <a href="/admin/users<%= me.role === 'admin' ? '?edit=' + me.id : '' %>"><%- icon('users') %> <%= me.role === 'admin' ? 'My profile' : 'Team' %></a>
+        <div class="me-h"><b><%= me.name %></b><span><%= me.email %> · <%= typeof roleName !== 'undefined' ? roleName : me.role %></span></div>
+        <% if (CAN('settings')) { %><a href="/admin/settings#general"><%- icon('settings') %> General settings</a><% } %>
+        <% if (CAN('team')) { %><a href="/admin/users?edit=<%= me.id %>"><%- icon('users') %> My profile</a><% } %>
         <a href="/admin/security"><%- icon('shield') %> Security · password & 2FA</a>
         <div class="me-row"><span>Theme</span><span class="me-seg" data-theme-seg><button type="button" data-v="light">Light</button><button type="button" data-v="dark">Dark</button><button type="button" data-v="auto">Auto</button></span></div>
         <a href="/admin/app"><%- icon('phone') %> Mobile app <span class="soon">Soon</span></a>

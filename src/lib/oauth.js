@@ -114,7 +114,7 @@ function policy(s = getSettings()) {
     signup: SIGNUP_MODES[raw.auth_signup] ? raw.auth_signup : 'allowlist',
     domains: list(raw.auth_allowed_domains),
     emails: list(raw.auth_allowed_emails),
-    defaultRole: raw.auth_default_role === 'admin' ? 'admin' : 'agent',
+    defaultRole: raw.auth_default_role && require('./perms').role(raw.auth_default_role) ? raw.auth_default_role : 'agent',
     require2fa: ['admins', 'all'].includes(raw.auth_require_2fa) ? raw.auth_require_2fa : '',
     raw, fromEnv,
   };

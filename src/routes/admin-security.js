@@ -35,7 +35,12 @@ function checkSecondFactor(u, code) {
   return null;
 }
 
+// Remember the sign-in; an unused invitation link stops working once the person is in.
+function markLogin(u) {
+  db.prepare(`UPDATE users SET last_login_at=datetime('now'), invite_hash=NULL, invite_expires=NULL WHERE id=?`).run(u.id);
+}
 function startSession(req, res, u) {
+  markLogin(u);
   req.session.regenerate(() => {
     req.session.user = { id: u.id, name: u.name, email: u.email, role: u.role };
     res.redirect('/admin');
@@ -72,6 +77,7 @@ login.post('/login/2fa', (req, res) => {
     if (m.tries >= MAX_TRIES) { delete req.session.mfa; req.session.loginError = 'Too many wrong codes. Sign in again.'; return res.redirect('/admin/login'); }
     return res.status(401).render('admin/login-2fa', { title: 'Two-step sign-in', error: `Wrong code. ${MAX_TRIES - m.tries} attempt(s) left.` });
   }
+  markLogin(u);
   const msg = ok === 'backup' ? `You used a backup code. Codes left: ${JSON.parse(getUser(u.id).totp_backup || '[]').length}. Create new ones in Security if you are running low.` : null;
   req.session.regenerate(() => {
     req.session.user = { id: u.id, name: u.name, email: u.email, role: u.role };
@@ -84,6 +90,7 @@ login.post('/login/2fa', (req, res) => {
 function enforce(req, res, next) {
   const u = getUser(req.session.user.id);
   if (!u || !u.active) return req.session.destroy(() => res.redirect('/admin/login'));
+  req.me = u;
   res.locals.my2fa = !!u.totp_secret;
   if (!u.totp_secret && twoFactorRequired(u) && !/^\/(security|logout)\b/.test(req.path)) return res.redirect('/admin/security?required=1');
   next();
