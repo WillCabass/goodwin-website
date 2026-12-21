@@ -8,7 +8,7 @@ const router = express.Router();
 const NOINDEX_ENV = () => /^(1|true|yes)$/i.test(process.env.NOINDEX || '');
 
 function defaultRobots(base) {
-  return `User-agent: *\nDisallow: /admin\nDisallow: /api\nDisallow: /cal\nDisallow: /feeds\nDisallow: /favorites\nDisallow: /compare\nDisallow: /ru/favorites\nDisallow: /ru/compare\nDisallow: /*?*sort=\n\nSitemap: ${base}/sitemap.xml\n`;
+  return `User-agent: *\nDisallow: /admin\nDisallow: /api\nDisallow: /cal/\nDisallow: /feeds/leads.csv\nDisallow: /favorites\nDisallow: /compare\nDisallow: /ru/favorites\nDisallow: /ru/compare\nDisallow: /*?*sort=\n\nSitemap: ${base}/sitemap.xml\n`;
 }
 
 router.get('/robots.txt', (req, res) => {

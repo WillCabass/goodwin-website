@@ -57,3 +57,5 @@ a.in-card:hover .in-go{opacity:1}
 .crm-how summary{cursor:pointer;font-weight:500;color:var(--ink);font-size:14.5px}
 .crm-how ol{margin:12px 0 4px;padding-left:20px;line-height:1.6;font-size:14px}
 .crm-how li{margin-bottom:6px}
+.in-checks{display:flex;flex-wrap:wrap;gap:8px 18px;margin:8px 0 22px}
+.f label.in-chk{display:inline-flex;align-items:center;gap:6px;margin:0;font-size:14.5px;color:var(--ink);cursor:pointer}

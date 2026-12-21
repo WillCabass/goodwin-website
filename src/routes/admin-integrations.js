@@ -73,6 +73,34 @@ router.post('/chat/test', adminOnly, async (req, res) => {
   res.redirect('/admin/integrations/chat#' + k);
 });
 
+// ---------- Buyers from abroad: cookie consent, video viewings, WeChat / Baidu ----------
+router.get('/international', adminOnly, (req, res) => page(res, 'integ-international', { title: 'Buyers from abroad', c: I.intlConfig(), CH: I.VIDEO_CHANNELS, o: origin(req) }));
+router.post('/international', adminOnly, (req, res) => {
+  const b = req.body, sec = String(b.section || '');
+  if (sec === 'consent') {
+    setSetting('intl_consent', ['off', 'eu', 'all'].includes(b.intl_consent) ? b.intl_consent : 'eu');
+    for (const k of ['intl_consent_text_en', 'intl_consent_text_ru']) setSetting(k, String(b[k] || '').trim().slice(0, 600));
+  }
+  if (sec === 'video') {
+    setSetting('intl_video', b.intl_video ? '1' : '0');
+    const ch = [].concat(b.ch || []).filter(x => I.VIDEO_CHANNELS.includes(x));
+    setSetting('intl_video_channels', ch.join(','));
+    const cal = String(b.intl_calendly || '').trim();
+    if (cal && !/^https:\/\/(www\.)?calendly\.com\//.test(cal)) { flash(req, 'The Calendly link must start with https://calendly.com/'); return res.redirect('/admin/integrations/international#video'); }
+    setSetting('intl_calendly', cal);
+  }
+  if (sec === 'china') {
+    setSetting('intl_wechat_share', b.intl_wechat_share ? '1' : '0');
+    setSetting('intl_wechat_id', String(b.intl_wechat_id || '').trim().slice(0, 60));
+    const tj = String(b.intl_baidu_tongji || '').trim().replace(/^.*hm\.js\?/, '').replace(/["'].*$/, '');
+    if (tj && !/^[a-f0-9]{32}$/i.test(tj)) { flash(req, 'Baidu Tongji ID is 32 letters and digits, like 1a2b3c… Copy it from the code Baidu gives (after hm.js?).'); return res.redirect('/admin/integrations/international#china'); }
+    setSetting('intl_baidu_tongji', tj);
+    setSetting('intl_baidu_verification', String(b.intl_baidu_verification || '').trim().replace(/^.*content=["']?([^"'>\s]+).*$/, '$1').slice(0, 100));
+  }
+  flash(req, 'Saved');
+  res.redirect('/admin/integrations/international#' + sec);
+});
+
 // ---------- Google Sheets ----------
 router.get('/sheets', adminOnly, (req, res) => {
   const s = getSettings(), o = origin(req);

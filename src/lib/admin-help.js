@@ -236,4 +236,63 @@ module.exports = {
       'Admins can make two-step sign-in required for the whole team in Team → Sign-in options.',
     ],
   },
+  'admin/integrations': {
+    title: 'How integrations work',
+    steps: [
+      'Every card is one outside service your website can work with. A green dot means it already works.',
+      'Press a card to open its page. Each page has step-by-step instructions, usually 3–5 minutes of work.',
+      'Cards marked “New” are set up right here. Other cards open the section where that service lives (CRM, Analytics, SEO, AI, Marketing).',
+      'Start with the alerts about new leads, the viewings calendar and Canva: they help agents every day.',
+    ],
+    tips: ['Agents see only the cards they can use themselves: the calendar and Canva.'],
+  },
+  'admin/integ-calendar': {
+    title: 'Viewings in the phone calendar',
+    steps: [
+      'Copy your personal link and add it to Google Calendar, iPhone or Outlook once (instructions below the link).',
+      'Book viewings in the lead card: block “Viewing”, date and time, Save. The viewing appears in the calendar of the agent the lead is assigned to.',
+      'The manager can create a team calendar link with the viewings of all agents.',
+    ],
+    tips: ['Keep the link private: anyone with it sees the client names and phones of your viewings. Make a new link if it got out.'],
+  },
+  'admin/integ-chat': {
+    title: 'Alerts about new leads in team chats',
+    steps: [
+      'Choose the chat your team uses: Slack, Google Chat, Discord, Microsoft Teams, WeCom, Feishu/Lark or DingTalk.',
+      'Open the instructions under its name, create a webhook in that chat (2–3 minutes) and copy its address.',
+      'Paste the address, press Save, then Send test. A test message appears in the chat.',
+    ],
+  },
+  'admin/integ-sheets': {
+    title: 'Leads in Google Sheets',
+    steps: [
+      'Press Create link.',
+      'Copy the formula and paste it into cell A1 of a new Google table. The leads appear in a few seconds.',
+      'Share the Google table with the owner or accountant. Google refreshes it about once an hour.',
+    ],
+  },
+  'admin/integ-canva': {
+    title: 'Designs in Canva',
+    steps: [
+      'Open any listing and press the Canva button at the top, or pick a listing on this page.',
+      'Choose the format: post, story, flyer or ad banner. Canva opens; drag the listing photos into a template and copy the caption.',
+      'Optional: the admin creates a Canva app once (steps on the right), then every agent presses Connect my Canva and the photos go to Canva by themselves.',
+    ],
+  },
+  'admin/integ-canva-listing': {
+    title: 'Make a design for this listing',
+    steps: [
+      'Press the format you need. Canva opens in a new tab.',
+      'Drag the photos from step 2 into the design (or save them and upload to Canva).',
+      'Copy the caption in English or Russian for the post.',
+    ],
+  },
+  'admin/integ-international': {
+    title: 'Buyers from abroad',
+    steps: [
+      'Cookies: keep “Only to visitors from Europe and the UK”. This makes analytics and Google/Meta ads legal for European visitors.',
+      'Video viewings: choose the apps you use for video calls. Buyers book a time in their own time zone, the lead comes to the CRM.',
+      'China: switch on the WeChat button and add your WeChat ID. Baidu needs a Chinese phone number, skip it if you have none.',
+    ],
+  },
 };

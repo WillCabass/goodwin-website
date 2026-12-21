@@ -140,6 +140,13 @@ const CHATS = {
   slack: { name: 'Slack', key: 'notify_slack_url', re: /^https:\/\/hooks\.slack\.com\//, body: t => ({ text: t }) },
   gchat: { name: 'Google Chat', key: 'notify_gchat_url', re: /^https:\/\/chat\.googleapis\.com\//, body: t => ({ text: t }) },
   discord: { name: 'Discord', key: 'notify_discord_url', re: /^https:\/\/(discord|discordapp)\.com\/api\/webhooks\//, body: t => ({ content: t.slice(0, 1990) }) },
+  // Microsoft Teams "Workflows" webhook (the old Office 365 connectors are retired): expects an Adaptive Card.
+  teams: { name: 'Microsoft Teams', key: 'notify_teams_url', re: /^https:\/\/[\w.-]+\.(logic\.azure\.com|powerplatform\.com|webhook\.office\.com|powerautomate\.com)(:\d+)?\//, region: 'UK · EU · US',
+    body: t => ({ type: 'message', attachments: [{ contentType: 'application/vnd.microsoft.card.adaptive', content: { $schema: 'http://adaptivecards.io/schemas/adaptive-card.json', type: 'AdaptiveCard', version: '1.4',
+      body: t.split('\n').map((x, i) => ({ type: 'TextBlock', text: x, wrap: true, weight: i ? 'Default' : 'Bolder', size: i ? 'Default' : 'Medium' })) } }] }) },
+  wecom: { name: 'WeCom (企业微信)', key: 'notify_wecom_url', re: /^https:\/\/qyapi\.weixin\.qq\.com\/cgi-bin\/webhook\/send\?key=/, region: 'China', body: t => ({ msgtype: 'text', text: { content: t } }) },
+  feishu: { name: 'Feishu / Lark (飞书)', key: 'notify_feishu_url', re: /^https:\/\/open\.(feishu\.cn|larksuite\.com)\/open-apis\/bot\/v2\/hook\//, region: 'China · Asia', body: t => ({ msg_type: 'text', content: { text: t } }) },
+  dingtalk: { name: 'DingTalk (钉钉)', key: 'notify_dingtalk_url', re: /^https:\/\/oapi\.dingtalk\.com\/robot\/send\?access_token=/, region: 'China', body: t => ({ msgtype: 'text', text: { content: t } }) },
 };
 function leadMessage(lead) {
   const l = db.prepare(`SELECT ld.*, li.ref, li.title_en FROM leads ld LEFT JOIN listings li ON li.id=ld.listing_id WHERE ld.id=?`).get(lead.id) || lead;
@@ -173,7 +180,9 @@ function leadsCsv() {
   const rows = db.prepare(`${VIEW_SQL} WHERE ld.created_at >= datetime('now', ?) ORDER BY ld.id DESC LIMIT 5000`).all(`-${days} days`);
   const crm = require('./crm');
   const head = ['ID', 'Date', 'Name', 'Phone', 'Email', 'Form', 'Listing', 'Stage', 'Quality', 'Lost reason', 'Channel', 'Source', 'Campaign', 'Keyword', 'Agent', 'Deal value THB', 'Viewing'];
-  const cell = v => { const x = v == null ? '' : String(v); return /[",\n\r]/.test(x) || /^[=+\-@]/.test(x) ? '"' + (/^[=+\-@]/.test(x) ? "'" : '') + x.replace(/"/g, '""') + '"' : x; };
+  // CSV/formula injection guard: a cell starting with = @ (or + - not followed by a phone number) gets a leading apostrophe
+  const risky = x => /^[=@\t\r]/.test(x) || /^[+\-](?![\d\s().-]+$)/.test(x);
+  const cell = v => { let x = v == null ? '' : String(v); if (risky(x)) x = "'" + x; return /[",\n\r]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };
   const out = [head.join(',')];
   for (const l of rows) out.push([l.id, fmtDate(l.created_at, 'datetime', s), l.name, hide ? '' : l.phone, hide ? '' : l.email, l.kind, l.ref, crm.statusLabel(l.status), l.quality ? crm.qualityLabel(l.quality) : '',
     l.lost_reason ? crm.reasonLabel(l.lost_reason) : '', crm.CHANNELS[l.channel] || l.channel, l.source_label, l.utm_campaign, l.utm_term, l.agent, l.deal_value, l.viewing_at ? fmtDate(l.viewing_at, 'datetime', s) : ''].map(cell).join(','));
@@ -276,6 +285,19 @@ function listingCaption(l, lang = 'en', base = baseUrl()) {
     ru ? '#паттайя #недвижимостьпаттайя #таиланд' : '#pattaya #pattayarealestate #thailandproperty'].filter(Boolean).join('\n');
 }
 
+// ---------- Buyers from abroad (Admin → Integrations → International) ----------
+const VIDEO_CHANNELS = ['Zoom', 'Google Meet', 'WhatsApp video', 'FaceTime', 'WeChat video', 'LINE video', 'Microsoft Teams'];
+function intlConfig(s = getSettings()) {
+  const ch = String(s.intl_video_channels ?? 'Zoom,Google Meet,WhatsApp video,FaceTime,WeChat video').split(',').map(x => x.trim()).filter(x => VIDEO_CHANNELS.includes(x));
+  return {
+    consent: ['off', 'eu', 'all'].includes(s.intl_consent) ? s.intl_consent : 'eu',
+    consent_text_en: s.intl_consent_text_en || '', consent_text_ru: s.intl_consent_text_ru || '',
+    video: s.intl_video !== '0', video_channels: ch.length ? ch : ['Zoom', 'WhatsApp video'], calendly: (s.intl_calendly || '').trim(),
+    wechat_share: s.intl_wechat_share !== '0', wechat_id: (s.intl_wechat_id || '').trim(),
+    baidu_tongji: (s.intl_baidu_tongji || '').trim(), baidu_verification: (s.intl_baidu_verification || '').trim(),
+  };
+}
+
 // ---------- Catalogue ----------
 // status(): 'on' (working), 'off' (not set up), 'soon' (planned). Each card links to the page where it is set up.
 function catalogue(me) {
@@ -287,6 +309,8 @@ function catalogue(me) {
   const activeHook = re => hooks.some(h => h.active && re.test(h.url));
   const aiOn = (() => { try { return require('./ai').enabled(s); } catch { return false; } })();
   const bots = (() => { try { return require('./bots').list().filter(b => b.enabled).length; } catch { return 0; } })();
+  const mk = (() => { try { return require('./marketing').config(); } catch { return {}; } })();
+  const intl = intlConfig(s);
   const canvaTok = me ? userToken(me.id, 'canva') : null;
   const viewings = db.prepare(`SELECT COUNT(*) n FROM leads WHERE viewing_at >= datetime('now','-1 day')`).get().n;
   const st = (ok, onText = 'Connected', offText = 'Not connected') => ({ state: ok ? 'on' : 'off', text: ok ? onText : offText });
@@ -302,10 +326,20 @@ function catalogue(me) {
     { id: 'telegram', cat: 'alerts', name: 'Telegram', lg: 'T', c: '#2AABEE', d: 'A message to your Telegram group about every new lead, in seconds.', ...st(on(s.telegram_bot_token) && on(s.telegram_chat_id)), href: '/admin/settings#forms' },
     { id: 'slack', cat: 'alerts', name: 'Slack', lg: 'S', c: '#4A154B', d: 'New leads posted to a Slack channel of your team.', ...st(on(s.notify_slack_url)), href: '/admin/integrations/chat#slack', here: true },
     { id: 'gchat', cat: 'alerts', name: 'Google Chat', lg: 'GC', c: '#00AC47', d: 'New leads posted to a Google Chat space (Google Workspace).', ...st(on(s.notify_gchat_url)), href: '/admin/integrations/chat#gchat', here: true },
+    { id: 'teams', cat: 'alerts', name: 'Microsoft Teams', lg: 'T', c: '#5B5FC7', d: 'New leads posted to a Teams channel. Popular with UK, EU and US offices.', ...st(on(s.notify_teams_url)), href: '/admin/integrations/chat#teams', here: true },
+    { id: 'wecom', cat: 'alerts', name: 'WeCom · Feishu · DingTalk', lg: '企', c: '#07C160', d: 'For teams working with China: new leads in a WeCom (企业微信), Feishu/Lark or DingTalk group.', ...st(on(s.notify_wecom_url) || on(s.notify_feishu_url) || on(s.notify_dingtalk_url)), href: '/admin/integrations/chat#wecom', here: true },
     { id: 'discord', cat: 'alerts', name: 'Discord', lg: 'D', c: '#5865F2', d: 'New leads posted to a Discord channel.', ...st(on(s.notify_discord_url)), href: '/admin/integrations/chat#discord', here: true },
 
     { id: 'calendar', cat: 'work', name: 'Google Calendar · Apple · Outlook', lg: '31', c: '#1A73E8', d: 'Viewings booked in the CRM appear in each agent’s phone calendar with the client’s phone and a reminder.', ...st(on(s.cal_team_token) || !!db.prepare('SELECT 1 FROM users WHERE cal_token IS NOT NULL LIMIT 1').get(), viewings ? `Working · ${viewings} upcoming` : 'Working', 'Not set up'), href: '/admin/integrations/calendar', here: true },
     { id: 'canva', cat: 'work', name: 'Canva', lg: 'C', c: '#7D2AE8', d: 'Open any listing in Canva with its photos: Instagram post, story, flyer or ad banner in one click.', ...(canvaTok ? { state: 'on', text: 'Your Canva connected' } : on(canvaApp().id) ? { state: 'off', text: 'Connect your Canva' } : { state: 'ready', text: 'Works without setup' }), href: '/admin/integrations/canva', here: true },
+
+    { id: 'autopost', cat: 'mkt', name: 'Facebook · Instagram · Telegram · LINE posts', lg: '↻', c: '#E1306C', d: 'New listings and price drops are posted to your pages and channels automatically.', ...st(mk.autopost_on && Object.values(mk.channels || {}).some(c => c.on), 'Autoposting on', 'Not set up'), href: '/admin/marketing' },
+    { id: 'feeds', cat: 'mkt', name: 'Meta & Google ad catalogues', lg: 'XML', c: '#0866FF', d: 'Listing feeds for Facebook/Instagram catalogue ads and Google real-estate ads.', ...st(on(s.feeds_key), 'Feeds ready', 'Not set up'), href: '/admin/marketing/feeds' },
+    { id: 'portals', cat: 'mkt', name: 'DDproperty · FazWaz · Hipflat', lg: 'P', c: '#E2643F', d: 'Publish listings to property portals with one XML feed per portal.', ...st(Object.values(mk.portals || {}).some(p => p.on), Object.entries(mk.portals || {}).filter(([, p]) => p.on).length + ' portal(s) on', 'Not set up'), href: '/admin/marketing/portals' },
+
+    { id: 'consent', cat: 'intl', name: 'Cookie banner · GDPR · Consent Mode v2', lg: '🍪', c: '#3C4043', d: 'Required for visitors from the EU and UK. Google Ads and Meta keep measuring conversions in a legal way.', ...(intl.consent === 'off' ? { state: 'off', text: 'Off' } : { state: 'on', text: intl.consent === 'all' ? 'On for everyone' : 'On for Europe & UK' }), href: '/admin/integrations/international#consent', here: true },
+    { id: 'video', cat: 'intl', name: 'Video viewings: Zoom · Meet · WhatsApp · WeChat', lg: '▶', c: '#2D8CFF', d: 'Buyers abroad book a live video tour in their own time zone. It lands in the CRM and the agent’s calendar.', ...st(intl.video, intl.calendly ? 'On · with Calendly' : 'On', 'Off'), href: '/admin/integrations/international#video', here: true },
+    { id: 'wechat', cat: 'intl', name: 'WeChat · Baidu', lg: '微', c: '#07C160', d: 'For Chinese buyers: share a listing to WeChat by QR code, your WeChat ID on the site, Baidu analytics and verification.', ...st(intl.wechat_share || on(intl.wechat_id) || on(intl.baidu_tongji), [intl.wechat_share && 'WeChat QR', on(intl.wechat_id) && 'WeChat ID', on(intl.baidu_tongji) && 'Baidu'].filter(Boolean).join(' · ') || 'On', 'Off'), href: '/admin/integrations/international#china', here: true },
 
     { id: 'ga4', cat: 'ads', name: 'Google Analytics 4 · Tag Manager', lg: 'G', c: '#F9AB00', d: 'Visits, events and leads in GA4; CRM stages sent back to Google.', ...st(on(a.ga4_id) || on(a.gtm_id)), href: '/admin/analytics' },
     { id: 'gads', cat: 'ads', name: 'Google Ads', lg: 'Ads', c: '#34A853', d: 'Conversion tags and offline conversions from real deals for smarter bidding.', ...st(on(a.ads_id) || on(s.crm_gads_token)), href: '/admin/crm/integrations#gads' },
@@ -323,7 +357,6 @@ function catalogue(me) {
 
     { id: 'whatsapp-api', cat: 'soon', name: 'WhatsApp Business API', lg: 'WA', c: '#25D366', d: 'Write to clients from the lead card and keep the chat history in the CRM.', state: 'soon', text: 'Planned' },
     { id: 'line-oa', cat: 'soon', name: 'LINE Official Account', lg: 'L', c: '#06C755', d: 'Messages from your LINE OA become leads; reply from the CRM.', state: 'soon', text: 'Planned' },
-    { id: 'portals', cat: 'soon', name: 'Property portals & feeds', lg: 'XML', c: '#E2643F', d: 'Publish listings to DDproperty, FazWaz, Hipflat and others from one place.', state: 'soon', text: 'In progress' },
     { id: 'docusign', cat: 'soon', name: 'DocuSign · e-signature', lg: '✍', c: '#FFCC22', d: 'Send reservation and rental agreements for e-signature from a lead.', state: 'soon', text: 'Planned' },
     { id: 'email', cat: 'soon', name: 'Brevo · Mailchimp', lg: '@', c: '#0B996E', d: 'Add buyers to email lists and send new listings that match their search.', state: 'soon', text: 'Planned' },
     { id: 'gbp', cat: 'soon', name: 'Google Business Profile reviews', lg: '★', c: '#FBBC04', d: 'Show your real Google rating and reviews on the website.', state: 'soon', text: 'Planned' },
@@ -335,6 +368,8 @@ const CATEGORIES = [
   { key: 'crm', name: 'CRM & leads', d: 'Where your leads go after the website.' },
   { key: 'alerts', name: 'Team alerts', d: 'Know about a new lead in seconds.' },
   { key: 'work', name: 'Agents’ daily work', d: 'Calendar for viewings and designs for social media.' },
+  { key: 'intl', name: 'Buyers from abroad', d: 'US, UK, Europe and China: legal cookies, video viewings, WeChat.' },
+  { key: 'mkt', name: 'Marketing', d: 'Social media posts, ad catalogues and property portals.' },
   { key: 'ads', name: 'Analytics & ads', d: 'Measure visits and feed real sales to the ad systems.' },
   { key: 'seo', name: 'Search engines', d: 'Google, Yandex and Bing.' },
   { key: 'ai', name: 'AI', d: 'Claude writes texts and helps in chats.' },
@@ -343,7 +378,7 @@ const CATEGORIES = [
 ];
 
 module.exports = {
-  catalogue, CATEGORIES, CHATS, postChat, notifyChats, leadMessage,
+  catalogue, CATEGORIES, intlConfig, VIDEO_CHANNELS, CHATS, postChat, notifyChats, leadMessage,
   localToUtc, utcToLocal, googleCalendarLink, ics, calendarFor, userCalToken, teamCalToken, setViewing, upcomingViewings, viewingInfo,
   sheetsToken, leadsCsv, safeEq,
   CANVA_FORMATS, canvaApp, canvaRedirect, canvaAuthUrl, canvaCallback, canvaListingDesign, userToken, saveUserToken, listingCaption, baseUrl,
