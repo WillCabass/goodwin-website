@@ -37,12 +37,13 @@
   const setForm = $('[data-settings]');
   if (setForm) {
     const show = k => {
-      if (!$(`[data-set-pane="${k}"]`)) k = 'main';
+      if (!$(`[data-set-pane="${k}"]`)) k = $('[data-set-pane]').dataset.setPane;
+      sessionStorage.setItem('gw_set_tab', k);
       $$('[data-set-pane]').forEach(p => p.hidden = p.dataset.setPane !== k);
       $$('[data-set-tab]').forEach(a => a.classList.toggle('on', a.dataset.setTab === k));
     };
     addEventListener('hashchange', () => show(location.hash.slice(1)));
-    show(location.hash.slice(1) || 'main');
+    show(location.hash.slice(1) || sessionStorage.getItem('gw_set_tab') || '');
     $$('[data-jump]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); const t = $(a.getAttribute('href')); t && t.scrollIntoView({ behavior: 'smooth', block: 'start' }); const i = t && $('input', t); i && setTimeout(() => i.focus(), 300); }));
   }
 
@@ -179,4 +180,27 @@
   set(localStorage.getItem(key) !== 'hidden');
   card.querySelector('[data-help-close]').addEventListener('click', () => { localStorage.setItem(key, 'hidden'); set(false); });
   if (btn) btn.addEventListener('click', () => { const show = card.hidden; localStorage.setItem(key, show ? 'shown' : 'hidden'); set(show); if (show) card.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+})();
+
+// ---- account menu (avatar): theme, tips, sign out ----
+(() => {
+  const box = document.querySelector('[data-me]'); if (!box) return;
+  const menu = box.querySelector('[data-me-menu]');
+  box.querySelector('[data-me-btn]').addEventListener('click', e => { e.stopPropagation(); menu.hidden = !menu.hidden; });
+  menu.addEventListener('click', e => e.stopPropagation());
+  document.addEventListener('click', () => { menu.hidden = true; });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') menu.hidden = true; });
+  const seg = menu.querySelector('[data-theme-seg]');
+  const mark = () => seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === (localStorage.getItem('gw_theme') || 'light')));
+  seg.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    localStorage.setItem('gw_theme', b.dataset.v);
+    document.documentElement.dataset.theme = b.dataset.v === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : b.dataset.v;
+    mark();
+  });
+  mark();
+  menu.querySelector('[data-help-reset]').addEventListener('click', () => {
+    Object.keys(localStorage).filter(k => k.startsWith('gw_help_')).forEach(k => localStorage.removeItem(k));
+    location.reload();
+  });
 })();
