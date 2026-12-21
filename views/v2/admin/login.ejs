@@ -6,6 +6,10 @@
     <img src="/img/logo.webp" alt="Goodwin Properties" style="height:44px;width:auto;align-self:flex-start">
     <h1>Sign in</h1><p class="muted" style="margin:0 0 30px">Goodwin CMS</p>
     <% if (error) { %><div class="err"><%= error %></div><% } %>
+    <% if (typeof notice !== 'undefined' && notice) { %><div class="help-tip" style="margin:0 0 20px"><%= notice %></div><% } %>
+    <% const lp = typeof loginProviders !== 'undefined' ? loginProviders : []; if (lp.length) { %>
+    <div class="sso"><% for (const p of lp) { %><a class="btn ghost lg full" href="/admin/auth/<%= p.id %>">Continue with <%= p.label %></a><% } %></div>
+    <div class="or"><span>or with password</span></div><% } %>
     <label><span class="lb">Email</span><input name="email" type="email" required autofocus autocomplete="username"></label>
     <label><span class="lb">Password</span><input name="password" type="password" required autocomplete="current-password"></label>
     <button class="btn acc lg full" style="margin-top:8px">Sign in</button>

@@ -137,4 +137,22 @@ module.exports = {
       'Google usually starts showing new pages within a few days.',
     ],
   },
+  'admin/analytics': {
+    title: 'Connect analytics',
+    steps: [
+      'Analytics shows where visitors come from and which ads bring requests. Connect at least Google Analytics 4.',
+      'Press “Connect with Google” (or Yandex, Meta) and sign in with the account that owns the counter. Or paste the ID by hand.',
+      'Conversions (form sent, WhatsApp click, call) are already set up: the site sends them to every connected service.',
+      'Press Save. Data appears in Google Analytics within a few minutes.',
+    ],
+    tips: ['Each block has its own step-by-step guide. Open it if you are not sure where to find an ID.'],
+  },
+  'admin/sign-in': {
+    title: 'Sign in with Google, LINE or Microsoft',
+    steps: [
+      'Let your team log in with their work Google, LINE or Microsoft account instead of a password.',
+      'Follow the guide for one provider: create the app there, copy the two keys here and press Save.',
+      'Choose who may log in: only people you added, anyone with your company email, or anyone after your approval.',
+    ],
+  },
 };

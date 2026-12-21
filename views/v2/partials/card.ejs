@@ -14,7 +14,7 @@
     </div>
     <% if (l.photo_count) { %><span class="lc-pc"><%- icon('camera') %> <%= l.photo_count %></span><% } %>
   </a>
-  <button type="button" class="lc-fav" data-fav="<%= l.id %>" aria-label="<%= t.save %>"><%- icon('heart') %></button>
+  <button type="button" class="lc-fav" data-fav="<%= l.id %>" data-ref="<%= l.ref %>" aria-label="<%= t.save %>"><%- icon('heart') %></button>
   <div class="lc-b">
     <div class="lc-price">
       <% if (l.deal !== 'rent' && l.price_sale) { %><b><%= money(l.price_sale) %></b><% if (drop) { %><s><%= money(l.price_old, {short:true}) %></s><% } %><% } %>
@@ -36,7 +36,7 @@
     </div><% } %>
     <div class="lc-f">
       <span class="ref"><%= l.ref %></span>
-      <label class="cmp"><input type="checkbox" data-compare="<%= l.id %>"> <%= t.compare %></label>
+      <label class="cmp"><input type="checkbox" data-compare="<%= l.id %>" data-ref="<%= l.ref %>"> <%= t.compare %></label>
       <a class="wa-mini" href="https://wa.me/<%= settings.whatsapp %>?text=<%= encodeURIComponent((lang==='ru'?'Здравствуйте! Интересует объект ':'Hi! I am interested in ') + l.ref + ' ' + baseUrl + u('/property/' + l.slug)) %>" target="_blank" rel="noopener" data-track="whatsapp" aria-label="WhatsApp"><%- icon('chat') %></a>
     </div>
   </div>

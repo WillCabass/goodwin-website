@@ -8,7 +8,7 @@
     ['main', 'Main', 'home', true],
     ['contacts', 'Contacts', 'phone', on(s.phone) && on(s.whatsapp)],
     ['forms', 'Forms & leads', 'inbox', on(s.kommo_webhook) || on(s.telegram_bot_token)],
-    ['analytics', 'Analytics', 'trend', on(s.gtm_id) || on(s.meta_pixel_id)],
+    ['analytics', 'Analytics', 'trend', !!s.analytics_config],
     ['seo', 'SEO', 'search', true],
     ['currency', 'Currency', 'globe', true],
     ['more', 'More', 'settings', on(s.head_code)],
@@ -63,21 +63,8 @@
     </section>
 
     <section class="set-pane" data-set-pane="analytics" hidden>
-      <h2>Analytics</h2><p class="sub">Counters are added to every page of the site.</p>
-      <div class="svc-list">
-        <div class="svc"><span class="lg" style="background:#246FDB">GTM</span><span><b>Google Tag Manager</b><small class="<%= on(s.gtm_id) ? 'on' : 'off' %>"><%= on(s.gtm_id) ? '● ' + s.gtm_id : 'Not connected' %></small></span></div>
-        <div class="svc"><span class="lg" style="background:#0866FF">M</span><span><b>Meta Pixel</b><small class="<%= on(s.meta_pixel_id) ? 'on' : 'off' %>"><%= on(s.meta_pixel_id) ? '● ' + s.meta_pixel_id : 'Not connected' %></small></span></div>
-      </div>
-      <div class="set-sec"><h3>Counters</h3><p>GA4, Google Ads conversions and Yandex Metrica are best added inside GTM.</p>
-        <div class="g2"><%- fld('gtm_id', 'GTM container ID', { ph: 'GTM-XXXXXXX' }) %><%- fld('meta_pixel_id', 'Meta Pixel ID', { ph: '1234567890' }) %></div>
-      </div>
-      <div class="set-sec"><h3>Events sent to dataLayer</h3><p>Use them as triggers and conversions in GTM.</p>
-        <div class="chk">
-          <div><code>generate_lead</code><span class="r">any form sent · form, listing_id</span></div>
-          <div><code>contact_click</code><span class="r">WhatsApp, LINE, call, Telegram · channel</span></div>
-          <div><code>add_to_wishlist</code><span class="r">listing saved to favourites</span></div>
-        </div>
-      </div>
+      <h2>Analytics</h2><p class="sub">Google Analytics 4, Google Ads, Tag Manager, Yandex Metrika and Meta Pixel are connected in their own section, with step-by-step guides and conversions.</p>
+      <div class="set-sec"><a class="btn acc" href="/admin/analytics"><%- icon('trend') %> Open Analytics</a></div>
     </section>
 
     <section class="set-pane" data-set-pane="seo" hidden>
