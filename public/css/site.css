@@ -161,3 +161,20 @@ h1,h2{letter-spacing:-.015em}
 @media (max-width:1280px) and (min-width:901px){.nav>a,.dd>button{font-size:14px;padding:8px 7px}.hdr-tools .btn-wa{display:none}}
 @media (max-width:640px){.hdr-in{gap:10px}.hdr-tools{gap:6px;margin-left:auto}.logo img{height:32px}.langs a{padding:6px 7px}}
 @media (max-width:480px){.cur-sel{display:none}}
+
+/* QA fixes (Dec 2026) */
+.nav-cur{display:none}
+.f-close{display:none;background:none;border:0;font-size:22px;line-height:1;padding:4px 8px;cursor:pointer;color:var(--ink)}
+.lightbox img{cursor:default}
+@media (max-width:900px){
+  /* backdrop-filter turns the header into the containing block of the fixed mobile menu and clips it */
+  .hdr{backdrop-filter:none;-webkit-backdrop-filter:none;background:#fff}
+  .menu-open{overflow:hidden}
+  .nav-cur{display:block;margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:8px;font:16px 'Open Sans',sans-serif;background:#fff}
+  .filters{z-index:80;padding-bottom:0}.filters-open{overflow:hidden}
+  .filters .f-head{position:sticky;top:-16px;background:#fff;z-index:2;margin:-16px -16px 8px;padding:14px 16px;border-bottom:1px solid var(--line)}
+  .f-close{display:inline-block}
+  .filters form>button[type=submit]{position:sticky;bottom:0;margin-top:12px;box-shadow:0 -8px 16px #fff}
+  .filters form{padding-bottom:16px}
+  .res-tools{flex-wrap:wrap;width:100%}.res-tools select{flex:1;min-width:0}
+}

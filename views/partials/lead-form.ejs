@@ -13,5 +13,5 @@
   <textarea name="message" rows="3" placeholder="<%= t.message %>"><%= lf.message || '' %></textarea>
   <button class="btn btn-gold full" type="submit"><%= lf.button || t.send %></button>
   <p class="form-ok" hidden></p>
-  <p class="small muted center"><%= lang==='ru' ? 'Нажимая кнопку, вы соглашаетесь с политикой конфиденциальности' : 'By sending you agree to our privacy policy' %></p>
+  <p class="small muted center"><%= lang==='ru' ? 'Нажимая кнопку, вы соглашаетесь с' : 'By sending you agree to our' %> <a href="<%= u('/privacy') %>"><%= lang==='ru' ? 'политикой конфиденциальности' : 'privacy policy' %></a></p>
 </form>

@@ -88,6 +88,19 @@ function search(f = {}, opts = {}) {
   return { rows, total, page, per, pages: Math.max(1, Math.ceil(total / per)), sort: sortKey };
 }
 
+// Collections shown in menus: only those that currently have listings (cached for a minute).
+const COLLECTIONS = ['hot', 'price-drop', 'high-yield', 'sea-view', 'under-3m', 'exclusive'];
+let liveCache = { at: 0, list: COLLECTIONS };
+function liveCollections() {
+  if (Date.now() - liveCache.at < 60 * 1000) return liveCache.list;
+  const list = COLLECTIONS.filter(c => {
+    const { sql, params } = buildWhere({ collection: c });
+    return db.prepare(`SELECT 1 ${BASE} ${sql} LIMIT 1`).get(params);
+  });
+  liveCache = { at: Date.now(), list };
+  return list;
+}
+
 function getListing(where, param) {
   return db.prepare(`SELECT ${COLS} ${BASE} WHERE ${where}`).get(param);
 }
@@ -115,4 +128,4 @@ function median(csv) {
   return a.length % 2 ? a[m] : Math.round((a[m - 1] + a[m]) / 2);
 }
 
-module.exports = { search, getListing, marketStats, buildWhere, BASE, COLS };
+module.exports = { search, getListing, liveCollections, marketStats, buildWhere, BASE, COLS };

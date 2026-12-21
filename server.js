@@ -13,6 +13,7 @@ const { UPLOAD_DIR } = require('./src/lib/images');
 const redirects = require('./src/lib/redirects');
 const { attachSeo } = require('./src/lib/seo-page');
 const { splitLang } = require('./src/lib/seo');
+const { liveCollections } = require('./src/lib/search');
 
 const app = express();
 app.set('view engine', 'ejs');
@@ -48,6 +49,7 @@ app.use((req, res, next) => {
     money: (v, o) => money(v, cur, settings, o),
     baseUrl: process.env.BASE_URL || `${req.protocol}://${req.get('host')}`,
     path: req.path, query: req.query,
+    liveCollections: liveCollections(),
   });
   next();
 });
