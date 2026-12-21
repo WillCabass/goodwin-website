@@ -1,5 +1,5 @@
 <%- include('_head', { section: 'integrations' }) %>
-<link rel="stylesheet" href="/css/integrations.css">
+<link rel="stylesheet" href="<%= asset('/css/integrations.css') %>">
 <% const STEPS = {
   slack: ['Open <a class="lnk" href="https://api.slack.com/apps?new_app=1" target="_blank" rel="noopener">api.slack.com/apps → Create New App</a> → <b>From scratch</b>. Name: “Website leads”, choose your workspace.',
           'In the left menu open <b>Incoming Webhooks</b> and switch it <b>On</b>.',

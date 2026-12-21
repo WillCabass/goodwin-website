@@ -1,5 +1,5 @@
 <% const sb = typeof sbOpts !== 'undefined' ? sbOpts : {}; const fx = sb.f || {}; const dealSel = sb.deal || 'sale'; %>
-<form class="sbar" action="<%= u(dealSel === 'rent' ? '/rent' : '/buy') %>" method="get" data-searchbar>
+<form class="sbar<%= sb.compact ? " sbar--compact" : "" %>" action="<%= u(dealSel === 'rent' ? '/rent' : '/buy') %>" method="get" data-searchbar>
   <div class="sbar-tabs">
     <label><input type="radio" name="_deal" value="sale" <%= dealSel !== 'rent' ? 'checked' : '' %>><span><%= t.buy %></span></label>
     <label><input type="radio" name="_deal" value="rent" <%= dealSel === 'rent' ? 'checked' : '' %>><span><%= t.rent %></span></label>

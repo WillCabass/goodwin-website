@@ -102,3 +102,13 @@
   sh.addEventListener('click', e => { if (e.target === sh || e.target.closest('[data-lsheet-close]')) set(false); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !sh.hidden) set(false); });
 })();
+
+// Home: the compact search bar slides in under the header once the hero search scrolls away
+(() => {
+  const fix = document.querySelector('[data-sbar-fix]'), hero = document.querySelector('.hero form[data-searchbar]');
+  if (!fix || !hero || !('IntersectionObserver' in window)) return;
+  new IntersectionObserver(([e]) => {
+    const on = !e.isIntersecting && e.boundingClientRect.top < 0;
+    fix.classList.toggle('on', on); fix.setAttribute('aria-hidden', on ? 'false' : 'true');
+  }).observe(hero);
+})();

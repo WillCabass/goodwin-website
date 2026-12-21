@@ -8,7 +8,8 @@ const cookieParser = require('cookie-parser');
 const { getSettings } = require('./src/db');
 const { T, LANGS, CURRENCIES, DICT, d, loc } = require('./src/i18n');
 const { money, esc, json } = require('./src/lib/util');
-const { src } = require('./src/lib/images');
+const { src, srcset: imgSet } = require('./src/lib/images');
+const { asset, fontsHead } = require('./src/lib/assets');
 const { UPLOAD_DIR } = require('./src/lib/images');
 const redirects = require('./src/lib/redirects');
 const { attachSeo } = require('./src/lib/seo-page');
@@ -40,7 +41,13 @@ app.use(require('./src/lib/insights').middleware); // dashboard: first-party vis
 app.use(require('./src/lib/design').designSwitch);
 app.all('/mcp', require('./src/mcp').handle); // MCP server for Claude (token auth) — Admin → SEO → Claude & MCP
 app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '30d', immutable: true }));
-app.use(express.static(path.join(__dirname, 'public'), { maxAge: '1h' }));
+// CSS/JS/fonts linked through asset() carry ?v=<content hash>: browsers keep them for a year and
+// fetch a new copy only when the file changes. Unversioned URLs keep the short 1 h cache.
+const PUBLIC_DIR = path.join(__dirname, 'public');
+app.use(express.static(PUBLIC_DIR, { maxAge: '1h', setHeaders: (res, file) => {
+  if (res.req && res.req.query && res.req.query.v) res.set('Cache-Control', 'public, max-age=31536000, immutable');
+  else if (/[\\/]fonts[\\/]/.test(file)) res.set('Cache-Control', 'public, max-age=2592000');
+} }));
 app.use('/vendor/leaflet', express.static(path.join(__dirname, 'node_modules', 'leaflet', 'dist'), { maxAge: '30d' }));
 app.use(session({
   secret: process.env.SESSION_SECRET || 'change-me-in-production',
@@ -53,7 +60,7 @@ app.use((req, res, next) => {
   const settings = getSettings();
   const cur = CURRENCIES[req.cookies.cur] ? req.cookies.cur : (CURRENCIES[settings.default_currency] ? settings.default_currency : 'THB');
   Object.assign(res.locals, {
-    settings, cur, CURRENCIES, LANGS, esc, json, img: src, TYPES: Object.keys(DICT.type), AMENITIES: Object.keys(DICT.amenity),
+    settings, cur, CURRENCIES, LANGS, esc, json, img: src, asset, imgSet, fontsHead, TYPES: Object.keys(DICT.type), AMENITIES: Object.keys(DICT.amenity),
     money: (v, o) => money(v, cur, settings, o),
     baseUrl: process.env.BASE_URL || `${req.protocol}://${req.get('host')}`,
     path: req.path, query: req.query,

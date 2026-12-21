@@ -1,4 +1,4 @@
-<% const footExtra = `<link rel="stylesheet" href="/vendor/leaflet/leaflet.css"><script src="/vendor/leaflet/leaflet.js" defer></script>`; %>
+<% const footExtra = ''; %>
 <%- include('partials/head') %>
 <%
   const R = lang === 'ru';
@@ -102,7 +102,7 @@
     <div class="map-wrap"><div id="map" class="map" hidden data-api="/api/map<%= qs({deal, type: seoType || query.type, area: area ? area.slug : query.area, collection, lang, page: "", sort: "", mv: ""}) %>" data-prefix="<%= u('/property/') %>" data-poly="<%= query.poly || '' %>" data-open="<%= query.mv ? 1 : '' %>"
       data-l-draw="<%= R ? 'Нарисовать область' : 'Draw area' %>" data-l-hint="<%= R ? 'Обведите район пальцем или мышью' : 'Circle the area with your finger or mouse' %>" data-l-clear="<%= R ? 'Убрать область' : 'Clear area' %>" data-l-cancel="<%= R ? 'Отмена' : 'Cancel' %>"></div></div>
     <% if (result.rows.length) { %>
-    <div class="grid g3" id="list"><%- include('partials/cards', { rows: result.rows }) %></div>
+    <div class="grid g3" id="list"><%- include('partials/cards', { rows: result.rows, eager: 3 }) %></div>
     <% } else { %>
     <div class="empty"><%- icon('search') %><p><%= t.no_results %></p></div>
     <% } %>
@@ -125,4 +125,4 @@
   </section>
 </div>
 <%- include('partials/alert-modal') %>
-<%- include('partials/foot', { footExtra: footExtra + '<script src="/js/buyers.js" defer></script>' }) %>
+<%- include('partials/foot', { footExtra: footExtra + '<script src="' + asset('/js/buyers.js') + '" defer></script>' }) %>

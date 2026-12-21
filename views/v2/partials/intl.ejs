@@ -2,7 +2,7 @@
     WeChat QR dialog (opened by [data-wechat]), video viewing dialog (opened by [data-video-open], listing pages). %>
 <% const IC = locals.intl || {}; const R = lang === 'ru';
    const L = locals.l && locals.l.ref ? locals.l : null; %>
-<link rel="stylesheet" href="/css/intl.css">
+<link rel="stylesheet" href="<%= asset('/css/intl.css') %>">
 <% if (IC.consent && IC.consent !== 'off') { %>
 <div class="ix-cc" data-cc hidden role="dialog" aria-live="polite" aria-label="<%= R ? 'Настройки cookie' : 'Cookie settings' %>">
   <div class="ix-cc-in">
@@ -52,4 +52,4 @@
   </div>
 </div><% } %>
 <script>window.GW_INTL = <%- JSON.stringify({ lang, tz: settings.timezone || 'Asia/Bangkok', ref: L ? L.ref : null, sent: R ? 'Спасибо! Мы свяжемся с вами, чтобы подтвердить время.' : 'Thank you! We will contact you to confirm the time.', th: R ? 'В Паттайе это будет' : 'In Pattaya this is', yours: R ? 'ваше время' : 'your time' }).replace(/</g, '\\u003c') %>;</script>
-<script src="/js/intl.js" defer></script>
+<script src="<%= asset('/js/intl.js') %>" defer></script>

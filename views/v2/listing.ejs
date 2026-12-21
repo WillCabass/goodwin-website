@@ -1,4 +1,4 @@
-<% const footExtra = `<link rel="stylesheet" href="/vendor/leaflet/leaflet.css"><script src="/vendor/leaflet/leaflet.js" defer></script><script src="/js/buyers.js" defer></script>`;
+<% const footExtra = `<script src="${asset('/js/buyers.js')}" defer></script>`;
    const R = lang === 'ru';
    const title = loc(l, 'title'); const descr = loc(l, 'description');
    const areaName = R ? (l.area_name_ru || l.area_name_en) : l.area_name_en;
@@ -8,7 +8,7 @@
      offers: { '@type': 'Offer', price: l.price_sale || l.price_rent, priceCurrency: 'THB', availability: l.status === 'published' ? 'https://schema.org/InStock' : 'https://schema.org/SoldOut' },
      about: { '@type': l.type === 'condo' ? 'Apartment' : (l.type === 'land' ? 'Landform' : 'SingleFamilyResidence'), numberOfRooms: l.bedrooms, floorSize: l.area_sqm ? { '@type': 'QuantitativeValue', value: l.area_sqm, unitCode: 'MTK' } : undefined,
        address: { '@type': 'PostalAddress', addressLocality: areaName || 'Pattaya', addressRegion: 'Chonburi', addressCountry: 'TH' }, geo: l.lat ? { '@type': 'GeoCoordinates', latitude: l.lat, longitude: l.lng } : undefined } };
-   const headExtra = `<link rel="stylesheet" href="/css/buyers.css"><script type="application/ld+json">${JSON.stringify(ld).replace(/</g,'\\u003c')}</script>`;
+   const headExtra = `<link rel="stylesheet" href="${asset('/css/buyers.css')}"><script type="application/ld+json">${JSON.stringify(ld).replace(/</g,'\\u003c')}</script>`;
    const drop = l.price_old && l.price_sale && l.price_old > l.price_sale;
    const dealPath = l.deal === 'rent' ? '/rent' : '/buy';
    const dt = v => { const x = new Date(String(v).replace(' ', 'T') + (/[zZ]|[+-]\d\d:?\d\d$/.test(v) ? '' : 'Z')); return isNaN(x) ? '' : x.toLocaleDateString(R ? 'ru-RU' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); };
@@ -41,7 +41,7 @@
       </div>
     </div>
     <div class="gal <%= photos.length < 3 ? 'few' : '' %>" data-gallery>
-      <% photos.slice(0,5).forEach((p, i) => { %><a href="<%= img(p.file,'lg') %>" class="g<%= i %>" data-i="<%= i %>"><img src="<%= img(p.file, i === 0 ? 'lg' : 'sm') %>" alt="<%= title %> — <%= i+1 %>" <%- i ? 'loading="lazy"' : 'fetchpriority="high"' %>></a><% }) %>
+      <% photos.slice(0,5).forEach((p, i) => { %><a href="<%= img(p.file,'lg') %>" class="g<%= i %>" data-i="<%= i %>"><img src="<%= img(p.file, i === 0 ? 'lg' : 'sm') %>"<% if (i === 0 && imgSet(p.file)) { %> srcset="<%= imgSet(p.file) %>" sizes="(max-width: 760px) 100vw, 60vw"<% } %> alt="<%= title %> — <%= i+1 %>" <%- i ? 'loading="lazy" decoding="async"' : 'fetchpriority="high"' %>></a><% }) %>
       <% if (!photos.length) { %><a class="g0"><img src="/img/placeholder.svg" alt=""></a><% } %>
       <div class="gal-act">
         <% if (photos.length > 1) { %><button type="button" class="btn sm" data-open-gallery><%- icon('camera') %> <%= photos.length %> <%= t.photos %></button><% } %>

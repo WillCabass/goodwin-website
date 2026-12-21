@@ -603,3 +603,30 @@ body{padding-left:var(--sbw)}
 }
 @media(min-width:901px){.kbd span{display:inline}.tb{gap:24px;padding:0 28px}}
 @media(max-width:700px){.tb{padding:0 12px;gap:8px}.tb-r{gap:2px}.tb-r a.icb[href="/"],.tb-r a.icb[href="/admin/security"]{display:none}.tb .brand img{height:24px}}
+
+/* ---- Help side panel ("?" in the top bar) ---- */
+.icb.hq{background:none!important;color:var(--muted);border:1px solid var(--line);font-weight:700;font-size:15px;position:relative}
+.icb.hq:hover,.icb.hq.on{color:var(--ink);border-color:var(--ink)}
+.icb.hq.dot:after{content:"";position:absolute;top:4px;right:4px;width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 2px var(--card)}
+.hdr-scrim{position:fixed;inset:0;z-index:89;background:rgba(0,0,0,.18)}
+.hdr{position:fixed;top:0;right:0;bottom:0;width:min(440px,100%);z-index:90;background:var(--card);box-shadow:-24px 0 60px rgba(0,0,0,.14);display:flex;flex-direction:column;animation:hdrIn .25s var(--ease)}
+@keyframes hdrIn{from{transform:translateX(30px);opacity:0}}
+.hdr-h{display:flex;align-items:center;gap:12px;padding:18px 18px 14px 24px;border-bottom:1px solid var(--line)}
+.hdr-h b{font-size:17px;font-weight:500;color:var(--ink)}.hdr-h .icb{margin-left:auto}
+.hdr-b{flex:1;overflow-y:auto;padding:20px 24px}
+.hdr-steps{margin:0;padding-left:22px;display:grid;gap:12px;font-size:14.5px;line-height:1.55;color:var(--txt)}
+.hdr-steps li::marker{color:var(--acc);font-weight:700}
+.hdr-tip{margin:16px 0 0;padding:12px 14px;border-radius:10px;background:var(--bg);font-size:13.5px;line-height:1.5;color:var(--txt)}
+.hdr-f{padding:14px 24px;border-top:1px solid var(--line)}.hdr-f a{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;color:var(--muted)}.hdr-f a:hover{color:var(--ink)}.hdr-f svg{width:16px;height:16px}
+.hdr details.help{background:none;border:0;padding:0;margin:0}
+.hdr details.help summary{display:none}
+body.hdr-open{overflow:hidden}
+/* folded step lists inside pages */
+details.howto{margin:8px 0 14px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+details.howto>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:10px 14px;font-size:13.5px;font-weight:500;color:var(--ink)}
+details.howto>summary::-webkit-details-marker{display:none}
+details.howto>summary:before{content:"";width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform .15s;margin-right:2px}
+details.howto[open]>summary:before{transform:rotate(45deg)}
+details.howto>summary small{margin-left:auto;color:var(--muted);font-weight:400;font-size:12.5px}
+details.howto>ol{margin:0;padding:4px 16px 14px 36px}
+.sb nav a svg{stroke-width:1.6}

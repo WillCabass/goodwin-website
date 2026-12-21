@@ -1,5 +1,5 @@
 <%- include('_head', { section: 'dash' }) %>
-<link rel="stylesheet" href="/css/dash.css">
+<link rel="stylesheet" href="<%= asset('/css/dash.css') %>">
 <div class="phd">
   <div><div class="eyebrow"><a href="/admin">Dashboard</a> /</div><h1>Catalogue quality</h1><p>Listings on the site (published and reserved) that lose leads because something is missing. Open a listing, fix it, press Save: it disappears from this list.</p></div>
   <% if (aiOk && ['text', 'seo'].includes(issue)) { %><div class="acts"><a class="btn acc" href="/admin/ai/bulk"><%- icon('sparkle') %> Fill with AI in bulk</a></div><% } %>

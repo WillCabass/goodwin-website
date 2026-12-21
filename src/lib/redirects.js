@@ -42,7 +42,7 @@ function resolve(from) {
 
 function middleware(req, res, next) {
   if (req.method !== 'GET' && req.method !== 'HEAD') return next();
-  if (/^\/(admin|api|uploads|css|js|img|vendor)(\/|$)/.test(req.path) || req.path === '/healthz') return next();
+  if (/^\/(admin|api|uploads|css|js|img|fonts|vendor)(\/|$)/.test(req.path) || req.path === '/healthz') return next();
   const from = normPath(req.path);
   const r = resolve(from);
   const qs = req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '';

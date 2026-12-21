@@ -34,7 +34,7 @@
     </section>
 
     <section class="blk crm-viewing" id="viewing"><div class="blk-h"><h2>Viewing</h2><a href="/admin/integrations/calendar">Calendar settings</a></div>
-      <link rel="stylesheet" href="/css/integrations.css">
+      <link rel="stylesheet" href="<%= asset('/css/integrations.css') %>">
       <% if (vw && vw.at) { %><p class="vw-on"><%- icon('calendar') %> <b><%= fmtDate(vw.at) %></b><%= vw.past ? ' · done' : '' %><%= l.agent ? ' · ' + l.agent : '' %>
         <a class="btn sm ghost" href="<%= vw.gcal %>" target="_blank" rel="noopener">+ Add to Google Calendar</a></p><% } %>
       <form method="post" action="/admin/integrations/viewing/<%= l.id %>" class="f">
@@ -77,5 +77,5 @@
     <% if (can('leads_manage')) { %><form method="post" action="/admin/leads/<%= l.id %>/delete" onsubmit="return confirm('Delete this lead forever? Mark it as Spam instead if it is junk.')"><button class="btn sm danger"><%- icon('trash') %> Delete lead</button></form><% } %>
   </div>
 </div>
-<script src="/js/crm.js" defer></script>
+<script src="<%= asset('/js/crm.js') %>" defer></script>
 <%- include('_foot') %>

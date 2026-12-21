@@ -1,14 +1,14 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title><%= title %> · Goodwin CMS</title><meta name="robots" content="noindex">
 <script>(function(){var t=localStorage.getItem('gw_theme')||'light';if(t==='auto')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;})();</script>
-<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/css/v2-admin.css"><link rel="stylesheet" href="/css/nrf.css"><link rel="icon" href="/img/favicon-32.png" type="image/png"></head>
+<%- fontsHead('en') %>
+<link rel="stylesheet" href="<%= asset('/css/v2-admin.css') %>"><link rel="stylesheet" href="<%= asset('/css/nrf.css') %>"><link rel="icon" href="/img/favicon-32.png" type="image/png"></head>
 <body>
 <% const sec = typeof section !== 'undefined' ? section : (title === 'Dashboard' ? 'dash' : /listing|GW-|— edit/i.test(title) ? 'listings' : /project/i.test(title) || (typeof p !== 'undefined') ? 'projects' : title === 'Areas' ? 'areas' : title === 'SEO' ? 'seo' : title === 'Leads' ? 'leads' : /^(Team|Users|Roles)/.test(title) || /sign-in/i.test(title) ? 'team' : title === 'Analytics' ? 'analytics' : title === 'Marketing' ? 'marketing' : title === 'Integrations' ? 'integrations' : title === 'Settings' ? 'settings' : '');
    const CAN = k => k === 'buyers' ? (typeof perms === 'undefined' || perms.leads === 'all') : typeof can === 'function' ? can(k) : me.role === 'admin';
    // Menu follows the person's rights (Admin → Users → Roles & rights)
-   const NAV = [['dash','/admin','grid','Dashboard'],['listings','/admin/listings','home','Listings','listings'],['projects','/admin/projects','building','Projects','catalog'],['areas','/admin/areas','pin','Areas','catalog'],['seo','/admin/seo','search','SEO','seo'],['leads','/admin/leads','inbox','CRM','leads'],['buyers','/admin/buyers','bell','Buyers','buyers'],
-     ['team','/admin/users','users','Users','team'],['analytics','/admin/analytics','trend','Analytics','analytics'],['marketing','/admin/marketing','share','Marketing','marketing'],['ai','/admin/ai','sparkle','AI','ai'],['integrations','/admin/integrations','plug','Integrations'],['settings','/admin/settings','settings','Settings','settings']].filter(n => !n[4] || CAN(n[4])); %>
+   const NAV = [['dash','/admin','nav-dash','Dashboard'],['listings','/admin/listings','nav-listings','Listings','listings'],['projects','/admin/projects','nav-projects','Projects','catalog'],['areas','/admin/areas','nav-areas','Areas','catalog'],['seo','/admin/seo','nav-seo','SEO','seo'],['leads','/admin/leads','nav-crm','CRM','leads'],['buyers','/admin/buyers','nav-buyers','Buyers','buyers'],
+     ['team','/admin/users','nav-users','Users','team'],['analytics','/admin/analytics','nav-analytics','Analytics','analytics'],['marketing','/admin/marketing','nav-marketing','Marketing','marketing'],['ai','/admin/ai','nav-ai','AI','ai'],['integrations','/admin/integrations','nav-integrations','Integrations'],['settings','/admin/settings','nav-settings','Settings','settings']].filter(n => !n[4] || CAN(n[4])); %>
 <aside class="sb" aria-label="Main menu">
   <a class="sb-logo" href="/admin" title="Dashboard"><img src="/img/icon-512.png" alt="Goodwin"></a>
   <nav>
@@ -20,7 +20,7 @@
   <div class="tb-r">
     <button type="button" class="kbd" data-pal><%- icon('search') %><span>Search</span><kbd>⌘K</kbd></button>
     <a class="btn acc sm" href="/admin/listings/new"><%- icon('plus') %><span class="t">Listing</span></a>
-    <% if (typeof view !== 'undefined' && adminHelp[view]) { %><button type="button" class="icb" data-help-toggle title="How this page works">?</button><% } %>
+    <% if ((typeof view !== 'undefined' && adminHelp[view]) || (typeof help !== 'undefined' && help)) { %><button type="button" class="icb hq" data-help-toggle title="How this page works" aria-label="How this page works">?</button><% } %>
     <button type="button" class="icb" data-theme-toggle title="Light / dark"><%- icon('moon') %></button>
     <a class="icb" href="/" target="_blank" title="Open website"><%- icon('external') %></a>
     <a class="icb <%= sec === 'security' ? 'on' : '' %>" href="/admin/security" title="Security: password, email, two-step sign-in"><%- icon('shield') %></a>
@@ -41,11 +41,16 @@
     </div>
   </div>
 </header>
+<% const HP = typeof view !== 'undefined' && adminHelp[view]; const LH = !HP && typeof help !== 'undefined' && help; const HKEY = HP ? view : (LH ? 'legacy-' + helpKey : ''); %>
+<% if (HP || LH) { %><div class="hdr-scrim" data-hdr-close hidden></div>
+<aside class="hdr" data-hdr="<%= HKEY %>" aria-label="How this page works" hidden>
+  <div class="hdr-h"><span class="help-i">?</span><b><%= HP ? HP.title : 'How this page works' %></b><button type="button" class="icb" data-hdr-close aria-label="Close"><%- icon('x') %></button></div>
+  <div class="hdr-b">
+  <% if (HP) { %><ol class="hdr-steps"><% for (const s of HP.steps) { %><li><%= s %></li><% } %></ol>
+  <% if (HP.tips) { for (const t of HP.tips) { %><p class="hdr-tip"><b>Tip.</b> <%= t %></p><% } } %>
+  <% } else { %><%- include('../../admin/_help', { asDrawer: true }) %><% } %>
+  </div>
+  <div class="hdr-f"><a href="/admin/support"><%- icon('chat') %> Still stuck? Write to support</a></div>
+</aside><% } %>
 <main class="pg <%= typeof wide !== 'undefined' && wide ? 'wide' : '' %><%= typeof legacy !== 'undefined' && legacy ? ' legacy' : '' %>">
-<% const HP = typeof view !== 'undefined' && adminHelp[view]; if (HP) { %>
-<section class="help" data-help="<%= view %>" hidden>
-  <div class="help-h"><span class="help-i">?</span><b><%= HP.title %></b><button type="button" class="help-x" data-help-close>Got it, hide</button></div>
-  <ol><% for (const s of HP.steps) { %><li><%= s %></li><% } %></ol>
-  <% if (HP.tips) { for (const t of HP.tips) { %><p class="help-tip"><b>Tip.</b> <%= t %></p><% } } %>
-  <p class="help-more">You can open this card again with the <b>?</b> button at the top.</p>
-</section><% } %>
+
