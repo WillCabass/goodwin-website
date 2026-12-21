@@ -1,14 +1,20 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Two-step sign-in · Goodwin CMS</title><meta name="robots" content="noindex">
-<%- fontsHead('en') %><link rel="stylesheet" href="<%= asset('/css/v2-admin.css') %>"><link rel="icon" href="/img/favicon-32.png" type="image/png"></head>
-<body><div class="login-pg">
-  <div class="art"><div><h2>One more step.</h2><p>Open the authenticator app on your phone.</p></div></div>
-  <form method="post" class="login-box f">
-    <img src="/img/logo.webp" alt="Goodwin Properties" style="height:44px;width:auto;align-self:flex-start">
-    <h1>Enter the code</h1><p class="muted" style="margin:0 0 30px">Open <b>Google Authenticator</b> (or the app you set up) and type the 6-digit code for this CMS.</p>
-    <% if (error) { %><div class="err"><%= error %></div><% } %>
-    <label><span class="lb">6-digit code</span><input name="code" inputmode="numeric" autocomplete="one-time-code" required autofocus maxlength="11" placeholder="123 456" style="font-size:24px;letter-spacing:.2em"></label>
-    <button class="btn acc lg full" style="margin-top:8px">Continue</button>
-    <p class="muted small" style="margin-top:22px">No phone? Type one of your <b>backup codes</b> (like <code>a1b2c-3d4e5</code>) instead. Lost both? Ask an admin to reset two-step sign-in for you in Team.</p>
-    <p class="small"><a href="/admin/login">← Back to sign in</a></p>
-  </form>
-</div></body></html>
+<%- include('_auth-top', { title: 'Two-step sign-in', artTitle: 'One more step.', artText: 'Open the authenticator app on your phone.' }) %>
+      <a class="back" href="/admin/login"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>Back to sign in</a>
+      <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/><path d="m9.5 10.5 2 2 3.5-4"/></svg></div>
+      <h1>Enter the code</h1>
+      <p class="sub">Type the 6-digit code from <b>Google Authenticator</b> (or the app you set up)<% if (typeof email !== 'undefined' && email) { %> for <b><%= email %></b><% } %>.</p>
+      <% if (error) { %><div class="au-msg err" role="alert"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg><span><%= error %></span></div><% } %>
+      <form method="post" action="/admin/login/2fa" data-2fa>
+        <div data-mode="app">
+          <div class="otp<%= error ? ' bad' : '' %>" data-otp role="group" aria-label="6-digit code">
+            <% for (let i = 0; i < 6; i++) { %><input name="d" inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="Digit <%= i + 1 %>"<%= i === 0 ? ' autocomplete=one-time-code autofocus' : ' autocomplete=off' %>><% } %>
+          </div>
+        </div>
+        <div data-mode="backup" hidden>
+          <div class="fld"><input id="bc" name="backup" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder=" " maxlength="20"><label for="bc">Backup code, like a1b2c-3d4e5</label></div>
+        </div>
+        <button class="go" type="submit"><span>Continue</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      </form>
+      <p class="foot"><button type="button" class="tgl lnk" data-mode-toggle>No phone? Use a backup code</button></p>
+      <p class="foot" style="margin-top:8px">Lost both? Ask an admin to reset two-step sign-in for you in Users.</p>
+<%- include('_auth-bottom') %>

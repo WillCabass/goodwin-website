@@ -272,6 +272,8 @@ module.exports = {
       'Let your team log in with their work Google, LINE or Microsoft account instead of a password.',
       'Follow the guide for one provider: create the app there, copy the two keys here and press Save.',
       'Choose who may log in: only people you added, anyone with your company email, or anyone after your approval.',
+      'Buttons on the login page: while you are setting things up, all methods are shown and the ones not switched on yet are grey. When you are done, pick “Only methods that are switched on”.',
+      'Forgot password on the login page sends a reset link by email. It needs the email server from Buyers → Channels → Email; without it the page tells people to ask an admin for a new invitation link.',
     ],
   },
   'admin/security': {

@@ -1,0 +1,24 @@
+<%# Shared shell of the sign-in screens. Locals: title, artTitle, artText, chips (bool) %>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title><%= title %> · <%= (typeof settings !== 'undefined' && settings.company_name) || 'Goodwin' %> CMS</title><meta name="robots" content="noindex">
+<meta name="theme-color" content="#0F1D24">
+<script>(function(){var t=localStorage.getItem('gw_theme')||'auto';if(t==='auto')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;})();</script>
+<%- fontsHead('en') %><link rel="preload" as="image" href="/img/hero-pattaya.webp">
+<link rel="stylesheet" href="<%= asset('/css/auth.css') %>"><link rel="stylesheet" href="<%= asset('/css/nrf.css') %>">
+<link rel="icon" href="/img/favicon-32.png" type="image/png"><link rel="apple-touch-icon" href="/img/apple-touch-icon.png"></head>
+<body><div class="au">
+  <aside class="au-art" aria-hidden="true">
+    <div class="ph"></div>
+    <img class="lg" src="/img/logo-white.webp" alt="" width="160" height="34">
+    <div class="cap">
+      <h2><%- artTitle %></h2>
+      <% if (typeof artText !== 'undefined' && artText) { %><p><%= artText %></p><% } %>
+      <% if (typeof chips !== 'undefined' && chips) { %><div class="chips">
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5 12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Listings &amp; projects</span>
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>Leads &amp; CRM</span>
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 14 4-4 4 4 5-5"/></svg>SEO &amp; analytics</span>
+      </div><% } %>
+    </div>
+  </aside>
+  <main class="au-main">
+    <div class="au-box">

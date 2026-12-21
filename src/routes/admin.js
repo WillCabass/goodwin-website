@@ -51,17 +51,30 @@ const flash = (req, msg) => { req.session.flash = msg; };
 const analytics = require('../lib/analytics');
 
 // ---------- Auth ----------
-router.use((req, res, next) => { res.locals.loginProviders = oauth.enabledProviders(); next(); });
+router.use((req, res, next) => { res.locals.loginProviders = oauth.loginButtons(); next(); });
+// Brute-force brake: 8 wrong passwords per IP+email in 15 minutes → wait.
+const loginFails = new Map();
+const failKey = (req, email) => `${req.ip}|${email}`;
+const recentFails = k => (loginFails.get(k) || []).filter(t => Date.now() - t < 15 * 60e3);
 router.get('/login', (req, res) => {
+  if (req.session.user) return res.redirect('/admin');
   const error = req.session.loginError || null, notice = req.session.loginNotice || null;
   delete req.session.loginError; delete req.session.loginNotice;
-  res.render('admin/login', { title: 'Login', error, notice });
+  res.render('admin/login', { title: 'Login', error, notice, email: '' });
 });
 router.post('/login', (req, res) => {
-  const u = db.prepare('SELECT * FROM users WHERE email=? AND active=1').get(String(req.body.email || '').toLowerCase().trim());
+  const email = String(req.body.email || '').toLowerCase().trim();
+  const k = failKey(req, email), fails = recentFails(k);
+  const fail = (status, error) => res.status(status).render('admin/login', { title: 'Login', error, notice: null, email, remember: !!req.body.remember });
+  if (fails.length >= 8) return fail(429, 'Too many wrong passwords. Wait 15 minutes or reset your password.');
+  const u = db.prepare('SELECT * FROM users WHERE email=? AND active=1').get(email);
   if (!u || !bcrypt.compareSync(String(req.body.password || ''), u.password_hash)) {
-    return res.status(401).render('admin/login', { title: 'Login', error: 'Wrong email or password' });
+    fails.push(Date.now()); loginFails.set(k, fails);
+    if (loginFails.size > 5000) loginFails.clear();
+    return fail(401, 'Wrong email or password');
   }
+  loginFails.delete(k);
+  req.loginRemember = !!req.body.remember;
   security.completeLogin(req, res, u); // asks for the 2FA code when it is on
 });
 router.use(security.login); // /login/2fa
@@ -69,7 +82,12 @@ router.use(require('./admin-users').invite); // /invite/:token — accept an inv
 // Sign in / sign up with Google, LINE, Microsoft (see src/lib/oauth.js)
 router.get('/auth/:provider', (req, res) => {
   const url = oauth.startUrl(req, req.params.provider);
-  if (!url) return res.redirect('/admin/login');
+  if (!url) {
+    const p = oauth.provider(req.params.provider);
+    if (p) req.session.loginError = `${p.label} sign-in isn't switched on yet. An admin turns it on in Users → Sign-in options.`;
+    return res.redirect('/admin/login');
+  }
+  req.session.loginRemember = req.query.remember === '1';
   req.session.save(() => res.redirect(url));
 });
 router.get('/auth/:provider/callback', async (req, res) => {
@@ -101,7 +119,7 @@ router.use((req, res, next) => {
   if (!req.session.user) return res.redirect('/admin/login');
   res.locals.me = req.session.user;
   // auto sign-out after inactivity: Settings → General → "Keep me signed in" (rolling)
-  const hrs = Math.min(720, Math.max(1, parseInt(getSettings().session_hours, 10) || 12));
+  const hrs = req.session.remember ? 720 : Math.min(720, Math.max(1, parseInt(getSettings().session_hours, 10) || 12));
   req.session.cookie.maxAge = hrs * 3600 * 1000;
   res.locals.newLeads = db.prepare(`SELECT COUNT(*) n FROM leads WHERE status='new'`).get().n;
   next();

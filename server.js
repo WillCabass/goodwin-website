@@ -51,7 +51,8 @@ app.use(express.static(PUBLIC_DIR, { maxAge: '1h', setHeaders: (res, file) => {
 app.use('/vendor/leaflet', express.static(path.join(__dirname, 'node_modules', 'leaflet', 'dist'), { maxAge: '30d' }));
 app.use(session({
   secret: process.env.SESSION_SECRET || 'change-me-in-production',
-  resave: false, saveUninitialized: false,
+  store: new (require('./src/lib/session-store'))(), // SQLite: sign-ins survive deploys
+  resave: false, saveUninitialized: false, rolling: true,
   cookie: { httpOnly: true, sameSite: 'lax', maxAge: 1000 * 60 * 60 * 12 },
 }));
 
