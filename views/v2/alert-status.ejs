@@ -1,0 +1,22 @@
+<% const R = lang === 'ru'; %>
+<%- include('partials/head') %>
+<section class="phero" style="padding-bottom:90px">
+  <span class="glow a"></span><span class="gridbg"></span>
+  <div class="w">
+    <div class="crumbs"><a href="<%= u('/') %>"><%= t.home %></a><%- icon('right') %><%= R ? 'Подписка' : 'Alert' %></div>
+    <% if (kind === 'confirmed' && row) { %>
+      <h1 class="h1"><%- R ? 'Подписка <em>включена</em>' : 'Your alert is <em>on</em>' %></h1>
+      <p class="lead"><%= R ? 'Будем присылать новые объекты по запросу' : 'We will email you new listings for' %>: <b><%= row.label %></b>. <%= R ? 'Первое письмо с актуальными вариантами уже в пути.' : 'The first email with current options is on its way.' %></p>
+      <div class="btns" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:24px"><a class="btn btn-c sheen" href="<%= row.url %>"><%= R ? 'Смотреть объекты' : 'See listings' %> <%- icon('arrow', 'arrow') %></a><a class="btn btn-g" href="<%= u('/tools') %>"><%= R ? 'Калькуляторы' : 'Calculators' %></a></div>
+    <% } else if (kind === 'unsubscribed' && row) { %>
+      <h1 class="h1"><%= R ? 'Вы отписались' : 'You are unsubscribed' %></h1>
+      <p class="lead"><%= R ? 'Больше не будем присылать объекты по запросу' : 'We will no longer send listings for' %>: <b><%= row.label %></b>.</p>
+      <div style="margin-top:24px"><a class="btn btn-g" href="<%= row.url %>"><%= R ? 'Вернуться к поиску' : 'Back to the search' %></a></div>
+    <% } else { %>
+      <h1 class="h1"><%= R ? 'Ссылка устарела' : 'This link is no longer valid' %></h1>
+      <p class="lead"><%= R ? 'Откройте поиск на сайте и нажмите «Получать новые объекты» ещё раз.' : 'Open a search on the website and press “Get new listings” again.' %></p>
+      <div style="margin-top:24px"><a class="btn btn-c" href="<%= u('/buy') %>"><%= t.buy %></a></div>
+    <% } %>
+  </div>
+</section>
+<%- include('partials/foot') %>

@@ -120,3 +120,5 @@ module.exports = [
     },
   },
 ];
+// Buyer tools (alerts, PDF, calculators): src/content/buyers-guide.js, shown before the everyday cheat sheet
+module.exports.splice(module.exports.findIndex(g => g.id === 'routine'), 0, ...require('./buyers-guide'));

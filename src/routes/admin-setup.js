@@ -22,6 +22,7 @@ function status(s) {
     bots: require('../lib/bots').list().some(b => b.enabled) || null,
     autopost: (() => { const c = require('../lib/marketing').config(); return (c.autopost_on && require('../lib/marketing').CHANNELS.some(k => c.channels[k].on)) || null; })(),
     feeds: null,
+    buyers: Object.values(require('../lib/alerts').channels(s)).some(Boolean) || null,
     routine: null,
   };
 }

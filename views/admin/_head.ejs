@@ -1,4 +1,4 @@
-<% if (typeof design !== 'undefined' && design === 'v2') { %><%- include('../v2/admin/_head', { section: { SEO: 'seo', Analytics: 'analytics', AI: 'ai', Setup: 'setup', Marketing: 'marketing' }[title], legacy: true }) %><% } else { %><!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<% if (typeof design !== 'undefined' && design === 'v2') { %><%- include('../v2/admin/_head', { section: { SEO: 'seo', Analytics: 'analytics', AI: 'ai', Setup: 'setup', Buyers: 'buyers', Marketing: 'marketing' }[title], legacy: true }) %><% } else { %><!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title><%= title %> · Goodwin CMS</title><meta name="robots" content="noindex">
 <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/css/admin.css">
@@ -15,6 +15,7 @@
     <a href="/admin/areas" class="<%= title==='Areas'?'on':'' %>">📍 Areas & SEO</a>
     <a href="/admin/seo" class="<%= title==='SEO'?'on':'' %>">🔎 SEO</a>
     <a href="/admin/leads" class="<%= title==='Leads'?'on':'' %>">📥 Leads <% if (newLeads) { %><span class="pill"><%= newLeads %></span><% } %></a>
+    <a href="/admin/buyers" class="<%= title==='Buyers'?'on':'' %>">🔔 Buyers</a>
     <% if (me.role === 'admin') { %>
     <a href="/admin/users" class="<%= title==='Team'?'on':'' %>">👥 Team</a>
     <a href="/admin/ai" class="<%= title==='AI'?'on':'' %>">✨ AI</a>
