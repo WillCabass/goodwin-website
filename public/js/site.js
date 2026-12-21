@@ -132,32 +132,74 @@
   // drop empty params from the filter form for clean URLs
   $$('form[data-filters]').forEach(f => f.addEventListener('submit', () => $$('select,input', f).forEach(i => { if (!i.value) i.disabled = true; })));
 
-  // ---- map view on search page ----
+  // ---- map view on search page (+ "Draw area": ?poly=lat,lng;… filters the whole search) ----
   const mapEl = $('#map');
   let mapInit = false;
+  const openMap = () => {
+    if (mapInit || !window.L) return;
+    mapInit = true;
+    const map = L.map(mapEl).setView([12.92, 100.88], 12);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(map);
+    const D = mapEl.dataset;
+    let shape = null;
+    if (D.poly) {
+      const pts = D.poly.split(';').map(p => p.split(',').map(Number));
+      shape = L.polygon(pts, { color: '#00a89e', weight: 2, fillOpacity: .08 }).addTo(map);
+    }
+    fetch(D.api).then(r => r.json()).then(items => {
+      const pts = [];
+      items.forEach(it => {
+        const p = it.price_sale || it.price_rent;
+        const label = p >= 1e6 ? '฿' + (p / 1e6).toFixed(1) + 'M' : '฿' + Math.round(p / 1e3) + 'K';
+        const icon = L.divIcon({ className: '', html: `<span class="map-pin">${label}</span>`, iconSize: null });
+        const img = it.cover ? (/^(\/|https?:)/.test(it.cover) ? it.cover : `/uploads/${it.cover}-sm.webp`) : '/img/placeholder.svg';
+        L.marker([it.lat, it.lng], { icon }).addTo(map).bindPopup(`<a class="map-pop" href="${D.prefix}${it.slug}"><img src="${img}" alt=""><b>${label}</b><br>${it.title.replace(/</g, '&lt;')}<br><small>${it.ref} · ${it.beds} BR · ${it.size || ''} m²</small></a>`);
+        pts.push([it.lat, it.lng]);
+      });
+      if (shape) map.fitBounds(shape.getBounds(), { padding: [20, 20] });
+      else if (pts.length) map.fitBounds(pts, { padding: [30, 30], maxZoom: 15 });
+    });
+    // draw control
+    const bar = document.createElement('div');
+    bar.className = 'map-draw';
+    bar.innerHTML = `<button type="button" class="md-go">✎ ${D.lDraw}</button>` + (D.poly ? `<button type="button" class="md-clr">✕ ${D.lClear}</button>` : '') + `<span class="md-hint" hidden>${D.lHint}</span><button type="button" class="md-x" hidden>${D.lCancel}</button>`;
+    mapEl.parentNode.appendChild(bar);
+    const go = (poly) => { const u = new URL(location.href); u.searchParams.delete('page'); if (poly) { u.searchParams.set('poly', poly); u.searchParams.set('mv', '1'); } else u.searchParams.delete('poly'); location.href = u.toString(); };
+    const clr = bar.querySelector('.md-clr'); if (clr) clr.onclick = () => go('');
+    let drawing = false, line = null, path = [];
+    const setMode = on => {
+      drawing = on;
+      bar.querySelector('.md-go').hidden = on; if (clr) clr.hidden = on;
+      bar.querySelector('.md-hint').hidden = !on; bar.querySelector('.md-x').hidden = !on;
+      const fns = [map.dragging, map.touchZoom, map.doubleClickZoom, map.scrollWheelZoom];
+      fns.forEach(h => on ? h.disable() : h.enable());
+      mapEl.classList.toggle('drawing', on);
+    };
+    bar.querySelector('.md-go').onclick = () => setMode(true);
+    bar.querySelector('.md-x').onclick = () => { setMode(false); if (line) { map.removeLayer(line); line = null; } };
+    const ll = e => { const t = e.touches ? e.touches[0] : e; const r = mapEl.getBoundingClientRect(); return map.containerPointToLatLng([t.clientX - r.left, t.clientY - r.top]); };
+    const start = e => { if (!drawing) return; e.preventDefault(); path = [ll(e)]; if (line) map.removeLayer(line); line = L.polyline(path, { color: '#e2643f', weight: 3 }).addTo(map); };
+    const move = e => { if (!drawing || !path.length) return; e.preventDefault(); path.push(ll(e)); line.setLatLngs(path); };
+    const end = () => {
+      if (!drawing || !path.length) return;
+      const step = Math.max(1, Math.ceil(path.length / 60));
+      const pts = path.filter((p, i) => i % step === 0);
+      path = [];
+      if (pts.length < 3) return;
+      go(pts.map(p => p.lat.toFixed(5) + ',' + p.lng.toFixed(5)).join(';'));
+    };
+    mapEl.addEventListener('mousedown', start); mapEl.addEventListener('mousemove', move); window.addEventListener('mouseup', end);
+    mapEl.addEventListener('touchstart', start, { passive: false }); mapEl.addEventListener('touchmove', move, { passive: false }); mapEl.addEventListener('touchend', end);
+  };
+  const showMap = () => { const t = () => window.L ? openMap() : setTimeout(t, 150); t(); };
   $$('[data-view]').forEach(b => b.addEventListener('click', () => {
     $$('[data-view]').forEach(x => x.classList.toggle('on', x === b));
     const isMap = b.dataset.view === 'map';
     mapEl.hidden = !isMap;
-    if (isMap && !mapInit && window.L) {
-      mapInit = true;
-      const map = L.map(mapEl).setView([12.92, 100.88], 12);
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(map);
-      fetch(mapEl.dataset.api).then(r => r.json()).then(items => {
-        const pts = [];
-        const cur = document.body.dataset.cur;
-        items.forEach(it => {
-          const p = it.price_sale || it.price_rent;
-          const label = p >= 1e6 ? '฿' + (p / 1e6).toFixed(1) + 'M' : '฿' + Math.round(p / 1e3) + 'K';
-          const icon = L.divIcon({ className: '', html: `<span class="map-pin">${label}</span>`, iconSize: null });
-          const img = it.cover ? (/^(\/|https?:)/.test(it.cover) ? it.cover : `/uploads/${it.cover}-sm.webp`) : '/img/placeholder.svg';
-          L.marker([it.lat, it.lng], { icon }).addTo(map).bindPopup(`<a class="map-pop" href="${mapEl.dataset.prefix}${it.slug}"><img src="${img}" alt=""><b>${label}</b><br>${it.title.replace(/</g, '&lt;')}<br><small>${it.ref} · ${it.beds} BR · ${it.size || ''} m²</small></a>`);
-          pts.push([it.lat, it.lng]);
-        });
-        if (pts.length) map.fitBounds(pts, { padding: [30, 30], maxZoom: 15 });
-      });
-    }
+    const bar = $('.map-draw'); if (bar) bar.hidden = !isMap;
+    if (isMap) showMap();
   }));
+  if (mapEl && mapEl.dataset.open) { mapEl.hidden = false; showMap(); }
 
   // ---- single map on listing/project ----
   const lm = $('#lmap');

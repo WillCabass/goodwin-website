@@ -34,7 +34,7 @@ router.post('/', express.json({ limit: '20kb' }), (req, res) => {
 router.get('/preview', (req, res) => {
   const f = alerts.filtersFromUrl(req.query.path, req.query.search);
   const lang = req.query.lang === 'ru' ? 'ru' : 'en';
-  res.json({ label: alerts.label(f, lang, CURRENCIES[req.query.cur] ? req.query.cur : 'THB'), count: alerts.countMatches(f), channels: alerts.channels() });
+  res.json({ label: alerts.label(f, lang, CURRENCIES[req.query.cur] ? req.query.cur : 'THB'), count: f.watch ? null : alerts.countMatches(f), watch: !!f.watch, channels: alerts.channels() });
 });
 
 router.post('/telegram', express.json({ limit: '1mb' }), (req, res) => {

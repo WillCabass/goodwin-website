@@ -45,8 +45,9 @@
   for (const k of arr('view')) chips.push([d('view', k), without('view', k)]);
   if (query.smin) chips.push([(R ? 'от ' : 'from ') + query.smin + ' m²', without('smin')]);
   if (query.pet) chips.push([t.pet_friendly, without('pet')]);
+  if (query.poly) chips.push([R ? 'Область на карте' : 'Area drawn on map', qs({ poly: '', page: '', mv: '' }) || '?']);
 %>
-<form method="get" action="<%= baseSearchPath %>" data-filters class="fbar-wrap">
+<form method="get" action="<%= baseSearchPath %>" data-filters class="fbar-wrap"><% if (query.poly) { %><input type="hidden" name="poly" value="<%= query.poly %>"><% } %>
   <div class="w fbar">
     <% if (!seoType && !collection) { %>
     <div class="fdd" data-dd><button type="button" class="fb <%= arr('type').length ? 'on' : '' %>" data-dd-btn><%= typeLbl %> <%- icon('chev') %></button>
@@ -91,14 +92,15 @@
     <div class="res-bar">
       <span class="n"><b><%= result.total %></b> <%= t.results %><% if (result.total) { %> · <%= t.showing %> <%= from %>–<%= to %><% } %></span>
       <div class="res-tools">
-        <div class="seg"><button type="button" class="on" data-view="list"><%- icon('grid') %> <%= t.list %></button><button type="button" data-view="map"><%- icon('map') %> <%= t.map %></button></div>
+        <div class="seg"><button type="button" class="<%= query.mv ? '' : 'on' %>" data-view="list"><%- icon('grid') %> <%= t.list %></button><button type="button" class="<%= query.mv ? 'on' : '' %>" data-view="map"><%- icon('map') %> <%= t.map %></button></div>
         <select class="sel" onchange="location.href=this.value" aria-label="Sort">
           <% for (const [k, lbl] of [['new',t.sort_new],['price_asc',t.sort_price_asc],['price_desc',t.sort_price_desc],['size',t.sort_size]]) { %><option value="<%= qs({sort: k === 'new' ? '' : k, page: ''}) || '?' %>" <%= result.sort===k?'selected':'' %>><%= lbl %></option><% } %>
         </select>
       </div>
     </div>
     <% if (alertChannels.email || alertChannels.telegram || alertChannels.line) { %><div class="al-strip"><p><%- icon('bell') %> <%= R ? 'Получайте новые объекты по этому поиску первыми' : 'Be the first to see new listings for this search' %> <span class="muted small">(<%= ['email', 'telegram', 'line'].filter(k => alertChannels[k]).map(k => k === 'email' ? 'Email' : k === 'line' ? 'LINE' : 'Telegram').join(' · ') %>)</span></p><button type="button" class="btn btn-t sm al-btn" data-alert-open><%= R ? 'Подписаться' : 'Get alerts' %></button></div><% } %>
-    <div id="map" class="map" hidden data-api="/api/map<%= qs({deal, type: seoType || query.type, area: area ? area.slug : query.area, collection, lang, page: "", sort: ""}) %>" data-prefix="<%= u('/property/') %>"></div>
+    <div class="map-wrap"><div id="map" class="map" hidden data-api="/api/map<%= qs({deal, type: seoType || query.type, area: area ? area.slug : query.area, collection, lang, page: "", sort: "", mv: ""}) %>" data-prefix="<%= u('/property/') %>" data-poly="<%= query.poly || '' %>" data-open="<%= query.mv ? 1 : '' %>"
+      data-l-draw="<%= R ? 'Нарисовать область' : 'Draw area' %>" data-l-hint="<%= R ? 'Обведите район пальцем или мышью' : 'Circle the area with your finger or mouse' %>" data-l-clear="<%= R ? 'Убрать область' : 'Clear area' %>" data-l-cancel="<%= R ? 'Отмена' : 'Cancel' %>"></div></div>
     <% if (result.rows.length) { %>
     <div class="grid g3" id="list"><%- include('partials/cards', { rows: result.rows }) %></div>
     <% } else { %>
