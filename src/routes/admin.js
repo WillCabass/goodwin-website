@@ -380,6 +380,8 @@ router.use('/analytics', need('analytics'), require('./admin-analytics'));
 router.use('/marketing', need('marketing'), require('./admin-marketing'));
 // ---------- Users, invitations, roles & rights (src/routes/admin-users.js) ----------
 router.use(require('./admin-users').router);
+// ---------- Sync with realgoodwin.com (daily, src/lib/rg-sync.js) ----------
+router.use('/sync', adminOnly, require('./admin-sync'));
 
 // ---------- Sign-in options (Google / LINE / Microsoft) ----------
 router.get('/users/sign-in', need('team'), (req, res) => {
