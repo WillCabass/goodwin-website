@@ -391,6 +391,19 @@ router.post('/users/sign-in', adminOnly, (req, res) => {
 });
 
 // ---------- Settings ----------
+// Support: vendor contacts + system info to paste into a support request. Open to every role.
+router.get('/support', (req, res) => {
+  const n = (sql) => db.prepare(sql).get().n;
+  const sys = {
+    version: require('../../package.json').version,
+    node: process.version,
+    site: process.env.BASE_URL || `${req.protocol}://${req.get('host')}`,
+    listings: n('SELECT count(*) n FROM listings'),
+    leads: n('SELECT count(*) n FROM leads'),
+    uptimeH: Math.round(process.uptime() / 360) / 10,
+  };
+  res.render('admin/support', { title: 'Support', c: require('../lib/support').supportContacts(), sys });
+});
 router.get('/settings', adminOnly, (req, res) => res.render('admin/settings', { title: 'Settings', s: getSettings() }));
 router.post('/settings', adminOnly, (req, res) => {
   const allowed = Object.keys(getSettings());

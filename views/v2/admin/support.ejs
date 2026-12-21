@@ -1,0 +1,67 @@
+<%- include('_head') %>
+<%
+  const waText = encodeURIComponent('Hello! I need help with the website admin (' + sys.site + ').');
+  const sysText = [`Site: ${sys.site}`, `Version: ${sys.version}`, `Node: ${sys.node}`, `Listings: ${sys.listings}`, `Leads: ${sys.leads}`, `User: ${me.name} (${me.role})`, `Page: /admin/support`].join('\n');
+  const ch = [];
+  if (c.whatsapp) ch.push({ k: 'wa', t: 'WhatsApp', v: c.phone, d: 'Fastest. Write any time, we reply in working hours.', href: `https://wa.me/${c.whatsapp}?text=${waText}`, ic: 'chat', main: true });
+  if (c.line) ch.push({ k: 'line', t: 'LINE', v: c.line, d: 'Add us in LINE and send a message.', href: `https://line.me/ti/p/~${c.line}`, ic: 'chat' });
+  if (c.telegram) ch.push({ k: 'tg', t: 'Telegram', v: '@' + c.telegram, d: 'Write in Telegram.', href: `https://t.me/${c.telegram}`, ic: 'chat' });
+  if (c.tel) ch.push({ k: 'tel', t: 'Phone', v: c.phone, d: 'Call for urgent problems: site is down, forms do not work.', href: `tel:${c.tel}`, ic: 'phone' });
+  if (c.email) ch.push({ k: 'mail', t: 'Email', v: c.email, d: 'For long questions, files and invoices.', href: `mailto:${c.email}?subject=${encodeURIComponent('Website support: ' + sys.site)}&body=${encodeURIComponent('\n\n---\n' + sysText)}`, ic: 'inbox' });
+%>
+<div class="phd">
+  <div><div class="eyebrow">Help & support</div>
+  <h1>Support</h1>
+  <p>Stuck or found a bug? Write to <b><%= c.name %></b>, the team behind your website. We speak <%= c.languages %>.<% if (c.hours) { %> Working hours: <%= c.hours %>.<% } %></p></div>
+  <% if (c.whatsapp) { %><div class="acts"><a class="btn acc" href="https://wa.me/<%= c.whatsapp %>?text=<%= waText %>" target="_blank" rel="noopener"><%- icon('chat') %> Message us in WhatsApp</a></div><% } %>
+</div>
+<div class="sup-grid">
+  <% for (const x of ch) { %><a class="sup-c<%= x.main ? ' main' : '' %>" href="<%= x.href %>"<%= /^https/.test(x.href) ? ' target="_blank" rel="noopener"' : '' %>>
+    <span class="sup-i sup-<%= x.k %>"><%- icon(x.ic) %></span>
+    <span class="sup-t"><b><%= x.t %></b><span class="sup-v"><%= x.v %></span><small><%= x.d %></small></span>
+    <span class="sup-go"><%- icon('arrow') %></span>
+  </a><% } %>
+</div>
+<div class="cols">
+  <div>
+    <section class="blk"><div class="blk-h"><h2>Before you write</h2></div>
+      <ol class="sup-steps">
+        <li><b>Check the tips.</b> Press the <b>?</b> button at the top of any page to open its step-by-step instructions.</li>
+        <li><b>Refresh the page.</b> If something looks wrong, press Ctrl+F5 (⌘⇧R on Mac). After an update the browser sometimes shows an old version.</li>
+        <li><b>Tell us three things:</b> what you did, what you expected, what happened. Add a screenshot if you can.</li>
+        <li><b>Paste the system info</b> from the block on the right. Then we know your site and version without asking.</li>
+      </ol>
+    </section>
+    <section class="blk"><div class="blk-h"><h2>Useful pages</h2></div>
+      <div class="sup-links">
+        <% if (me.role === 'admin') { %><a href="/admin/setup"><%- icon('check') %><span><b>Setup checklist</b><small>What is left to configure on your site</small></span></a>
+        <a href="/admin/settings#general"><%- icon('settings') %><span><b>General settings</b><small>Time zone, date format, currency, sign-out time</small></span></a><% } %>
+        <button type="button" data-help-reset><%- icon('eye') %><span><b>Show all tips again</b><small>Bring back the instruction cards you have hidden</small></span></button>
+        <a href="/" target="_blank"><%- icon('external') %><span><b>Open your website</b><small>See what visitors see</small></span></a>
+      </div>
+    </section>
+  </div>
+  <div>
+    <section class="blk"><div class="blk-h"><h2>System info</h2><button type="button" class="btn ghost sm" data-copy-sys><%- icon('copy') %> <span>Copy system info</span></button></div>
+      <dl class="sup-sys">
+        <dt>Website</dt><dd><%= sys.site %></dd>
+        <dt>Version</dt><dd><%= sys.version %></dd>
+        <dt>Listings</dt><dd><%= sys.listings %></dd>
+        <dt>Leads</dt><dd><%= sys.leads %></dd>
+        <dt>Your account</dt><dd><%= me.name %> · <%= me.role %></dd>
+        <dt>Server running</dt><dd><%= sys.uptimeH %> h</dd>
+      </dl>
+      <textarea hidden data-sys><%= sysText %></textarea>
+    </section>
+    <section class="blk"><div class="blk-h"><h2>Office</h2></div>
+      <p class="sup-addr"><%= c.address %></p>
+      <p class="sup-soc">
+        <a href="https://www.google.com/maps/search/?api=1&query=<%= encodeURIComponent(c.address) %>" target="_blank" rel="noopener"><%- icon('pin') %> Map</a>
+        <% if (c.website) { %><a href="<%= c.website %>" target="_blank" rel="noopener"><%- icon('globe') %> Website</a><% } %>
+        <% if (c.facebook) { %><a href="<%= c.facebook %>" target="_blank" rel="noopener"><%- icon('external') %> Facebook</a><% } %>
+        <% if (c.instagram) { %><a href="<%= c.instagram %>" target="_blank" rel="noopener"><%- icon('external') %> Instagram</a><% } %>
+      </p>
+    </section>
+  </div>
+</div>
+<%- include('_foot') %>

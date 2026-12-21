@@ -77,6 +77,15 @@ module.exports = {
       'Turn a person off instead of deleting them, so their listings and leads stay assigned.',
     ],
   },
+  'admin/support': {
+    title: 'How to get help fast',
+    steps: [
+      'Something broken or unclear? Write to us in WhatsApp or LINE. It is the fastest way, we usually answer within working hours.',
+      'Describe what you did, what you expected and what happened instead. A screenshot saves a lot of time.',
+      'Press "Copy system info" and paste it into your message. It tells us your site address and version, so we do not have to ask.',
+      'Before writing, try the ? button on the page you are stuck on. Every screen has its own short instructions.',
+    ],
+  },
   'admin/settings': {
     title: 'Site settings',
     steps: [
