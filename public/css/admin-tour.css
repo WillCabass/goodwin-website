@@ -1,0 +1,105 @@
+/* Guided tour with the animated mascot (public/js/admin-tour.js, steps in src/lib/admin-tour.js).
+   The mascot takes the CMS accent colour (--acc = Settings → Brand colour), so it fits any client brand. */
+.gt{position:fixed;inset:0;z-index:400;pointer-events:none;font-family:var(--f)}
+.gt[hidden]{display:none}
+.gt-block{position:absolute;inset:0;pointer-events:auto;background:transparent;transition:background .35s}
+.gt.dim .gt-block{background:rgba(10,14,16,.55)}
+.gt.invite .gt-block{display:none}
+.gt-hole{position:fixed;border-radius:12px;box-shadow:0 0 0 9999px rgba(10,14,16,.55);transition:top .45s cubic-bezier(.4,1.3,.5,1),left .45s cubic-bezier(.4,1.3,.5,1),width .45s cubic-bezier(.4,1.3,.5,1),height .45s cubic-bezier(.4,1.3,.5,1)}
+.gt-hole::after{content:"";position:absolute;inset:-4px;border-radius:15px;border:2px solid var(--acc);animation:gt-ring 1.8s ease-out infinite}
+.gt-hole[data-big="1"]::after{animation:none;opacity:.8}
+@keyframes gt-ring{0%{transform:scale(1);opacity:.9}70%{transform:scale(1.06);opacity:0}100%{opacity:0}}
+.gt-click{position:fixed;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:var(--acc);opacity:0}
+.gt-click.on{animation:gt-tap .5s ease-out}
+@keyframes gt-tap{0%{transform:scale(.4);opacity:.9}100%{transform:scale(4);opacity:0}}
+
+/* card = mascot + speech bubble; moves between targets */
+.gt-card{position:fixed;left:var(--x,50%);top:var(--y,50%);width:min(460px,calc(100vw - 24px));display:flex;align-items:flex-end;gap:6px;pointer-events:auto;
+  transition:left .5s cubic-bezier(.3,1.25,.5,1),top .5s cubic-bezier(.3,1.25,.5,1);animation:gt-in .35s ease-out}
+.gt-card.rev{flex-direction:row-reverse}
+.gt.invite .gt-card{left:auto;top:auto;right:20px;bottom:20px;width:min(440px,calc(100vw - 24px));animation:gt-pop .55s cubic-bezier(.3,1.5,.5,1)}
+.gt.out .gt-card{opacity:0;transform:scale(.92);transition:opacity .25s,transform .25s}
+@keyframes gt-in{from{opacity:0;transform:translateY(10px) scale(.96)}}
+@keyframes gt-pop{0%{opacity:0;transform:translateY(60px) scale(.7)}100%{opacity:1}}
+.gt-m{flex:none;width:96px;margin-bottom:-4px}
+.gt-b{position:relative;flex:1;min-width:0;background:var(--card);color:var(--txt);border-radius:16px;padding:16px 18px 12px;box-shadow:0 18px 50px rgba(0,0,0,.28),0 0 0 1px var(--line)}
+.gt-b::before{content:"";position:absolute;left:-7px;bottom:30px;width:14px;height:14px;background:var(--card);transform:rotate(45deg);box-shadow:-1px 1px 0 var(--line)}
+.gt-card.rev .gt-b::before{left:auto;right:-7px;box-shadow:1px -1px 0 var(--line)}
+.gt-t{display:block;font-size:16px;font-weight:700;color:var(--ink);padding-right:22px;line-height:1.3}
+.gt-p{margin:6px 0 12px;font-size:14px;line-height:1.5;min-height:3em;color:var(--txt)}
+.gt-x{position:absolute;top:8px;right:10px;border:0;background:none;font-size:22px;line-height:1;color:var(--muted);cursor:pointer;padding:2px 6px;border-radius:6px}
+.gt-x:hover{color:var(--ink);background:var(--line2)}
+.gt-f{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.gt-n{font-size:12px;color:var(--muted);white-space:nowrap}
+.gt-lang{display:inline-flex;gap:2px}
+.gt-lang button{border:0;background:none;font:600 11px var(--f);color:var(--muted2);cursor:pointer;padding:3px 5px;border-radius:5px}
+.gt-lang button.on{color:var(--ink);background:var(--line2)}
+.gt-acts{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.gt-btn{height:34px;padding:0 14px;border-radius:18px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:500 13px var(--f);cursor:pointer;white-space:nowrap}
+.gt-btn:hover{border-color:var(--muted2)}
+.gt-btn.acc{background:var(--acc);border-color:var(--acc);color:#fff}
+.gt-btn.acc:hover{background:var(--acc-d)}
+.gt-btn.ghost{border-color:transparent;color:var(--muted)}
+.gt-btn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.gt-bar{height:3px;background:var(--line2);border-radius:2px;margin-top:10px;overflow:hidden}
+.gt-bar i{display:block;height:100%;background:var(--acc);transition:width .4s}
+.gt.invite .gt-bar{display:none}
+.gt.center .gt-card{width:min(520px,calc(100vw - 24px))}
+.gt.center .gt-m{width:120px}
+
+/* ---------- mascot ---------- */
+.gm{display:block;width:100%;height:auto;overflow:visible;--aim:60deg;--px:0px;--py:0px}
+.gt-card:not(.rev) .gm{transform:scaleX(-1)}
+.gm-c{fill:var(--acc)}
+.gm-d{fill:var(--acc-d)}
+.gm-shadow{fill:#000;opacity:.18;transform-box:fill-box;transform-origin:center;animation:gt-shadow 2.4s ease-in-out infinite}
+.gm-body{animation:gt-bob 2.4s ease-in-out infinite}
+.gm-smoke circle{fill:#cfd6d9;opacity:0;transform-box:fill-box;transform-origin:center;animation:gt-smoke 2.8s ease-out infinite}
+.gm-smoke circle:nth-child(2){animation-delay:.6s}.gm-smoke circle:nth-child(3){animation-delay:1.2s}
+.gm-eyes{transform-box:view-box;transform-origin:62px 71px;animation:gt-blink 4.2s infinite}
+.gm-pupils{fill:#14191c;transform:translate(var(--px),var(--py));transition:transform .4s}
+.gm-cheek{fill:#fff;opacity:.28}
+.gm-smile{fill:none;stroke:#14191c;stroke-width:3.4;stroke-linecap:round}
+.gm-talk{fill:#14191c;opacity:0;transform-box:fill-box;transform-origin:center}
+.gt.talk .gm-smile{opacity:0}
+.gt.talk .gm-talk{opacity:1;animation:gt-talk .22s ease-in-out infinite alternate}
+.gm-arm path{fill:none;stroke:var(--acc-d);stroke-width:7;stroke-linecap:round}
+.gm-arm circle{fill:#fff;stroke:var(--acc-d);stroke-width:2.5}
+.gm-arm-r{transform-box:view-box;transform-origin:98px 80px;transform:rotate(70deg);transition:transform .45s cubic-bezier(.3,1.4,.5,1)}
+.gm-arm-l{transform-box:view-box;transform-origin:26px 80px;transition:transform .45s}
+.gm.point .gm-arm-r{transform:rotate(var(--aim))}
+.gm.wave .gm-arm-r{animation:gt-wave .5s ease-in-out 4 alternate}
+.gm.cheer .gm-arm-r{transform:rotate(-55deg)}
+.gm.cheer .gm-arm-l{transform:rotate(55deg)}
+.gm.cheer .gm-body{animation:gt-jump .6s ease-in-out 3}
+.gm.think .gm-pupils{transform:translate(2px,-3px)}
+.gm.think .gm-arm-r{transform:rotate(-20deg)}
+.gm.hop{animation:gt-hop .45s ease-out}
+.gt-card:not(.rev) .gm.hop{animation-name:gt-hop-m}
+@keyframes gt-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes gt-shadow{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.85)}}
+@keyframes gt-blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+@keyframes gt-talk{from{transform:scaleY(.35)}to{transform:scaleY(1.1)}}
+@keyframes gt-wave{from{transform:rotate(-70deg)}to{transform:rotate(-25deg)}}
+@keyframes gt-jump{0%,100%{transform:translateY(0)}40%{transform:translateY(-12px)}}
+@keyframes gt-hop{0%{transform:translateY(0)}40%{transform:translateY(-8px) rotate(-3deg)}100%{transform:translateY(0)}}
+@keyframes gt-hop-m{0%{transform:scaleX(-1) translateY(0)}40%{transform:scaleX(-1) translateY(-8px) rotate(-3deg)}100%{transform:scaleX(-1) translateY(0)}}
+@keyframes gt-smoke{0%{opacity:0;transform:translateY(6px) scale(.6)}30%{opacity:.9}100%{opacity:0;transform:translateY(-10px) scale(1.4)}}
+
+/* confetti at the end */
+.gt-confetti{position:fixed;inset:0;pointer-events:none;z-index:401;overflow:hidden}
+.gt-confetti i{position:absolute;top:-12px;width:8px;height:12px;border-radius:2px;animation:gt-fall var(--d,2s) cubic-bezier(.3,.6,.6,1) forwards}
+@keyframes gt-fall{to{transform:translateY(105vh) rotate(var(--r,360deg));opacity:.6}}
+
+/* help drawer footer holds two links now */
+.hdr-f{display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+.hdr-f .lnk{border:0;background:none;padding:0;font:500 13.5px var(--f);color:var(--acc);cursor:pointer}
+
+@media (max-width:700px){
+  .gt-m{width:70px}.gt.center .gt-m{width:86px}
+  .gt-b{padding:14px 14px 10px}.gt-t{font-size:15px}.gt-p{font-size:13.5px}
+  .gt.invite .gt-card{right:12px;bottom:76px}
+}
+@media (prefers-reduced-motion:reduce){
+  .gt *,.gt-card,.gt-hole{animation:none!important;transition:none!important}
+}
