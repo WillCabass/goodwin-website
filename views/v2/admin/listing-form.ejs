@@ -1,4 +1,5 @@
 <%- include('_head', { section: 'listings', wide: true }) %>
+<% const P = typeof perms !== 'undefined' ? perms : { listings: 'all', publish: true }; const RO = typeof readOnly !== 'undefined' && readOnly; %>
 <% const am = json(l.amenities || '[]'); const sel = (a,b) => String(a ?? '') === String(b ?? '') ? 'selected' : ''; const chk = (a,b) => String(a ?? '') === String(b ?? '') ? 'checked' : ''; %>
 <div class="phd">
   <div><div class="eyebrow"><a href="/admin/listings">Listings</a> / <%= l.id ? l.ref : 'new' %> <% if (l.id) { %><span class="st st-<%= l.status %>"><%= l.status %></span><% } %></div>
@@ -7,10 +8,11 @@
     <% if (l.id) { %>
       <a class="btn ghost" href="/property/<%= l.slug %>" target="_blank"><%- icon('external') %> View on site</a>
       <form method="post" action="/admin/listings/<%= l.id %>/duplicate"><button class="btn ghost"><%- icon('copy') %> Duplicate</button></form>
-      <form method="post" action="/admin/listings/<%= l.id %>/delete" onsubmit="return confirm('Delete this listing and its photos? This cannot be undone.')"><button class="btn danger"><%- icon('trash') %></button></form>
+      <% if (!RO && P.publish) { %><form method="post" action="/admin/listings/<%= l.id %>/delete" onsubmit="return confirm('Delete this listing and its photos? This cannot be undone.')"><button class="btn danger"><%- icon('trash') %></button></form><% } %>
     <% } %>
   </div>
 </div>
+<% if (RO) { %><div class="help-tip" style="margin:0 0 24px;border-left:3px solid var(--warn)"><b>View only.</b> <%= RO %> To change it, ask the agent or a sales manager.</div><% } else if (!P.publish) { %><div class="help-tip" style="margin:0 0 24px">You can create and edit listings, but your role can't publish them. Save as usual: a manager will check the listing and put it on the site.</div><% } %>
 <form method="post" action="/admin/listings/save" enctype="multipart/form-data" class="f" id="lform" data-dirty>
   <input type="hidden" name="id" value="<%= l.id || '' %>">
   <div class="ed">
@@ -22,7 +24,7 @@
         <div class="fl"><span class="lb">Deal</span><div class="segr"><% for (const [v, lbl] of [['sale','Sale'],['rent','Rent'],['both','Sale + rent']]) { %><label><input type="radio" name="deal" value="<%= v %>" <%= chk(l.deal, v) %>><span><%= lbl %></span></label><% } %></div></div>
         <div class="fl"><span class="lb">Type</span><div class="segr"><% for (const k of Object.keys(DICT.type)) { %><label><input type="radio" name="type" value="<%= k %>" <%= chk(l.type, k) %>><span><%= DICT.type[k].en %></span></label><% } %></div></div>
         <div class="g2">
-          <label><span class="lb">Status<i class="qh" tabindex="0" data-tip="Draft = only you see it. Published = visible on the site. Reserved, Sold, Rented = shown with a badge and hidden from search.">?</i></span><select name="status"><% for (const s of ['draft','published','reserved','sold','rented']) { %><option <%= sel(l.status,s) %>><%= s %></option><% } %></select></label>
+          <label><span class="lb">Status<i class="qh" tabindex="0" data-tip="Draft = only you see it. Published = visible on the site. Reserved, Sold, Rented = shown with a badge and hidden from search.">?</i></span><select name="status" <%= P.publish ? '' : 'disabled' %>><% for (const s of ['draft','published','reserved','sold','rented']) { %><option <%= sel(l.status,s) %>><%= s %></option><% } %></select></label>
           <label><span class="lb">Ref<i class="qh" tabindex="0" data-tip="Your internal object number. Clients can search by it and it appears in WhatsApp messages from the site.">?</i></span><input name="ref" value="<%= l.ref || '' %>" placeholder="auto"></label>
         </div>
         <details class="ai-desc"><summary><%- icon('sparkle') %> Write title & description with AI — English, Русский, ไทย</summary>
@@ -107,7 +109,7 @@
         <h3>Location & agent</h3>
         <label><span class="lb">Area</span><select name="area_id"><option value="">—</option><% for (const a of areas) { %><option value="<%= a.id %>" <%= sel(l.area_id,a.id) %>><%= a.name_en %></option><% } %></select></label>
         <label><span class="lb">Project</span><select name="project_id"><option value="">—</option><% for (const p of projects) { %><option value="<%= p.id %>" <%= sel(l.project_id,p.id) %>><%= p.name %></option><% } %></select></label>
-        <label style="margin-bottom:0"><span class="lb">Responsible agent<i class="qh" tabindex="0" data-tip="The agent who gets leads for this listing and is shown as the contact person.">?</i></span><select name="agent_id"><option value="">—</option><% for (const a of agents) { %><option value="<%= a.id %>" <%= sel(l.agent_id,a.id) %>><%= a.name %></option><% } %></select></label>
+        <label style="margin-bottom:0"><span class="lb">Responsible agent<i class="qh" tabindex="0" data-tip="The agent who gets leads for this listing and is shown as the contact person.">?</i></span><select name="agent_id" <%= P.listings === 'all' ? '' : 'disabled' %>><option value="">—</option><% for (const a of agents) { %><option value="<%= a.id %>" <%= sel(l.agent_id,a.id) %>><%= a.name %></option><% } %></select></label>
       </div>
       <div class="box">
         <h3>Private · not shown on site</h3>
@@ -119,6 +121,6 @@
       <% if (typeof leads !== 'undefined' && leads.length) { %><div class="box"><h3>Leads for this listing · <%= leads.length %></h3><% for (const ld of leads) { %><div class="small" style="margin-bottom:6px"><b><%= ld.name || '—' %></b> <%= ld.phone %> <span class="muted"><%= fmtDate(ld.created_at, 'date') %></span></div><% } %></div><% } %>
     </aside>
   </div>
-  <div class="savebar always"><div class="in"><span data-save-state><%= l.id ? 'All changes saved' : 'New listing, not saved yet' %></span><a class="btn ghost" href="/admin/listings">Cancel</a><button class="btn acc"><%- icon('save') %> Save</button></div></div>
+  <div class="savebar always"><div class="in"><span data-save-state><%= l.id ? 'All changes saved' : 'New listing, not saved yet' %></span><a class="btn ghost" href="/admin/listings">Cancel</a><% if (!RO) { %><button class="btn acc"><%- icon('save') %> Save</button><% } %></div></div>
 </form>
 <%- include('_foot') %>

@@ -7,7 +7,18 @@ const crm = require('../lib/crm');
 const { toInt } = require('../lib/util');
 
 const router = express.Router();
-const adminOnly = (req, res, next) => req.session.user.role === 'admin' ? next() : res.status(403).send('Admins only');
+// Rights come from Admin → Users → Roles & rights (src/lib/perms.js)
+const perms = require('../lib/perms');
+const manage = perms.need('leads_manage'); // assign to others, delete, re-send, export
+const crmOnly = perms.need('crm');         // integrations, agent links, distribution
+router.use(/^\/leads\b/, perms.needScope('leads', 'all', 'own'));
+router.use(/^\/crm\/(report|agents)\b/, (req, res, next) => (req.perms.leads === 'all' || req.perms.crm) ? next() : perms.deny(req, res));
+// "Only own leads": a lead they can't see answers like a missing one
+const ownLead = (req, res, next) => {
+  const ld = db.prepare('SELECT id, assigned_to FROM leads WHERE id=?').get(Number(req.params.id));
+  if (ld && !perms.canSeeLead(req.perms, req.me, ld)) return perms.deny(req, res);
+  next();
+};
 const flash = (req, msg) => { req.session.flash = msg; };
 const actor = req => req.session.user?.name || 'CMS';
 const D = { STATUSES: crm.STATUSES, QUALITY: crm.QUALITY, LOST_REASONS: crm.LOST_REASONS, CHANNELS: crm.CHANNELS, GROUPS: crm.GROUPS };
@@ -17,8 +28,9 @@ const agents = () => db.prepare('SELECT id, name, email, role, ref_code, gets_le
 const aiReady = () => { try { return require('../lib/ai').enabled(); } catch { return false; } };
 
 // ---------- Leads: board + table ----------
-function leadFilters(q, me) {
+function leadFilters(q, me, rights) {
   const where = [], p = {};
+  if (rights && rights.leads === 'own') { where.push('ld.assigned_to=@own'); p.own = me.id; }
   if (q.status) { where.push('ld.status=@status'); p.status = q.status; }
   if (q.kind) { where.push('ld.kind=@kind'); p.kind = q.kind; }
   if (q.channel) { where.push('ld.channel=@channel'); p.channel = q.channel; }
@@ -38,15 +50,16 @@ const LEAD_SQL = `SELECT ld.*, l.ref, l.title_en, u.name AS agent,
 
 router.get('/leads', (req, res) => {
   const f = req.query;
-  const { where, p } = leadFilters(f, req.session.user);
+  const { where, p } = leadFilters(f, req.me, req.perms);
   const rows = db.prepare(`${LEAD_SQL} ${where} ORDER BY ld.id DESC LIMIT 500`).all(p);
-  const channels = db.prepare('SELECT channel k, COUNT(*) n FROM leads GROUP BY channel ORDER BY n DESC').all();
-  const today = db.prepare(`SELECT COUNT(*) n, SUM(status='new') fresh, SUM(quality='good') good, SUM(status='won') won FROM leads WHERE created_at >= datetime('now','-30 days')`).get();
+  const mine = req.perms.leads === 'own' ? ' AND assigned_to=' + Number(req.me.id) : '';
+  const channels = db.prepare(`SELECT channel k, COUNT(*) n FROM leads WHERE 1${mine} GROUP BY channel ORDER BY n DESC`).all();
+  const today = db.prepare(`SELECT COUNT(*) n, SUM(status='new') fresh, SUM(quality='good') good, SUM(status='won') won FROM leads WHERE created_at >= datetime('now','-30 days')${mine}`).get();
   page(res, 'leads', { title: 'Leads', section: 'leads', rows, agents: agents(), channels, f, today, aiReady: aiReady() });
 });
 
-router.get('/leads.csv', (req, res) => {
-  const { where, p } = leadFilters(req.query, req.session.user);
+router.get('/leads.csv', manage, (req, res) => {
+  const { where, p } = leadFilters(req.query, req.me, req.perms);
   const rows = db.prepare(`SELECT ld.id, ld.created_at, ld.kind AS form, ld.status, ld.quality, ld.lost_reason, ld.deal_value, ld.name, ld.phone, ld.email, ld.messenger, l.ref AS listing, ld.message,
     ld.channel, ld.source_label, ld.utm_source, ld.utm_medium, ld.utm_campaign, ld.utm_term, ld.utm_content, ld.gclid, ld.fbclid, ld.yclid, ld.ttclid, ld.msclkid,
     ld.referrer, ld.landing_url, ld.page_url, u.name AS agent, ld.note, ld.kommo_id, ld.external_id
@@ -63,14 +76,16 @@ router.post('/leads/new', (req, res) => {
   if (!b.phone && !b.email) { flash(req, 'Enter a phone or an email'); return res.redirect('/admin/leads/new'); }
   const ref = b.listing_id ? db.prepare('SELECT ref FROM listings WHERE id=?').get(Number(b.listing_id))?.ref : null;
   const id = crm.create({ ...b, listing_ref: ref, utm_source: b.utm_source || b.channel_hint || null, utm_medium: b.utm_source ? (b.utm_medium || 'offline') : null }, actor(req), 'manual');
-  if (b.assigned_to) db.prepare('UPDATE leads SET assigned_to=? WHERE id=?').run(Number(b.assigned_to), id);
+  // Without “Manage leads” a new lead is assigned to whoever added it
+  const to = req.perms.leads_manage ? Number(b.assigned_to) || null : req.me.id;
+  if (to) db.prepare('UPDATE leads SET assigned_to=? WHERE id=?').run(to, id);
   crm.onCreated(id, actor(req)).catch(() => {});
   flash(req, 'Lead added');
   res.redirect('/admin/leads/' + id);
 });
 
 // ---------- one lead ----------
-router.get('/leads/:id', (req, res, next) => {
+router.get('/leads/:id', ownLead, (req, res, next) => {
   const id = Number(req.params.id);
   if (!id) return next();
   const l = crm.getLead(id);
@@ -84,24 +99,27 @@ router.get('/leads/:id', (req, res, next) => {
 });
 
 // Update (board drag, drawer, lead page). JSON for fetch(), redirect for plain forms.
-router.post('/leads/:id', (req, res, next) => {
+router.post('/leads/:id', ownLead, (req, res, next) => {
   const id = Number(req.params.id);
   if (!id) return next();
   const b = req.body || {}, patch = {};
   for (const k of ['status', 'quality', 'lost_reason', 'deal_value', 'assigned_to', 'note']) if (b[k] !== undefined) patch[k] = b[k];
-  if (patch.assigned_to !== undefined) patch.assigned_to = toInt(patch.assigned_to);
+  if (patch.assigned_to !== undefined) {
+    if (!req.perms.leads_manage) delete patch.assigned_to; // only “Manage leads” may hand leads to others
+    else patch.assigned_to = toInt(patch.assigned_to);
+  }
   const l = crm.update(id, patch, actor(req));
   if (!l) return res.status(404).json({ ok: false });
   if (req.get('accept')?.includes('application/json') || req.xhr) return res.json({ ok: true, lead: { id: l.id, status: l.status, quality: l.quality, lost_reason: l.lost_reason } });
   flash(req, 'Saved');
   res.redirect(req.get('referer') || '/admin/leads');
 });
-router.post('/leads/:id/comment', (req, res) => {
+router.post('/leads/:id/comment', ownLead, (req, res) => {
   const id = Number(req.params.id), text = String(req.body.text || '').trim();
   if (id && text) { crm.logEvent(id, 'note', text.slice(0, 2000), actor(req)); db.prepare('UPDATE leads SET updated_at=datetime(\'now\') WHERE id=?').run(id); require('../lib/tg-notify').onNote(id, text, actor(req)); }
   res.redirect('/admin/leads/' + id + '#timeline');
 });
-router.post('/leads/:id/resend', adminOnly, async (req, res) => {
+router.post('/leads/:id/resend', manage, async (req, res) => {
   const id = Number(req.params.id), l = crm.getLead(id);
   if (!l) return res.redirect('/admin/leads');
   const target = String(req.body.target || '');
@@ -110,7 +128,7 @@ router.post('/leads/:id/resend', adminOnly, async (req, res) => {
   flash(req, 'Sent again, see the result below');
   res.redirect('/admin/leads/' + id + '#sync');
 });
-router.post('/leads/:id/delete', adminOnly, (req, res) => {
+router.post('/leads/:id/delete', manage, (req, res) => {
   db.prepare('DELETE FROM leads WHERE id=?').run(Number(req.params.id));
   flash(req, 'Lead deleted');
   res.redirect('/admin/leads');
@@ -137,7 +155,7 @@ router.get('/crm/agents', (req, res) => {
     FROM leads WHERE created_at >= datetime('now','-30 days') GROUP BY assigned_to`).all().map(r => [r.k, r]));
   page(res, 'crm-agents', { title: 'Leads', section: 'leads', team: agents(), stats, s, origin: origin(req) });
 });
-router.post('/crm/agents', adminOnly, (req, res) => {
+router.post('/crm/agents', crmOnly, (req, res) => {
   const b = req.body;
   setSetting('crm_assign_mode', b.crm_assign_mode === 'round_robin' ? 'round_robin' : 'off');
   setSetting('crm_assign_listing_agent', b.crm_assign_listing_agent ? '1' : '0');
@@ -152,7 +170,7 @@ router.post('/crm/agents', adminOnly, (req, res) => {
 });
 
 // ---------- Integrations ----------
-router.get('/crm/integrations', adminOnly, (req, res) => {
+router.get('/crm/integrations', crmOnly, (req, res) => {
   const s = getSettings();
   const hooks = db.prepare(`SELECT h.*, (SELECT ok FROM crm_deliveries d WHERE d.target='hook:'||h.id ORDER BY id DESC LIMIT 1) last_ok,
     (SELECT created_at FROM crm_deliveries d WHERE d.target='hook:'||h.id ORDER BY id DESC LIMIT 1) last_at,
@@ -172,7 +190,7 @@ router.get('/crm/integrations', adminOnly, (req, res) => {
 
 // ---------- Telegram notifications ----------
 const TG = require('../lib/tg-notify');
-const isAdmin = req => req.session.user.role === 'admin';
+const isAdmin = req => !!(req.perms && req.perms.crm); // "CRM integrations" right: bot, all chats, channels
 const wantsJson = req => req.get('accept')?.includes('application/json') || req.xhr;
 const tgBack = (req, res, msg, err) => { if (wantsJson(req)) return res.status(err ? 400 : 200).json({ ok: !err, message: msg }); flash(req, msg); res.redirect('/admin/crm/telegram' + (req.body.anchor ? '#' + req.body.anchor : '')); };
 // agents may manage only the chats connected for themselves
@@ -189,7 +207,7 @@ router.get('/crm/telegram', (req, res) => {
     https: /^https:\/\//.test(origin(req)), origin: origin(req), justAdded: req.query.added || '',
   });
 });
-router.post('/crm/telegram/bot', adminOnly, async (req, res) => {
+router.post('/crm/telegram/bot', crmOnly, async (req, res) => {
   const s = getSettings();
   if (req.body.disconnect) {
     setSetting('telegram_bot_token', ''); setSetting('tg_bot_username', ''); setSetting('tg_bot_name', '');
@@ -222,7 +240,7 @@ router.post('/crm/telegram/poll', async (req, res) => {
     res.json({ ok: true, ...r, count: c.chats.length, just: c.just_added || null });
   } catch (e) { res.status(400).json({ ok: false, message: e.message }); }
 });
-router.post('/crm/telegram/channel', adminOnly, async (req, res) => {
+router.post('/crm/telegram/channel', crmOnly, async (req, res) => {
   try {
     const ch = await TG.addManual(req.body.ref, toInt(req.body.agent_id));
     await TG.test(ch.id).catch(e => { throw new TG.TgError(`The chat “${ch.title}” is added, but the test message failed: ${e.message}`); });
@@ -254,7 +272,7 @@ router.post('/crm/telegram/chats/:id/delete', (req, res) => {
   TG.api('sendMessage', { chat_id: ch.chat_id, text: 'This chat was disconnected from the website notifications.' }).catch(() => {});
   tgBack(req, res, `“${ch.title}” disconnected`);
 });
-router.post('/crm/telegram/options', adminOnly, async (req, res) => {
+router.post('/crm/telegram/options', crmOnly, async (req, res) => {
   const c = TG.conf();
   c.sla_min = Math.min(1440, Math.max(5, toInt(req.body.sla_min) || 15));
   const hr = Number(req.body.digest_hour);
@@ -271,7 +289,7 @@ router.post('/crm/telegram/options', adminOnly, async (req, res) => {
 });
 
 const EVENTS = ['lead.created', 'lead.status_changed', 'lead.updated'];
-router.post('/crm/hooks', adminOnly, (req, res) => {
+router.post('/crm/hooks', crmOnly, (req, res) => {
   const b = req.body, id = toInt(b.id);
   const url = String(b.url || '').trim();
   if (!/^https:\/\/[^\s]+$/i.test(url) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(url)) { flash(req, 'The address must start with https://'); return res.redirect('/admin/crm/integrations#hooks'); }
@@ -282,13 +300,13 @@ router.post('/crm/hooks', adminOnly, (req, res) => {
   flash(req, 'Webhook saved. Press “Test” to send a sample lead.');
   res.redirect('/admin/crm/integrations#hooks');
 });
-router.post('/crm/hooks/:id/delete', adminOnly, (req, res) => {
+router.post('/crm/hooks/:id/delete', crmOnly, (req, res) => {
   db.prepare('DELETE FROM crm_hooks WHERE id=?').run(Number(req.params.id));
   flash(req, 'Webhook deleted');
   res.redirect('/admin/crm/integrations#hooks');
 });
 // Test: send the latest real lead (or a sample) right now and show the answer.
-router.post('/crm/hooks/:id/test', adminOnly, async (req, res) => {
+router.post('/crm/hooks/:id/test', crmOnly, async (req, res) => {
   const h = db.prepare('SELECT * FROM crm_hooks WHERE id=?').get(Number(req.params.id));
   if (!h) return res.redirect('/admin/crm/integrations');
   const last = db.prepare('SELECT id FROM leads ORDER BY id DESC LIMIT 1').get();
@@ -299,7 +317,7 @@ router.post('/crm/hooks/:id/test', adminOnly, async (req, res) => {
   res.redirect('/admin/crm/integrations#hooks');
 });
 
-router.post('/crm/kommo', adminOnly, async (req, res) => {
+router.post('/crm/kommo', crmOnly, async (req, res) => {
   const b = req.body;
   const domain = String(b.crm_kommo_domain || '').trim().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
   setSetting('crm_kommo_domain', domain);
@@ -326,7 +344,7 @@ router.post('/crm/kommo', adminOnly, async (req, res) => {
   } else flash(req, 'Saved');
   res.redirect('/admin/crm/integrations#kommo');
 });
-router.post('/crm/kommo/test', adminOnly, async (req, res) => {
+router.post('/crm/kommo/test', crmOnly, async (req, res) => {
   const last = db.prepare('SELECT id FROM leads ORDER BY id DESC LIMIT 1').get();
   if (!last) { flash(req, 'There are no leads yet'); return res.redirect('/admin/crm/integrations#kommo'); }
   const conf = crm.kommoConf();
@@ -336,12 +354,12 @@ router.post('/crm/kommo/test', adminOnly, async (req, res) => {
   res.redirect('/admin/crm/integrations#kommo');
 });
 
-router.post('/crm/tokens', adminOnly, (req, res) => {
+router.post('/crm/tokens', crmOnly, (req, res) => {
   const k = { api: 'crm_api_token', gads: 'crm_gads_token', kommo: 'crm_kommo_hook_token' }[req.body.which];
   if (k) { crm.rotateToken(k); flash(req, req.body.which === 'api' ? 'New API token created. Update it in the systems that use it.' : 'New secret link created. Update it where you pasted the old one.'); }
   res.redirect('/admin/crm/integrations#' + (req.body.which || ''));
 });
-router.post('/crm/gads', adminOnly, (req, res) => {
+router.post('/crm/gads', crmOnly, (req, res) => {
   setSetting('crm_gads_qualified', String(req.body.crm_gads_qualified || '').trim() || 'Qualified lead');
   setSetting('crm_gads_won', String(req.body.crm_gads_won || '').trim() || 'Closed deal');
   if (!getSettings().crm_gads_token) crm.token('crm_gads_token');

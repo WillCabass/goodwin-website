@@ -1,5 +1,5 @@
 <% const CT = [['leads', '/admin/leads', 'Leads'], ['report', '/admin/crm/report', 'Sources & quality'], ['agents', '/admin/crm/agents', 'Agents & links']];
    CT.push(['telegram', '/admin/crm/telegram', 'Telegram']);
-   if (me.role === 'admin') CT.push(['integrations', '/admin/crm/integrations', 'Integrations']); %>
+   if (can('crm')) CT.push(['integrations', '/admin/crm/integrations', 'Integrations']); %>
 <link rel="stylesheet" href="/css/crm.css">
 <nav class="tabs-u crm-tabs"><% for (const [k, href, lbl] of CT) { %><a href="<%= href %>" class="<%= tab === k ? 'on' : '' %>"><%= lbl %></a><% } %></nav>

@@ -10,7 +10,7 @@ const { toInt, toFloat } = require('../lib/util');
 
 const router = express.Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
-const adminOnly = (req, res, next) => req.session.user.role === 'admin' ? next() : res.status(403).send('Admins only');
+const adminOnly = require('../lib/perms').need('seo');
 const flash = (req, msg) => { req.session.flash = msg; };
 const langPath = (l, p) => (l === 'en' ? p : '/' + l + (p === '/' ? '' : p));
 

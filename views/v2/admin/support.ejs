@@ -34,7 +34,7 @@
     </section>
     <section class="blk"><div class="blk-h"><h2>Useful pages</h2></div>
       <div class="sup-links">
-        <% if (me.role === 'admin') { %><a href="/admin/setup"><%- icon('check') %><span><b>Setup checklist</b><small>What is left to configure on your site</small></span></a>
+        <% if (can('settings')) { %><a href="/admin/setup"><%- icon('check') %><span><b>Setup checklist</b><small>What is left to configure on your site</small></span></a>
         <a href="/admin/settings#general"><%- icon('settings') %><span><b>General settings</b><small>Time zone, date format, currency, sign-out time</small></span></a><% } %>
         <button type="button" data-help-reset><%- icon('eye') %><span><b>Show all tips again</b><small>Bring back the instruction cards you have hidden</small></span></button>
         <a href="/" target="_blank"><%- icon('external') %><span><b>Open your website</b><small>See what visitors see</small></span></a>
