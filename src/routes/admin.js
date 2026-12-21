@@ -8,6 +8,7 @@ const { search } = require('../lib/search');
 const { processImage, removeImage } = require('../lib/images');
 const { slugify, toInt, toFloat, arr, json } = require('../lib/util');
 const oauth = require('../lib/oauth');
+const security = require('./admin-security');
 const redirects = require('../lib/redirects');
 const { LANGS } = require('../i18n');
 
@@ -59,11 +60,9 @@ router.post('/login', (req, res) => {
   if (!u || !bcrypt.compareSync(String(req.body.password || ''), u.password_hash)) {
     return res.status(401).render('admin/login', { title: 'Login', error: 'Wrong email or password' });
   }
-  req.session.regenerate(() => {
-    req.session.user = { id: u.id, name: u.name, email: u.email, role: u.role };
-    res.redirect('/admin');
-  });
+  security.completeLogin(req, res, u); // asks for the 2FA code when it is on
 });
+router.use(security.login); // /login/2fa
 // Sign in / sign up with Google, LINE, Microsoft (see src/lib/oauth.js)
 router.get('/auth/:provider', (req, res) => {
   const url = oauth.startUrl(req, req.params.provider);
@@ -77,11 +76,7 @@ router.get('/auth/:provider/callback', async (req, res) => {
       req.session.loginNotice = 'Your access request was received. An admin has to activate your account in Team before you can sign in.';
       return res.redirect('/admin/login');
     }
-    const u = r.user;
-    req.session.regenerate(() => {
-      req.session.user = { id: u.id, name: u.name, email: u.email, role: u.role };
-      res.redirect('/admin');
-    });
+    security.completeLogin(req, res, r.user);
   } catch (e) {
     if (!(e instanceof oauth.AuthError)) console.error(e);
     req.session.loginError = e instanceof oauth.AuthError ? e.message : 'Sign-in failed';
@@ -99,6 +94,8 @@ router.use((req, res, next) => {
   res.locals.newLeads = db.prepare(`SELECT COUNT(*) n FROM leads WHERE status='new'`).get().n;
   next();
 });
+router.use(security.enforce); // Sign-in options → “Require two-step sign-in”
+router.use('/security', security.page);
 // "How this page works" box + guide helpers for every screen
 const HELP = require('../content/admin-help');
 const G = require('../lib/guide');
@@ -131,8 +128,8 @@ router.get('/', (req, res) => {
     leadsNew: c(`SELECT COUNT(*) n FROM leads WHERE status='new'`),
     projects: c(`SELECT COUNT(*) n FROM projects`),
   };
-  const sources = db.prepare(`SELECT COALESCE(utm_source, CASE WHEN gclid IS NOT NULL THEN 'google (gclid)' WHEN fbclid IS NOT NULL THEN 'facebook (fbclid)' ELSE 'direct / organic' END) AS src, COUNT(*) n
-     FROM leads WHERE created_at >= datetime('now','-30 days') GROUP BY src ORDER BY n DESC`).all();
+  const CH = require('../lib/crm').CHANNELS;
+  const sources = db.prepare(`SELECT COALESCE(channel, 'direct') AS ch, COUNT(*) n FROM leads WHERE created_at >= datetime('now','-30 days') GROUP BY ch ORDER BY n DESC`).all().map(r => ({ src: CH[r.ch] || r.ch, n: r.n }));
   const top = db.prepare(`SELECT l.id, l.ref, l.title_en, l.views, (SELECT COUNT(*) FROM leads WHERE listing_id=l.id) AS leads FROM listings l ORDER BY l.views DESC LIMIT 8`).all();
   const leads = db.prepare(`SELECT ld.*, l.ref FROM leads ld LEFT JOIN listings l ON l.id=ld.listing_id ORDER BY ld.id DESC LIMIT 8`).all();
   const noPhotos = db.prepare(`SELECT id, ref, title_en FROM listings l WHERE status='published' AND NOT EXISTS (SELECT 1 FROM listing_photos p WHERE p.listing_id=l.id) LIMIT 10`).all();
@@ -332,32 +329,11 @@ router.post('/areas/save', (req, res) => {
 });
 router.post('/areas/:id/delete', adminOnly, (req, res) => { db.prepare('DELETE FROM areas WHERE id=?').run(req.params.id); res.redirect('/admin/areas'); });
 
-// ---------- Leads ----------
-router.get('/leads', (req, res) => {
-  const where = [], p = {};
-  if (req.query.status) { where.push('ld.status=@status'); p.status = req.query.status; }
-  if (req.query.kind) { where.push('ld.kind=@kind'); p.kind = req.query.kind; }
-  const rows = db.prepare(`SELECT ld.*, l.ref, l.title_en, u.name AS agent FROM leads ld LEFT JOIN listings l ON l.id=ld.listing_id LEFT JOIN users u ON u.id=ld.assigned_to ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY ld.id DESC LIMIT 300`).all(p);
-  const agents = db.prepare('SELECT id,name FROM users WHERE active=1').all();
-  res.render('admin/leads', { title: 'Leads', rows, agents, f: req.query });
-});
-router.post('/leads/:id', (req, res) => {
-  const before = db.prepare('SELECT status FROM leads WHERE id=?').get(req.params.id);
-  db.prepare('UPDATE leads SET status=COALESCE(@status,status), assigned_to=@assigned_to, note=@note WHERE id=@id').run({ id: req.params.id, status: req.body.status || null, assigned_to: toInt(req.body.assigned_to), note: req.body.note || null });
-  // offline conversions: In progress → qualify_lead, Won → close_convert_lead (GA4 Measurement Protocol)
-  if (before && req.body.status) analytics.onLeadStatus(Number(req.params.id), before.status, req.body.status);
-  res.redirect(req.get('referer') || '/admin/leads');
-});
+// ---------- Leads / CRM (src/routes/admin-crm.js) ----------
+router.use(require('./admin-crm'));
 
 // ---------- Analytics (GA4, Google Ads, GTM, Yandex Metrika, Meta Pixel) ----------
 router.use('/analytics', adminOnly, require('./admin-analytics'));
-router.get('/leads.csv', (req, res) => {
-  const rows = db.prepare(`SELECT ld.id, ld.created_at, ld.kind, ld.status, ld.name, ld.phone, ld.email, ld.messenger, l.ref, ld.message, ld.utm_source, ld.utm_medium, ld.utm_campaign, ld.utm_term, ld.utm_content, ld.gclid, ld.fbclid, ld.page_url FROM leads ld LEFT JOIN listings l ON l.id=ld.listing_id ORDER BY ld.id DESC`).all();
-  const cols = rows[0] ? Object.keys(rows[0]) : ['id'];
-  const csv = [cols.join(','), ...rows.map(r => cols.map(c => `"${String(r[c] ?? '').replace(/"/g, '""')}"`).join(','))].join('\n');
-  res.attachment('leads.csv').type('text/csv').send('\uFEFF' + csv);
-});
-
 // ---------- Team ----------
 router.get('/users', adminOnly, (req, res) => {
   res.render('admin/users', { title: 'Team', rows: db.prepare(`SELECT u.*, (SELECT group_concat(provider, ', ') FROM user_identities i WHERE i.user_id=u.id) AS providers FROM users u ORDER BY u.id`).all(), edit: req.query.edit ? db.prepare('SELECT * FROM users WHERE id=?').get(req.query.edit) : null });
@@ -367,6 +343,7 @@ router.post('/users/save', adminOnly, upload.single('photo'), async (req, res) =
   const v = { name: b.name, email: String(b.email).toLowerCase().trim(), role: b.role === 'admin' ? 'admin' : 'agent', phone: b.phone || null, whatsapp: b.whatsapp || null, line_id: b.line_id || null, languages: b.languages || null, active: b.active ? 1 : 0 };
   if (req.file) v.photo = await processImage(req.file.buffer, 'u');
   if (b.password) v.password_hash = bcrypt.hashSync(b.password, 10);
+  if (id && b.reset_2fa) security.resetTwoFactor(id);
   try {
     if (id) { v.id = id; db.prepare(`UPDATE users SET ${Object.keys(v).filter(k => k !== 'id').map(k => `${k}=@${k}`).join(',')} WHERE id=@id`).run(v); }
     else {
