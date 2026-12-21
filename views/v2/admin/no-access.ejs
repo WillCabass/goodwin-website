@@ -1,0 +1,7 @@
+<%- include('_head', { section: '' }) %>
+<div class="phd"><div><h1>No access</h1><p>Your role (<%= typeof roleName !== 'undefined' ? roleName : me.role %>) doesn't include this page or this item.</p></div></div>
+<div class="box" style="max-width:640px">
+  <p style="margin:0 0 12px">If you need it for your work, ask an administrator to open <b>Users → Roles & rights</b> and add the right to your role, or give you another role.</p>
+  <p style="margin:0"><a class="btn ghost" href="/admin"><%- icon('left') %> Back to dashboard</a></p>
+</div>
+<%- include('_foot') %>

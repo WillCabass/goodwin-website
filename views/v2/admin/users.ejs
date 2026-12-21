@@ -1,31 +1,102 @@
 <%- include('_head', { section: 'team' }) %>
-<% const e = edit || { active: 1, role: 'agent' }; %>
+<%
+  const e = edit || { active: 1, role: 'agent' };
+  const roleOf = slug => roles.find(r => r.slug === slug);
+  const ST = { active: ['Active', 'st-published'], invited: ['Invited', 'st-new'], pending: ['Awaiting approval', 'st-reserved'], off: ['Off', 'st-draft'] };
+  const roleRadios = (cur) => roles.map(r => `<label class="rp"><input type="radio" name="role" value="${esc(r.slug)}" ${cur === r.slug ? 'checked' : ''} required><span><b>${esc(r.name)}</b><small>${esc(r.description || '')}</small></span></label>`).join('');
+%>
 <div class="phd">
-  <div><h1>Team <span class="cnt"><%= rows.length %></span></h1><p>Agents can manage listings and leads. Admins also see team and site settings. Active agents are shown on the website.</p></div>
-  <div class="acts"><a class="btn ghost" href="/admin/users/sign-in"><%- icon('key') %> Sign-in options<%= loginProviders.length ? ' · ' + loginProviders.map(p => p.label).join(', ') : '' %></a><% if (edit) { %><a class="btn ghost" href="/admin/users"><%- icon('plus') %> New member</a><% } %></div>
+  <div><h1>Users <span class="cnt"><%= rows.length %></span></h1><p>Everyone who works in this CMS. What each person can see and do depends on their role.</p></div>
+  <div class="acts">
+    <a class="btn ghost" href="/admin/users/roles"><%- icon('shield') %> Roles & rights</a>
+    <a class="btn ghost" href="/admin/users/sign-in"><%- icon('key') %> Sign-in options<%= loginProviders.length ? ' · ' + loginProviders.map(p => p.label).join(', ') : '' %></a>
+    <% if (edit) { %><a class="btn acc" href="/admin/users"><%- icon('plus') %> Invite someone</a><% } %>
+  </div>
 </div>
-<% const pending = rows.filter(u => !u.active && u.providers); if (pending.length) { %><div class="help-tip" style="margin:0 0 24px;border-left:3px solid var(--warn)"><b><%= pending.length %> access request(s) waiting.</b> Open the person, switch “Active” on and press Save.</div><% } %>
-<div class="cols" style="grid-template-columns:1.2fr 1fr">
+
+<% if (invited) { const wa = (invited.phone || '').replace(/\D/g, ''); %>
+<section class="box" style="margin-bottom:32px;border-color:var(--ink)">
+  <h2 style="margin:0 0 6px"><%= invited.again ? 'New invitation link' : 'Invitation created' %> for <%= invited.name %></h2>
+  <p class="muted" style="margin:0 0 14px">Send this link to <%= invited.email %> in any messenger. They open it, choose a password and they are in. The link works once, for <%= inviteDays %> days.<% if (invited.again) { %> Older links for this person no longer work.<% } %> <b>Copy it now:</b> for safety it is not shown again.</p>
+  <p style="margin:0 0 14px"><code style="word-break:break-all;font-size:13px;background:var(--bg);padding:6px 10px;border-radius:6px;display:inline-block"><%= invited.link %></code></p>
+  <p style="display:flex;gap:8px;flex-wrap:wrap;margin:0">
+    <button type="button" class="btn acc sm" data-copy="<%= invited.text %>"><%- icon('copy') %> Copy message with link</button>
+    <button type="button" class="btn ghost sm" data-copy="<%= invited.link %>">Copy link only</button>
+    <a class="btn ghost sm" target="_blank" rel="noopener" href="https://wa.me/<%= wa %>?text=<%= encodeURIComponent(invited.text) %>">WhatsApp</a>
+    <a class="btn ghost sm" target="_blank" rel="noopener" href="https://line.me/R/share?text=<%= encodeURIComponent(invited.text) %>">LINE</a>
+    <a class="btn ghost sm" href="mailto:<%= invited.email %>?subject=<%= encodeURIComponent('Your access to the CMS') %>&body=<%= encodeURIComponent(invited.text) %>">Email</a>
+  </p>
+</section>
+<% } %>
+
+<% const pending = rows.filter(u => u.status === 'pending'); if (pending.length) { %><div class="help-tip" style="margin:0 0 24px;border-left:3px solid var(--warn)"><b><%= pending.length %> access request(s) waiting.</b> These people signed in with Google, LINE or Microsoft. Open the person, check the role, switch “Active” on and press Save.</div><% } %>
+
+<div class="cols" style="grid-template-columns:1.25fr 1fr">
   <div class="rows">
-    <% for (const u of rows) { %><div class="row <%= u.active ? '' : 'off' %>" style="<%= edit && edit.id === u.id ? 'background:var(--bg)' : '' %>">
+    <% for (const u of rows) { const st = ST[u.status]; const r = roleOf(u.role); %><div class="row <%= u.active ? '' : 'off' %>" style="<%= edit && edit.id === u.id ? 'background:var(--bg)' : '' %>">
       <% if (u.photo) { %><img class="th sm" src="<%= img(u.photo) %>" alt=""><% } else { %><span class="ava" style="width:48px;height:48px"><%= (u.name||'?').split(' ').map(x => x[0]).join('').slice(0,2).toUpperCase() %></span><% } %>
-      <div class="tt"><h3><%= u.name %></h3><div class="meta"><span><%= u.email %><% if (u.providers) { %> · <%= u.providers.replace(/\b\w/g, c => c.toUpperCase()).replace('Line','LINE') %><% } %></span><% if (!u.active && u.providers) { %><span class="st st-new">awaiting approval</span><% } %><span class="tag <%= u.role === 'admin' ? 'ref' : '' %>"><%= u.role %></span><% if (u.totp_secret) { %><span class="tag" title="Two-step sign-in is on">2FA</span><% } %><span><%= u.phone || '' %></span><span><%= u.languages || '' %></span><% if (!u.active) { %><span class="st st-draft">inactive</span><% } %></div></div>
+      <div class="tt"><h3><%= u.name %><%= u.id === me.id ? ' (you)' : '' %></h3><div class="meta">
+        <span class="tag <%= u.role === 'admin' ? 'ref' : '' %>"><%= r ? r.name : u.role + ' (role deleted)' %></span>
+        <span class="st <%= st[1] %>"><%= st[0] %></span>
+        <% if (u.totp_secret) { %><span class="tag" title="Two-step sign-in is on">2FA</span><% } %>
+        <span><%= u.email %><% if (u.providers) { %> · <%= u.providers.replace(/\b\w/g, c => c.toUpperCase()).replace('Line','LINE') %><% } %></span>
+        <span><%= u.n_listings %> listings · <%= u.n_leads %> leads</span>
+        <span class="muted"><%= u.last_login_at ? 'last sign-in ' + fmtDate(u.last_login_at, 'short') : 'never signed in' %></span>
+      </div></div>
       <div class="ra"><a href="?edit=<%= u.id %>"><%- icon('edit') %> Edit</a></div>
     </div><% } %>
   </div>
-  <form method="post" action="/admin/users/save" enctype="multipart/form-data" class="f" data-dirty>
-    <div class="blk-h"><h2><%= edit ? e.name : 'Add team member' %></h2></div>
-    <input type="hidden" name="id" value="<%= e.id || '' %>">
-    <label><span class="lb">Name *</span><input name="name" required value="<%= e.name || '' %>"></label>
-    <label><span class="lb">Email (login) *</span><input name="email" type="email" required value="<%= e.email || '' %>"></label>
-    <label><span class="lb">Password <%= edit ? '· leave empty to keep' : (loginProviders.length ? '· optional, can sign in with ' + loginProviders.map(p => p.label).join(' / ') : '*') %></span><input name="password" type="password" autocomplete="new-password"></label>
-    <div class="fl"><span class="lb">Role</span><div class="segr"><label><input type="radio" name="role" value="agent" <%= e.role!=='admin'?'checked':'' %>><span>Agent · listings & leads</span></label><label><input type="radio" name="role" value="admin" <%= e.role==='admin'?'checked':'' %>><span>Admin · everything</span></label></div></div>
-    <div class="g2"><label><span class="lb">Phone</span><input name="phone" value="<%= e.phone||'' %>"></label><label><span class="lb">WhatsApp <small>· digits</small></span><input name="whatsapp" value="<%= e.whatsapp||'' %>"></label>
-    <label><span class="lb">LINE ID</span><input name="line_id" value="<%= e.line_id||'' %>"></label><label><span class="lb">Languages</span><input name="languages" value="<%= e.languages||'' %>" placeholder="EN · RU"></label></div>
-    <label class="drop" style="margin-bottom:22px"><%- icon('upload') %><b>Photo</b><span class="small">Square, at least 400 px</span><input type="file" name="photo" accept="image/*"></label>
-    <% if (edit && e.totp_secret) { %><label class="sw"><input type="checkbox" name="reset_2fa" value="1"><i></i><span>Reset two-step sign-in<small>Use when the person lost their phone. They sign in with the password and set it up again.</small></span></label><% } %>
-    <label class="sw"><input type="checkbox" name="active" <%= e.active?'checked':'' %>><i></i><span>Active<small>Can log in and is shown on the site</small></span></label>
-    <p style="margin-top:20px"><button class="btn acc"><%- icon('save') %> Save</button></p>
-  </form>
+
+  <div>
+  <% if (!edit) { %>
+    <form method="post" action="/admin/users/invite" class="f box">
+      <div class="blk-h"><h2>Invite someone</h2></div>
+      <ol class="steps small" style="margin:0 0 18px"><li style="margin:0 0 4px">Enter the name and work email.</li><li style="margin:0 0 4px">Choose what they may do (role).</li><li style="margin:0">Press “Create invitation” and send the link in WhatsApp, LINE or email. They set their own password.</li></ol>
+      <label><span class="lb">Name *</span><input name="name" required placeholder="Anna Petrova"></label>
+      <label><span class="lb">Email *</span><input name="email" type="email" required placeholder="anna@agency.com"></label>
+      <label><span class="lb">Phone <small>· optional, for the WhatsApp button</small></span><input name="phone" placeholder="+66 81 234 5678"></label>
+      <div class="fl"><span class="lb">Role · what they may do</span><%- roleRadios('agent') %></div>
+      <p class="muted small" style="margin:-4px 0 18px">Need something in between? Create your own role in <a href="/admin/users/roles">Roles & rights</a>.</p>
+      <button class="btn acc"><%- icon('plus') %> Create invitation</button>
+      <% if (loginProviders.length) { %><p class="muted small" style="margin-top:14px">They can also skip the link and press “Continue with <%= loginProviders.map(p => p.label).join(' / ') %>” on the login page, using this same email.</p><% } %>
+    </form>
+    <details style="margin-top:18px"><summary class="muted small" style="cursor:pointer">Add with a password instead (you tell them the password)</summary>
+  <% } %>
+    <form method="post" action="/admin/users/save" enctype="multipart/form-data" class="f" data-dirty style="<%= edit ? '' : 'margin-top:18px' %>">
+      <div class="blk-h"><h2><%= edit ? e.name : 'Add with a password' %></h2><% if (edit) { const st = ST[e.status]; %><span class="st <%= st[1] %>"><%= st[0] %></span><% } %></div>
+      <input type="hidden" name="id" value="<%= e.id || '' %>">
+      <label><span class="lb">Name *</span><input name="name" required value="<%= e.name || '' %>"></label>
+      <label><span class="lb">Email (login) *</span><input name="email" type="email" required value="<%= e.email || '' %>"></label>
+      <label><span class="lb">Password <%= edit ? '· leave empty to keep' : '* · at least 8 characters' %></span><input name="password" type="password" autocomplete="new-password" minlength="8" <%= edit ? '' : 'required' %>></label>
+      <div class="fl"><span class="lb">Role</span><%- roleRadios(e.role) %></div>
+      <div class="g2"><label><span class="lb">Phone</span><input name="phone" value="<%= e.phone||'' %>"></label><label><span class="lb">WhatsApp <small>· digits</small></span><input name="whatsapp" value="<%= e.whatsapp||'' %>"></label>
+      <label><span class="lb">LINE ID</span><input name="line_id" value="<%= e.line_id||'' %>"></label><label><span class="lb">Languages</span><input name="languages" value="<%= e.languages||'' %>" placeholder="EN · RU"></label></div>
+      <label class="drop" style="margin-bottom:22px"><%- icon('upload') %><b>Photo</b><span class="small">Square, at least 400 px. Shown on the site next to their listings.</span><input type="file" name="photo" accept="image/*"></label>
+      <% if (edit && e.totp_secret) { %><label class="sw"><input type="checkbox" name="reset_2fa" value="1"><i></i><span>Reset two-step sign-in<small>Use when the person lost their phone. They sign in with the password and set it up again.</small></span></label><% } %>
+      <label class="sw"><input type="checkbox" name="active" <%= e.active?'checked':'' %>><i></i><span>Active<small>Can sign in. Switch off when someone leaves: their listings and leads stay.</small></span></label>
+      <p style="margin-top:20px"><button class="btn acc"><%- icon('save') %> Save</button></p>
+    </form>
+  <% if (!edit) { %></details><% } %>
+
+  <% if (edit) { %>
+    <% if (e.status === 'invited' || e.password_hash === '!') { %>
+    <section class="box" style="margin-top:28px">
+      <h3 style="margin:0 0 6px">Invitation link</h3>
+      <p class="muted small" style="margin:0 0 12px"><%= e.status === 'invited' ? 'They have not accepted the invitation yet.' : 'This person has no password yet.' %> Lost the link or it expired? Create a new one: the old one stops working.</p>
+      <form method="post" action="/admin/users/<%= e.id %>/invite"><button class="btn ghost sm"><%- icon('share') %> New invitation link</button></form>
+    </section>
+    <% } %>
+    <% if (e.id !== me.id) { %>
+    <section class="box" style="margin-top:28px">
+      <h3 style="margin:0 0 6px">Remove from Users</h3>
+      <p class="muted small" style="margin:0 0 12px">Usually it is enough to switch “Active” off. Remove only if the person should disappear completely. Their <%= e.n_listings %> listings and <%= e.n_leads %> leads go to:</p>
+      <form method="post" action="/admin/users/<%= e.id %>/delete" class="f" onsubmit="return confirm('Remove <%= e.name.replace(/'/g, '') %> for good?')">
+        <select name="transfer_to"><option value="">— nobody (unassigned) —</option><% for (const u of rows.filter(x => x.id !== e.id && x.active)) { %><option value="<%= u.id %>" <%= u.id === me.id ? 'selected' : '' %>><%= u.name %></option><% } %></select>
+        <button class="btn danger sm" style="margin-top:10px"><%- icon('trash') %> Remove</button>
+      </form>
+    </section>
+    <% } %>
+  <% } %>
+  </div>
 </div>
 <%- include('_foot') %>

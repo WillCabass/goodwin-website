@@ -1,5 +1,5 @@
 <%- include('_head', { section: 'leads' }) %>
-<% const isAdmin = me.role === 'admin'; const mins = m => m == null ? '—' : m < 60 ? Math.round(m) + ' min' : (m / 60).toFixed(1) + ' h'; %>
+<% const isAdmin = can('crm'); const mins = m => m == null ? '—' : m < 60 ? Math.round(m) + ' min' : (m / 60).toFixed(1) + ' h'; %>
 <div class="phd"><div><h1>Agents & personal links</h1><p>Each agent has a personal link to the site. Leads from people who opened that link go straight to that agent.</p></div></div>
 <%- include('_crm-tabs', { tab: 'agents' }) %>
 <div class="box help-lite small" style="margin-bottom:28px"><b>How personal links work</b><ol style="margin:8px 0 0;padding-left:18px">

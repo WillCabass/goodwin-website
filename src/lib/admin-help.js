@@ -118,12 +118,29 @@ module.exports = {
     tips: ['Leads are always saved here first. If an outside system is down, nothing is lost: open the lead and press “Send again”.'],
   },
   'admin/users': {
-    title: 'Team access',
+    title: 'Users: who works in the CMS',
     steps: [
-      'Add every agent who should work in the CMS. Each person gets their own login.',
-      'Role Agent can edit listings and leads. Role Admin can also change settings and the team.',
-      'Turn a person off instead of deleting them, so their listings and leads stay assigned.',
+      'To add a person, fill in “Invite someone” on the right: name, email and role. Press “Create invitation”.',
+      'Send the link it shows in WhatsApp, LINE or email (buttons are right there). The person opens it, sets a password and is in. The link works once, for 7 days.',
+      'The role decides what the person sees: Administrator (everything), Sales manager (all listings and leads, assigns leads), Agent (own leads, edits own listings), Marketer (SEO, analytics, AI). Edit roles or make your own in “Roles & rights”.',
+      'When someone leaves, open them and switch “Active” off. Their listings and leads stay. Use “Remove” only if they should disappear completely: you choose who gets their listings and leads.',
     ],
+    tips: [
+      'Status “Invited” means they haven\'t used the link yet. Open the person and press “New invitation link” if it got lost.',
+      'There is always at least one active Administrator: the CMS won\'t let you switch off or demote the last one.',
+      'Lost phone? Open the person and tick “Reset two-step sign-in”.',
+    ],
+  },
+  'admin/roles': {
+    title: 'Roles & rights',
+    steps: [
+      'The table shows every role and what it allows. Press “Edit” under a role to change it.',
+      'Listings: “All” = sees and edits every listing; “Sees all, edits only own” = can answer buyers about any listing but changes only their own; “Only own” = sees only their own.',
+      'Leads: “All” or “Only leads assigned to them”. Turn on “Manage leads” for people who hand out leads, delete or export them.',
+      'Without “Publish listings” new listings stay drafts until a manager publishes them. Good for new agents.',
+      'Press “Save role”. It applies to everyone with this role at once. Need a different mix? Press “New role”.',
+    ],
+    tips: ['The Administrator role always has every right, so nobody can lock the agency out.', 'A role can be deleted only when nobody has it.'],
   },
   'admin/settings': {
     title: 'Site settings',
@@ -214,8 +231,8 @@ module.exports = {
       'Change email: type the new email and confirm with your current password. Next time sign in with the new email.',
     ],
     tips: [
-      'Lost your phone and the backup codes? An admin can reset two-step sign-in for you in Team → Edit.',
-      'Admins can make two-step sign-in required for the whole team in Team → Sign-in options.',
+      'Lost your phone and the backup codes? An administrator can reset two-step sign-in for you in Users → Edit.',
+      'Admins can make two-step sign-in required for the whole team in Users → Sign-in options.',
     ],
   },
 };

@@ -33,7 +33,7 @@ router.get('/', (req, res) => {
   res.render('admin/setup', { title: 'Setup', items, doneCount: required.filter(i => i.done).length, total: required.length });
 });
 router.post('/mark', (req, res) => {
-  if (req.session.user.role !== 'admin') return res.status(403).send('Admins only');
+  // mounted behind need('settings') in admin.js
   const s = getSettings(), man = manual(s);
   const id = String(req.body.id || '');
   if (GUIDE.some(g => g.id === id)) { man[id] = req.body.done === '1'; setSetting('setup_done', JSON.stringify(man)); }
