@@ -8,6 +8,7 @@ const { search } = require('../lib/search');
 const { processImage, removeImage } = require('../lib/images');
 const { slugify, toInt, toFloat, arr, json } = require('../lib/util');
 const oauth = require('../lib/oauth');
+const security = require('./admin-security');
 const redirects = require('../lib/redirects');
 const { LANGS } = require('../i18n');
 
@@ -59,11 +60,9 @@ router.post('/login', (req, res) => {
   if (!u || !bcrypt.compareSync(String(req.body.password || ''), u.password_hash)) {
     return res.status(401).render('admin/login', { title: 'Login', error: 'Wrong email or password' });
   }
-  req.session.regenerate(() => {
-    req.session.user = { id: u.id, name: u.name, email: u.email, role: u.role };
-    res.redirect('/admin');
-  });
+  security.completeLogin(req, res, u); // asks for the 2FA code when it is on
 });
+router.use(security.login); // /login/2fa
 // Sign in / sign up with Google, LINE, Microsoft (see src/lib/oauth.js)
 router.get('/auth/:provider', (req, res) => {
   const url = oauth.startUrl(req, req.params.provider);
@@ -77,11 +76,7 @@ router.get('/auth/:provider/callback', async (req, res) => {
       req.session.loginNotice = 'Your access request was received. An admin has to activate your account in Team before you can sign in.';
       return res.redirect('/admin/login');
     }
-    const u = r.user;
-    req.session.regenerate(() => {
-      req.session.user = { id: u.id, name: u.name, email: u.email, role: u.role };
-      res.redirect('/admin');
-    });
+    security.completeLogin(req, res, r.user);
   } catch (e) {
     if (!(e instanceof oauth.AuthError)) console.error(e);
     req.session.loginError = e instanceof oauth.AuthError ? e.message : 'Sign-in failed';
@@ -99,6 +94,8 @@ router.use((req, res, next) => {
   res.locals.newLeads = db.prepare(`SELECT COUNT(*) n FROM leads WHERE status='new'`).get().n;
   next();
 });
+router.use(security.enforce); // Sign-in options → “Require two-step sign-in”
+router.use('/security', security.page);
 // "How this page works" box + guide helpers for every screen
 const HELP = require('../content/admin-help');
 const G = require('../lib/guide');
@@ -346,6 +343,7 @@ router.post('/users/save', adminOnly, upload.single('photo'), async (req, res) =
   const v = { name: b.name, email: String(b.email).toLowerCase().trim(), role: b.role === 'admin' ? 'admin' : 'agent', phone: b.phone || null, whatsapp: b.whatsapp || null, line_id: b.line_id || null, languages: b.languages || null, active: b.active ? 1 : 0 };
   if (req.file) v.photo = await processImage(req.file.buffer, 'u');
   if (b.password) v.password_hash = bcrypt.hashSync(b.password, 10);
+  if (id && b.reset_2fa) security.resetTwoFactor(id);
   try {
     if (id) { v.id = id; db.prepare(`UPDATE users SET ${Object.keys(v).filter(k => k !== 'id').map(k => `${k}=@${k}`).join(',')} WHERE id=@id`).run(v); }
     else {
