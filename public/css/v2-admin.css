@@ -629,3 +629,4 @@ details.howto>summary:before{content:"";width:7px;height:7px;border-right:1.5px 
 details.howto[open]>summary:before{transform:rotate(45deg)}
 details.howto>summary small{margin-left:auto;color:var(--muted);font-weight:400;font-size:12.5px}
 details.howto>ol{margin:0;padding:4px 16px 14px 36px}
+.sb nav a svg{stroke-width:1.6}
