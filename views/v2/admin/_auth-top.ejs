@@ -1,15 +1,15 @@
 <%# Shared shell of the sign-in screens. Locals: title, artTitle, artText, chips (bool) %>
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title><%= title %> · <%= (typeof settings !== 'undefined' && settings.company_name) || 'Goodwin' %> CMS</title><meta name="robots" content="noindex">
+<title><%= title %> · <%= brand.cms %></title><meta name="robots" content="noindex">
 <meta name="theme-color" content="#0F1D24">
 <script>(function(){var t=localStorage.getItem('gw_theme')||'auto';if(t==='auto')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;})();</script>
 <%- fontsHead('en') %><link rel="preload" as="image" href="/img/hero-pattaya.webp">
-<link rel="stylesheet" href="<%= asset('/css/auth.css') %>"><link rel="stylesheet" href="<%= asset('/css/nrf.css') %>">
-<link rel="icon" href="/img/favicon-32.png" type="image/png"><link rel="apple-touch-icon" href="/img/apple-touch-icon.png"></head>
+<link rel="stylesheet" href="<%= asset('/css/auth.css') %>"><link rel="stylesheet" href="<%= asset('/css/nrf.css') %>"><%- brandCss('admin') %>
+<link rel="icon" href="<%= brand.favicon %>" type="image/png"></head>
 <body><div class="au">
   <aside class="au-art" aria-hidden="true">
     <div class="ph"></div>
-    <img class="lg" src="/img/logo-white.webp" alt="" width="160" height="34">
+    <img class="lg" src="<%= brand.logo %>" alt="">
     <div class="cap">
       <h2><%- artTitle %></h2>
       <% if (typeof artText !== 'undefined' && artText) { %><p><%= artText %></p><% } %>

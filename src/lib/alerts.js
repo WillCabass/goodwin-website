@@ -349,7 +349,7 @@ function emailShell(row, body, s) {
   return `<!DOCTYPE html><html><body style="margin:0;background:#F4F6F5;font-family:Arial,Helvetica,sans-serif;color:#0F1D24">
 <table width="100%" cellpadding="0" cellspacing="0" style="background:#F4F6F5;padding:24px 0"><tr><td align="center">
 <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#fff;border-radius:16px;overflow:hidden">
-<tr><td style="background:#0F1D24;padding:18px 24px"><img src="${esc(row.base_url)}/img/logo-white.png" alt="${esc(s.company_name)}" height="32" style="height:32px"></td></tr>
+<tr><td style="background:#0F1D24;padding:18px 24px"><img src="${esc(row.base_url)}${esc(s.brand_logo && !String(s.brand_logo).startsWith('/img/') ? s.brand_logo : '/img/logo-white.png')}" alt="${esc(s.company_name)}" height="32" style="height:32px"></td></tr>
 <tr><td style="padding:24px">${body}</td></tr>
 <tr><td style="padding:16px 24px;background:#F4F6F5;font-size:12px;color:#5B6B70">${esc(s.company_name)} · ${esc(s.phone || '')} · ${esc(s.email || '')}<br>${esc(s.address || '')}<br><br>
 <a href="${esc(unsub)}" style="color:#5B6B70">${row.lang === 'ru' ? 'Отписаться от этой рассылки' : 'Unsubscribe from this alert'}</a></td></tr>

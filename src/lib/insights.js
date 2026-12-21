@@ -55,6 +55,7 @@ function middleware(req, res, next) {
     if (!v) { db.prepare('INSERT INTO visitors (vid) VALUES (?)').run(vid); ev.run(vid, 'visit', null); }
     else if (Date.now() - Date.parse(v.last_at.replace(' ', 'T') + 'Z') > 30 * 60e3) {
       db.prepare(`UPDATE visitors SET visits=visits+1, last_at=datetime('now') WHERE vid=?`).run(vid); ev.run(vid, 'visit', null);
+      require('./crm-tasks').onReturn(vid, v.last_at); // a client with a lead is back → Telegram to their agent
     } else db.prepare(`UPDATE visitors SET last_at=datetime('now') WHERE vid=?`).run(vid);
   } catch (e) { console.error('insights:', e.message); }
   next();

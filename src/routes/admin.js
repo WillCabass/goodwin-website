@@ -62,6 +62,8 @@ router.get('/login', (req, res) => {
   delete req.session.loginError; delete req.session.loginNotice;
   res.render('admin/login', { title: 'Login', error, notice, email: '' });
 });
+// brute force: 10 failed passwords or 2FA codes per IP → 15 min pause (covers /login/2fa too)
+router.use('/login', require('../lib/security').loginLimiter());
 router.post('/login', (req, res) => {
   const email = String(req.body.email || '').toLowerCase().trim();
   const k = failKey(req, email), fails = recentFails(k);
@@ -196,9 +198,19 @@ router.use(/^\/(listings|photos)\b/, needScope('listings', 'all', 'view', 'own')
 router.get('/listings', (req, res) => {
   const f = { ...req.query, ...(req.perms.listings === 'own' ? { agent: req.me.id } : {}), per: Math.min(200, Math.max(10, parseInt(getSettings().admin_per_page, 10) || 50)) };
   if (!f.sort) f.sort = 'new';
+  const byQ = req.query.q_sort === 'low', per = f.per, pg = Math.max(1, parseInt(req.query.page, 10) || 1);
+  if (byQ) { f.per = 5000; f.page = 1; }
   const result = search(f, { admin: true });
+  if (byQ) { // whole filtered list ordered by quality, then paged here
+    const LQ = require('../lib/listing-quality'), S = getSettings();
+    result.rows = result.rows.map(r => (r.q = LQ.score(r, S), r)).sort((a, b) => a.q.score - b.q.score);
+    result.pages = Math.max(1, Math.ceil(result.rows.length / per)); result.page = Math.min(pg, result.pages);
+    result.rows = result.rows.slice((result.page - 1) * per, result.page * per);
+  }
   const agents = db.prepare('SELECT id,name FROM users ORDER BY name').all();
   const areas = db.prepare('SELECT id,slug,name_en FROM areas ORDER BY sort,name_en').all();
+  const LQ = require('../lib/listing-quality'), S = getSettings();
+  for (const r of result.rows) if (!r.q) r.q = LQ.score(r, S);
   res.render('admin/listings', { title: 'Listings', result, f: req.query, agents, areas });
 });
 
@@ -225,7 +237,7 @@ router.get('/listings/:id', (req, res, next) => {
   if (!canEdit(req, l)) res.locals.readOnly = 'This listing belongs to another agent. You can view it but not change it.';
   const photos = db.prepare('SELECT * FROM listing_photos WHERE listing_id=? ORDER BY sort,id').all(l.id);
   const leads = db.prepare('SELECT * FROM leads WHERE listing_id=? ORDER BY id DESC LIMIT 20').all(l.id);
-  res.render('admin/listing-form', { title: `${l.ref} — edit`, l, photos, leads, ...formData() });
+  res.render('admin/listing-form', { title: `${l.ref} — edit`, l, photos, leads, quality: require('../lib/listing-quality').score({ ...l, photo_count: photos.length }), ...formData() });
 });
 
 router.post('/listings/save', upload.array('photos', 40), async (req, res) => {
@@ -416,6 +428,13 @@ router.use('/marketing', need('marketing'), require('./admin-marketing'));
 router.use(require('./admin-users').router);
 // ---------- Sync with realgoodwin.com (daily, src/lib/rg-sync.js) ----------
 router.use('/sync', adminOnly, require('./admin-sync'));
+// Fresh database copy for off-site storage (src/lib/backup.js). Site settings right only.
+router.get('/backup.db', adminOnly, async (req, res, next) => {
+  try {
+    const file = await require('../lib/backup').run();
+    res.download(file, 'goodwin-' + require('path').basename(file));
+  } catch (e) { next(e); }
+});
 // ---------- Integrations: catalogue, Canva, viewings calendar, chat alerts, Sheets, buyers from abroad ----------
 router.use('/integrations', require('./admin-integrations'));
 
@@ -447,6 +466,16 @@ router.get('/support', (req, res) => {
   res.render('admin/support', { title: 'Support', c: require('../lib/support').supportContacts(), sys });
 });
 router.get('/settings', adminOnly, (req, res) => res.render('admin/settings', { title: 'Settings', s: getSettings() }));
+router.post('/settings/brand', adminOnly, upload.fields(Object.keys(require('../lib/brand').KINDS).map(name => ({ name, maxCount: 1 }))), async (req, res) => {
+  const Brand = require('../lib/brand');
+  try {
+    if (req.body.reset) Brand.reset(String(req.body.reset));
+    let n = 0;
+    for (const key of Object.keys(Brand.KINDS)) { const f = (req.files || {})[key]; if (f && f[0]) { await Brand.saveUpload(key, f[0]); n++; } }
+    flash(req, req.body.reset ? 'Default restored' : n ? `Uploaded: ${n}` : 'Choose a file first');
+  } catch (e) { flash(req, 'Not uploaded: ' + e.message); }
+  res.redirect('/admin/settings#brand');
+});
 router.post('/settings', adminOnly, (req, res) => {
   const allowed = Object.keys(getSettings());
   for (const [k, v] of Object.entries(req.body)) if (allowed.includes(k)) setSetting(k, String(v));

@@ -1,7 +1,7 @@
-<%- include('_auth-top', { title: 'Sign in', artTitle: 'Pattaya property,<br>managed in one place.', artText: 'Listings, projects, leads and SEO for Goodwin Properties.', chips: true }) %>
+<%- include('_auth-top', { title: 'Sign in', artTitle: 'Pattaya property,<br>managed in one place.', artText: 'Listings, projects, leads and SEO for ' + brand.name + '.', chips: true }) %>
 <% const lp = typeof loginProviders !== 'undefined' ? loginProviders : []; %>
       <h1>Welcome back</h1>
-      <p class="sub">Sign in to <%= (settings && settings.company_name) || 'Goodwin' %> CMS</p>
+      <p class="sub">Sign in to <%= brand.cms %></p>
       <% if (error) { %><div class="au-msg err" role="alert"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg><span><%= error %></span></div><% } %>
       <% if (typeof notice !== 'undefined' && notice) { %><div class="au-msg info" role="status"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg><span><%= notice %></span></div><% } %>
 

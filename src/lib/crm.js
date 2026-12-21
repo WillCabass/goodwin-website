@@ -428,6 +428,7 @@ async function onCreated(leadId, actor = 'website') {
     const a = pickAgent(l0);
     if (a) { db.prepare('UPDATE leads SET assigned_to=? WHERE id=?').run(a.id, leadId); logEvent(leadId, 'assign', `Assigned to ${a.name} (${a.why})`, 'system'); }
   }
+  if (!['saved_search', 'account'].includes(l0.kind)) require('./crm-tasks').onCreated(leadId); // follow-up plan for "New"
   const l = getLead(leadId);
   const jobs = hooksFor('lead.created').map(h => sendHook(h, l, 'lead.created'));
   if (actor !== 'Kommo') jobs.push(sendKommo(l));
@@ -471,6 +472,7 @@ function update(leadId, patch, actor = 'system', opts = {}) {
   if (statusChanged || qualityChanged) {
     try { require('./analytics').onLeadStage(leadId, before, getLead(leadId)); } catch (e) { console.error('crm: conversions', e.message); }
   }
+  if (statusChanged || keys.includes('assigned_to')) require('./crm-tasks').onLeadChange(before, getLead(leadId), keys);
   const event = statusChanged ? 'lead.status_changed' : 'lead.updated';
   if (!opts.silent) {
     const l = getLead(leadId);

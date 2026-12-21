@@ -2,7 +2,7 @@
 <% const chLabel = k => CHANNELS[k] || k || 'Direct';
    const st = STATUSES.find(s => s.key === l.status) || {};
    const row = (k, v) => v ? `<dt>${k}</dt><dd>${String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])}</dd>` : '';
-   const EVI = { created: 'plus', status: 'board', quality: 'star', note: 'chat', assign: 'users', value: 'gem', sync: 'share', api: 'share' }; %>
+   const EVI = { task: 'check', back: 'flame', created: 'plus', status: 'board', quality: 'star', note: 'chat', assign: 'users', value: 'gem', sync: 'share', api: 'share' }; %>
 <div class="phd">
   <div><div class="eyebrow"><a class="lnk" href="/admin/leads">← CRM</a> · Lead #<%= l.id %> · <%= fmtDate(l.created_at) %></div>
     <h1><%= l.name || 'No name' %> <span class="st st-<%= l.status %>" style="font-size:14px;vertical-align:middle"><%= st.label %></span></h1>
@@ -24,6 +24,25 @@
       <% if (related.length) { %><div class="box warn small" style="margin-top:14px"><b>This client wrote before (<%= related.length %>):</b>
         <% for (const r of related) { %><br><a class="lnk" href="/admin/leads/<%= r.id %>">#<%= r.id %></a> · <%= fmtDate(r.created_at, 'date') %> · <%= r.kind %> · <%= (STATUSES.find(s => s.key === r.status) || {}).label %><% } %>
         <br><span class="muted">If it is the same request, mark this one Lost → “Duplicate”.</span></div><% } %>
+    </section>
+
+    <section class="blk" id="tasks"><div class="blk-h"><h2>Tasks</h2><a href="/admin/crm/tasks">All tasks</a></div>
+      <% const nowU = new Date().toISOString().replace('T', ' ').slice(0, 19); %>
+      <ul class="tk-list"><% for (const t of tasks) { const late = !t.done_at && t.due_at < nowU; %>
+        <li class="<%= t.done_at ? 'done' : '' %><%= late ? ' late' : '' %><%= t.skipped ? ' skip' : '' %>">
+          <form method="post" action="/admin/crm/tasks/<%= t.id %>/done"><% if (t.done_at) { %><input type="hidden" name="undo" value="1"><% } %><button class="tk-chk" title="<%= t.done_at ? 'Mark as not done' : 'Mark as done' %>" <%= t.kind === 'email' && !t.done_at ? 'disabled' : '' %>><%- t.done_at ? icon('check') : '' %></button></form>
+          <div><b><%= t.title %></b><small><%- t.kind === 'email' ? icon('inbox') + ' ' : '' %><%= t.done_at ? (t.skipped ? 'Closed: stage changed' : 'Done') + ' ' + fmtDate(t.done_at) : (late ? 'Overdue since ' : 'Due ') + fmtDate(t.due_at) %><%= t.agent ? ' · ' + t.agent : '' %><%= t.auto ? ' · plan' : '' %></small></div>
+          <% if (!t.done_at) { %><form method="post" action="/admin/crm/tasks/<%= t.id %>/delete"><button class="tk-x" title="Delete task"><%- icon('x') %></button></form><% } %>
+        </li><% } %>
+        <% if (!tasks.length) { %><li class="muted small">No tasks. Add the next step so the client is not forgotten.</li><% } %>
+      </ul>
+      <form method="post" action="/admin/leads/<%= l.id %>/tasks" class="f tk-add" data-tk-add>
+        <input name="title" placeholder="Next step: call back, send 3 options, ask about the viewing…" required maxlength="300">
+        <select name="due" data-tk-due><option value="1h">In 1 hour</option><option value="today">Today 18:00</option><option value="tomorrow" selected>Tomorrow 10:00</option><option value="3d">In 3 days</option><option value="7d">In a week</option><option value="custom">Pick date…</option></select>
+        <input type="datetime-local" name="due_local" hidden step="900">
+        <% if (can('leads_manage')) { %><select name="assigned_to"><option value="">Lead’s agent</option><% for (const a of agents) { %><option value="<%= a.id %>"><%= a.name %></option><% } %></select><% } %>
+        <button class="btn sm">Add task</button>
+      </form>
     </section>
 
     <%- include('_crm-reply', { l }) %>

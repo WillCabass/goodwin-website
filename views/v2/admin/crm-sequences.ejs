@@ -1,0 +1,42 @@
+<%- include('_head', { section: 'leads' }) %>
+<% const unitOf = m => m % 1440 === 0 && m ? ['d', m / 1440] : m % 60 === 0 && m ? ['h', m / 60] : ['m', m];
+   const stages = STATUSES.filter(s => s.key !== 'spam'); %>
+<div class="phd">
+  <div><h1>Follow-up plans</h1><p>When a lead moves to a stage, the CRM adds these steps for the lead’s agent. Steps left from the previous stage are closed.</p></div>
+</div>
+<%- include('_crm-tabs', { tab: 'sequences' }) %>
+<form method="post" action="/admin/crm/sequences" class="f seq-f" data-seq>
+  <section class="blk"><div class="g2">
+    <label><span class="lb">Follow-up plans</span><select name="on"><option value="1" <%= seq.on ? 'selected' : '' %>>On: add steps automatically</option><option value="0" <%= !seq.on ? 'selected' : '' %>>Off: only tasks added by hand</option></select></label>
+    <label><span class="lb">“Client is back on the site” alert</span><select name="back_signal"><option value="1" <%= s.crm_back_signal !== '0' ? 'selected' : '' %>>On: Telegram to the agent</option><option value="0" <%= s.crm_back_signal === '0' ? 'selected' : '' %>>Off</option></select></label>
+  </div></section>
+  <% for (const st of stages) { const steps = (seq.stages || {})[st.key] || []; %>
+  <section class="blk seq-stage" data-stage="<%= st.key %>"><div class="blk-h"><h2><span class="st st-<%= st.key %>"></span> <%= st.label %></h2><button type="button" class="btn sm ghost" data-seq-add><%- icon('plus') %> Step</button></div>
+    <div class="seq-rows">
+      <% for (const step of steps) { const [u, n] = unitOf(step.after || 0); %>
+      <div class="seq-row">
+        <input type="hidden" name="stage" value="<%= st.key %>">
+        <select name="kind" data-seq-kind><option value="task" <%= step.kind !== 'email' ? 'selected' : '' %>>Task for agent</option><option value="email" <%= step.kind === 'email' ? 'selected' : '' %>>Email to client</option></select>
+        <span class="seq-after">after <input name="after" type="number" min="0" value="<%= n %>"><select name="unit"><option value="m" <%= u === 'm' ? 'selected' : '' %>>min</option><option value="h" <%= u === 'h' ? 'selected' : '' %>>hours</option><option value="d" <%= u === 'd' ? 'selected' : '' %>>days</option></select></span>
+        <input name="title" value="<%= step.kind === 'email' ? (step.subject || step.title) : step.title %>" placeholder="<%= step.kind === 'email' ? 'Email subject' : 'What to do' %>" maxlength="300">
+        <button type="button" class="tk-x" data-seq-del title="Remove step"><%- icon('trash') %></button>
+        <textarea name="body" rows="4" <%= step.kind === 'email' ? '' : 'hidden' %> placeholder="Hi {name}, …"><%= step.body || '' %></textarea>
+      </div>
+      <% } %>
+    </div>
+    <% if (!steps.length) { %><p class="muted small seq-empty">No steps for this stage.</p><% } %>
+  </section>
+  <% } %>
+  <div class="in-inline"><button class="btn acc">Save plans</button><button class="btn ghost" name="reset" value="1" formnovalidate>Restore default plans</button></div>
+</form>
+<template id="seq-row"><div class="seq-row">
+  <input type="hidden" name="stage" value="">
+  <select name="kind" data-seq-kind><option value="task">Task for agent</option><option value="email">Email to client</option></select>
+  <span class="seq-after">after <input name="after" type="number" min="0" value="1"><select name="unit"><option value="m">min</option><option value="h">hours</option><option value="d" selected>days</option></select></span>
+  <input name="title" placeholder="What to do" maxlength="300">
+  <button type="button" class="tk-x" data-seq-del title="Remove step"><%- icon('trash') %></button>
+  <textarea name="body" rows="4" hidden placeholder="Hi {name}, …"></textarea>
+</div></template>
+<link rel="stylesheet" href="<%= asset('/css/crm.css') %>">
+<script src="<%= asset('/js/crm.js') %>" defer></script>
+<%- include('_foot') %>

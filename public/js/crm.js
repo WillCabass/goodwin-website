@@ -106,3 +106,26 @@
   sc.addEventListener('click', close); $('[data-drawer-close]', dr).addEventListener('click', close);
   document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
 })();
+
+/* Tasks: "Pick date…" shows a date field. Follow-up plans: add / remove steps, email steps show a body. */
+(function () {
+  document.querySelectorAll('[data-tk-due]').forEach(s => s.addEventListener('change', () => {
+    const d = s.form.querySelector('[name=due_local]'); d.hidden = s.value !== 'custom'; d.required = s.value === 'custom';
+  }));
+  const f = document.querySelector('[data-seq]'); if (!f) return;
+  const kindSync = row => {
+    const email = row.querySelector('[data-seq-kind]').value === 'email';
+    row.querySelector('textarea').hidden = !email;
+    row.querySelector('[name=title]').placeholder = email ? 'Email subject' : 'What to do';
+  };
+  f.addEventListener('change', e => { if (e.target.matches('[data-seq-kind]')) kindSync(e.target.closest('.seq-row')); });
+  f.addEventListener('click', e => {
+    if (e.target.closest('[data-seq-del]')) { e.target.closest('.seq-row').remove(); return; }
+    const add = e.target.closest('[data-seq-add]'); if (!add) return;
+    const sec = add.closest('[data-stage]'), row = document.getElementById('seq-row').content.firstElementChild.cloneNode(true);
+    row.querySelector('[name=stage]').value = sec.dataset.stage;
+    sec.querySelector('.seq-rows').appendChild(row);
+    const em = sec.querySelector('.seq-empty'); if (em) em.remove();
+    row.querySelector('[name=title]').focus();
+  });
+})();

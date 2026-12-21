@@ -19,6 +19,10 @@
   <div class="ed">
     <nav class="ed-nav" data-spy>
       <a href="#s-main">Main</a><a href="#s-price">Price</a><a href="#s-params">Parameters</a><a href="#s-amen">Amenities</a><a href="#s-photos">Photos</a><a href="#s-media">Media & map</a><a href="#s-seo">SEO</a>
+      <% if (typeof quality !== 'undefined' && quality) { %><div class="lq lq-<%= quality.level %>" title="Listing quality: how complete and trustworthy the listing looks to buyers">
+        <div class="lq-h"><span class="lq-n"><%= quality.score %></span><span>Quality<small>out of 100</small></span></div>
+        <% if (quality.missing.length) { %><ul><% for (const m of quality.missing.slice(0, 4)) { %><li><%= m.fix %> <b>+<%= m.gain %></b></li><% } %></ul><% } else { %><p>Everything is filled. 👍</p><% } %>
+      </div><% } %>
     </nav>
     <div>
       <section class="ed-sec" id="s-main"><h2>Main</h2>
