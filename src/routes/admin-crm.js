@@ -116,7 +116,7 @@ router.post('/leads/:id', ownLead, (req, res, next) => {
 });
 router.post('/leads/:id/comment', ownLead, (req, res) => {
   const id = Number(req.params.id), text = String(req.body.text || '').trim();
-  if (id && text) { crm.logEvent(id, 'note', text.slice(0, 2000), actor(req)); db.prepare('UPDATE leads SET updated_at=datetime(\'now\') WHERE id=?').run(id); }
+  if (id && text) { crm.logEvent(id, 'note', text.slice(0, 2000), actor(req)); db.prepare('UPDATE leads SET updated_at=datetime(\'now\') WHERE id=?').run(id); require('../lib/tg-notify').onNote(id, text, actor(req)); }
   res.redirect('/admin/leads/' + id + '#timeline');
 });
 router.post('/leads/:id/resend', manage, async (req, res) => {
@@ -186,6 +186,106 @@ router.get('/crm/integrations', crmOnly, (req, res) => {
     apiToken: s.crm_api_token || '', gadsToken: s.crm_gads_token || '', edit: req.query.edit ? db.prepare('SELECT * FROM crm_hooks WHERE id=?').get(Number(req.query.edit)) : null,
     analytics: require('../lib/analytics').config(),
   });
+});
+
+// ---------- Telegram notifications ----------
+const TG = require('../lib/tg-notify');
+const isAdmin = req => !!(req.perms && req.perms.crm); // "CRM integrations" right: bot, all chats, channels
+const wantsJson = req => req.get('accept')?.includes('application/json') || req.xhr;
+const tgBack = (req, res, msg, err) => { if (wantsJson(req)) return res.status(err ? 400 : 200).json({ ok: !err, message: msg }); flash(req, msg); res.redirect('/admin/crm/telegram' + (req.body.anchor ? '#' + req.body.anchor : '')); };
+// agents may manage only the chats connected for themselves
+const ownChat = (req, ch) => ch && (isAdmin(req) || ch.agent_id === req.session.user.id);
+
+router.get('/crm/telegram', (req, res) => {
+  const s = getSettings(), c = TG.conf();
+  const me = req.session.user;
+  const chats = isAdmin(req) ? c.chats : c.chats.filter(x => x.agent_id === me.id);
+  page(res, 'crm-telegram', {
+    title: 'Leads', section: 'leads', s, c, chats, team: agents(), EVENTS: TG.EVENTS, isAdmin: isAdmin(req),
+    bot: s.telegram_bot_token ? { username: s.tg_bot_username || '', name: s.tg_bot_name || '' } : null,
+    shared: { buyers: !s.alerts_tg_token, marketing: (() => { try { return !require('../lib/marketing').secrets().telegram_token; } catch { return true; } })() },
+    https: /^https:\/\//.test(origin(req)), origin: origin(req), justAdded: req.query.added || '',
+  });
+});
+router.post('/crm/telegram/bot', crmOnly, async (req, res) => {
+  const s = getSettings();
+  if (req.body.disconnect) {
+    setSetting('telegram_bot_token', ''); setSetting('tg_bot_username', ''); setSetting('tg_bot_name', '');
+    if (!s.alerts_tg_token) setSetting('alerts_tg_ready', '0');
+    return tgBack(req, res, 'Bot disconnected. Notifications are paused.');
+  }
+  const tk = String(req.body.token || '').trim().replace(/\s+/g, '');
+  if (!/^\d{5,}:[\w-]{30,}$/.test(tk)) return tgBack(req, res, 'This does not look like a bot token. It looks like 1234567890:AAH… — copy it from @BotFather again.', true);
+  try {
+    const me = await TG.checkBot(tk);
+    if (tk !== s.telegram_bot_token && !s.alerts_tg_token) setSetting('alerts_tg_ready', '0'); // buyer alerts use this bot: connect them again
+    setSetting('telegram_bot_token', tk); setSetting('tg_bot_username', me.username); setSetting('tg_bot_name', me.name || '');
+    tgBack(req, res, `✅ Bot @${me.username} connected. Now connect a chat (step 2).`);
+  } catch (e) { tgBack(req, res, e.message, true); }
+});
+router.post('/crm/telegram/connect', async (req, res) => {
+  const s = getSettings();
+  if (!s.telegram_bot_token) return res.status(400).json({ ok: false, message: 'Connect the bot first (step 1)' });
+  let username = s.tg_bot_username;
+  if (!username) try { username = (await TG.checkBot()).username; setSetting('tg_bot_username', username); } catch (e) { return res.status(400).json({ ok: false, message: e.message }); }
+  const agentId = isAdmin(req) ? toInt(req.body.agent_id) : req.session.user.id;
+  const code = TG.newCode(agentId);
+  const group = req.body.kind === 'group';
+  res.json({ ok: true, url: `https://t.me/${username}?${group ? 'startgroup' : 'start'}=${code}`, code });
+});
+router.post('/crm/telegram/poll', async (req, res) => {
+  try {
+    const r = await TG.poll();
+    const c = TG.conf();
+    res.json({ ok: true, ...r, count: c.chats.length, just: c.just_added || null });
+  } catch (e) { res.status(400).json({ ok: false, message: e.message }); }
+});
+router.post('/crm/telegram/channel', crmOnly, async (req, res) => {
+  try {
+    const ch = await TG.addManual(req.body.ref, toInt(req.body.agent_id));
+    await TG.test(ch.id).catch(e => { throw new TG.TgError(`The chat “${ch.title}” is added, but the test message failed: ${e.message}`); });
+    tgBack(req, res, `✅ “${ch.title}” connected, a test message was sent.`);
+  } catch (e) { tgBack(req, res, e.message, true); }
+});
+router.post('/crm/telegram/chats/:id', (req, res) => {
+  const c = TG.conf(), ch = c.chats.find(x => x.id === req.params.id);
+  if (!ownChat(req, ch)) return res.status(404).send('Not found');
+  const b = req.body;
+  const events = [].concat(b.events || []).filter(k => TG.EVENT_KEYS.includes(k));
+  ch.events = events;
+  ch.on = !!b.on;
+  if (b.title) ch.title = String(b.title).slice(0, 80);
+  if (isAdmin(req)) ch.agent_id = toInt(b.agent_id) || null;
+  TG.save(c);
+  tgBack(req, res, `Saved “${ch.title}”`);
+});
+router.post('/crm/telegram/chats/:id/test', async (req, res) => {
+  const ch = TG.conf().chats.find(x => x.id === req.params.id);
+  if (!ownChat(req, ch)) return res.status(404).send('Not found');
+  try { await TG.test(ch.id); tgBack(req, res, `✅ Test message sent to “${ch.title}”`); } catch (e) { tgBack(req, res, e.message, true); }
+});
+router.post('/crm/telegram/chats/:id/delete', (req, res) => {
+  const c = TG.conf(), ch = c.chats.find(x => x.id === req.params.id);
+  if (!ownChat(req, ch)) return res.status(404).send('Not found');
+  c.chats = c.chats.filter(x => x.id !== ch.id);
+  TG.save(c);
+  TG.api('sendMessage', { chat_id: ch.chat_id, text: 'This chat was disconnected from the website notifications.' }).catch(() => {});
+  tgBack(req, res, `“${ch.title}” disconnected`);
+});
+router.post('/crm/telegram/options', crmOnly, async (req, res) => {
+  const c = TG.conf();
+  c.sla_min = Math.min(1440, Math.max(5, toInt(req.body.sla_min) || 15));
+  const hr = Number(req.body.digest_hour);
+  c.digest_hour = Number.isInteger(hr) && hr >= 0 && hr <= 23 ? hr : 9;
+  TG.save(c);
+  if (req.body.send_digest) {
+    let n = 0;
+    for (const ch of c.chats.filter(x => x.on && x.events.includes('digest.daily'))) {
+      try { await TG.api('sendMessage', { chat_id: ch.chat_id, text: TG.digestText(ch.agent_id), parse_mode: 'HTML' }); n++; } catch (e) { return tgBack(req, res, `“${ch.title}”: ${e.message}`, true); }
+    }
+    return tgBack(req, res, n ? `Summary sent to ${n} chat${n > 1 ? 's' : ''}` : 'No chat has “Daily summary” ticked', !n);
+  }
+  tgBack(req, res, 'Saved');
 });
 
 const EVENTS = ['lead.created', 'lead.status_changed', 'lead.updated'];

@@ -225,6 +225,7 @@ function resolveUser(g) {
     return info.lastInsertRowid;
   })();
   console.log(`${g.label} sign-up: ${g.email} (${active ? 'active' : 'awaiting approval'})`);
+  if (!active) try { require('./tg-notify').teamSignup(g.name, g.email, g.label); } catch {}
   return active ? { user: db.prepare('SELECT * FROM users WHERE id=?').get(id) } : { pending: true };
 }
 
