@@ -20,7 +20,7 @@ const logAs = (source, action, target, detail) => {
 const ok = data => ({ content: [{ type: 'text', text: typeof data === 'string' ? data : JSON.stringify(data, null, 2) }] });
 const fail = msg => ({ content: [{ type: 'text', text: msg }], isError: true });
 const wrap = fn => async (args) => { try { return await fn(args || {}); } catch (e) { return fail('Error: ' + e.message); } };
-const langEnum = z.enum(['en', 'ru']);
+const langEnum = z.enum(['en', 'ru', 'th']);
 const RO = { readOnlyHint: true, openWorldHint: false };
 const RW = { readOnlyHint: false, destructiveHint: false, openWorldHint: false };
 

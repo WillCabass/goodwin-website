@@ -22,6 +22,12 @@ function seoFields(b, titleCols) {
   v.noindex = b.noindex ? 1 : 0;
   return v;
 }
+// Thai (and other added-language) columns: change only when the form sent the field, so older forms / API keep the text
+function sentOnly(b, existing, cols, conv = v => (String(v ?? '').trim() || null)) {
+  const v = {};
+  for (const c of cols) { if (c in b) v[c] = conv(b[c]); else if (existing && c in existing) v[c] = existing[c]; }
+  return v;
+}
 // page moved: 301 from the old URL in every language
 function movedAll(oldPath, newPath, note) {
   try { db.prepare('UPDATE seo_pages SET path=? WHERE path=?').run(newPath, oldPath); } catch {} // keep manual SEO
@@ -42,6 +48,7 @@ function uniqueSlug(table, base, id) {
 }
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 15 * 1024 * 1024, files: 40 } });
 
+router.use(require('./admin-languages').uiLang); // CMS interface language (account menu → Language; Settings → Languages)
 router.use((req, res, next) => {
   Object.assign(res.locals, { lang: 'en', t: T.en, d: (g, k, p) => d(g, k, 'en', p), DICT, me: req.session.user, flash: req.session.flash });
   delete req.session.flash;
@@ -162,6 +169,7 @@ router.use((req, res, next) => { res.locals.aiCopilot = copilotOk(req.perms) ? r
 router.post('/ai/chat', (req, res, next) => copilotOk(req.perms) ? next() : res.status(403).json({ ok: false, error: 'Your role has no access to the CMS assistant. Ask an administrator.' }));
 router.use('/ai', require('./admin-ai'));
 router.use('/setup', need('settings'), require('./admin-setup'));
+router.use(require('./admin-languages').router); // /lang (own choice), /languages (rights: settings), /ai-translate (form suggestions)
 // saved searches, alert channels, PDF brochure, calculators — buyer contacts, so only people who see all leads
 router.use('/buyers', needScope('leads', 'all'), require('./admin-buyers'));
 const adminOnly = need('settings');
@@ -277,6 +285,7 @@ router.post('/listings/save', upload.array('photos', 40), async (req, res) => {
     featured: b.featured ? 1 : 0, hot: b.hot ? 1 : 0, exclusive: b.exclusive ? 1 : 0,
     rental_yield: toFloat(b.rental_yield),
     ...seoFields(b, ['meta_title', 'meta_description', 'meta_title_ru', 'meta_description_ru']),
+    ...sentOnly(b, existing, ['meta_title_th', 'meta_description_th', 'h1_th']),
     owner_name: b.owner_name || null, owner_phone: b.owner_phone || null, internal_note: b.internal_note || null,
   };
   // auto yield if both prices known
@@ -386,6 +395,7 @@ router.post('/projects/save', upload.single('cover'), async (req, res) => {
     description_en: b.description_en || null, description_ru: b.description_ru || null,
     lat: toFloat(b.lat), lng: toFloat(b.lng), featured: b.featured ? 1 : 0,
     ...seoFields(b, ['meta_title_en', 'meta_title_ru', 'meta_description_en', 'meta_description_ru']),
+    ...sentOnly(b, id ? db.prepare('SELECT description_th, meta_title_th, meta_description_th, h1_th FROM projects WHERE id=?').get(id) : null, ['description_th', 'meta_title_th', 'meta_description_th', 'h1_th']),
     updated_at: new Date().toISOString().slice(0, 19).replace('T', ' '),
   };
   v.slug = uniqueSlug('projects', v.slug, id);
@@ -414,6 +424,8 @@ router.post('/areas/save', (req, res) => {
   const b = req.body, id = toInt(b.id);
   const old = id ? db.prepare('SELECT slug FROM areas WHERE id=?').get(id) : null;
   const v = { name_en: b.name_en, name_ru: b.name_ru || null, slug: slugify(b.slug || b.name_en), intro_en: b.intro_en || null, intro_ru: b.intro_ru || null, seo_en: b.seo_en || null, seo_ru: b.seo_ru || null, faq_en: parseFaq(b.faq_en), faq_ru: parseFaq(b.faq_ru), lat: toFloat(b.lat), lng: toFloat(b.lng), sort: toInt(b.sort) || 0 };
+  const prevTh = id ? db.prepare('SELECT name_th, intro_th, seo_th, faq_th FROM areas WHERE id=?').get(id) : null;
+  Object.assign(v, sentOnly(b, prevTh, ['name_th', 'intro_th', 'seo_th']), sentOnly(b, prevTh, ['faq_th'], parseFaq));
   v.slug = uniqueSlug('areas', v.slug, id);
   if (old && old.slug !== v.slug) {
     for (const seg of ['/buy', '/rent']) {

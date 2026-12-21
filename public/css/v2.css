@@ -3,7 +3,7 @@
   --ink:#0F1D24;--ink-2:#0A151B;--sea:#14343A;--coral:#E2643F;--coral-d:#C4502F;--teal:#00A89E;--teal-l:#14B8A6;
   --mist:#D7E3E2;--bg:#F4F6F5;--line:#D9E0DF;--muted:#4A5A5F;--soft:#E9EEED;
   --wa:#25D366;--wa-d:#1DA851;--line-g:#06C755;--line-gd:#05A648;--ok:#0A8F5A;
-  --f:'Roboto',system-ui,-apple-system,'Segoe UI',Arial,sans-serif;
+  --f:'Roboto',system-ui,-apple-system,'Segoe UI','Noto Sans Thai','Leelawadee UI',Thonburi,Arial,sans-serif;
   --r:18px;--r-s:12px;--ease:cubic-bezier(.22,.61,.36,1);--hd:72px;
   --sh:0 18px 40px rgba(15,29,36,.08);--sh-l:0 30px 70px rgba(0,0,0,.35);
 }

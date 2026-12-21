@@ -16,7 +16,7 @@ function buildSeo(req, res, view, opts) {
   const ov = getOverride(path, lang) || {};
   const ent = opts.entitySeo || {};
   const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
-  const pageSuffix = page > 1 ? (lang === 'ru' ? ` — страница ${page}` : ` — page ${page}`) : '';
+  const pageSuffix = page > 1 ? ({ ru: ` — страница ${page}`, th: ` — หน้า ${page}` }[lang] || ` — page ${page}`) : '';
   const suffix = settings.seo_title_suffix ?? '';
 
   // Title: manual values are used exactly as typed; automatic ones get the site suffix
@@ -24,7 +24,7 @@ function buildSeo(req, res, view, opts) {
   const manualTitle = nz(ov.title) || nz(ent.title);
   if (manualTitle) title = manualTitle + pageSuffix;
   else if (opts.title) title = opts.title + pageSuffix + suffix;
-  else title = `${settings.company_name} — ${lang === 'ru' ? settings.tagline_ru : settings.tagline_en}`;
+  else title = `${settings.company_name} — ${settings['tagline_' + lang] || (lang === 'th' && L.t && L.t.hero_title) || settings.tagline_en}`;
 
   const description = plain(nz(ov.description) || nz(ent.description) || opts.metaDescription || (L.t && L.t.hero_sub) || '', 300);
   const h1 = nz(ov.h1) || nz(ent.h1) || null;

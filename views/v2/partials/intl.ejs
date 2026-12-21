@@ -6,7 +6,7 @@
 <% if (IC.consent && IC.consent !== 'off') { %>
 <div class="ix-cc" data-cc hidden role="dialog" aria-live="polite" aria-label="<%= R ? 'Настройки cookie' : 'Cookie settings' %>">
   <div class="ix-cc-in">
-    <p><b>🍪 <%= R ? 'Cookie' : 'Cookies' %></b> <%= (R ? IC.consent_text_ru : IC.consent_text_en) || (R ? 'Мы используем cookie, чтобы понимать, что ищут посетители, и показывать подходящие объекты в рекламе. Выберите, что разрешить.' : 'We use cookies to understand what visitors look for and to show relevant properties in ads. You choose what to allow.') %> <a href="<%= u('/privacy') %>"><%= R ? 'Подробнее' : 'Privacy policy' %></a></p>
+    <p><b>🍪 <%= tr('Cookies', 'Cookie', 'คุกกี้') %></b> <%= ((IC['consent_text_' + lang] || IC.consent_text_en)) || (R ? 'Мы используем cookie, чтобы понимать, что ищут посетители, и показывать подходящие объекты в рекламе. Выберите, что разрешить.' : 'We use cookies to understand what visitors look for and to show relevant properties in ads. You choose what to allow.') %> <a href="<%= u('/privacy') %>"><%= R ? 'Подробнее' : 'Privacy policy' %></a></p>
     <div class="ix-cc-opts" data-cc-opts hidden>
       <label><input type="checkbox" checked disabled> <%= R ? 'Необходимые (работа сайта, избранное, заявки)' : 'Necessary (site works, favourites, requests)' %></label>
       <label><input type="checkbox" data-cc-a> <%= R ? 'Аналитика (Google Analytics, Метрика)' : 'Analytics (Google Analytics, Metrica)' %></label>
@@ -24,7 +24,7 @@
 <div class="ix-m" data-wx hidden role="dialog" aria-modal="true">
   <div class="ix-m-in ix-wx">
     <button type="button" class="ix-x" data-ix-close aria-label="Close"><%- icon('x') %></button>
-    <b class="ix-h"><span class="ix-wxi">微</span> <%= R ? 'Открыть в WeChat' : 'Open in WeChat' %> · 微信扫一扫</b>
+    <b class="ix-h"><span class="ix-wxi">微</span> <%= tr('Open in WeChat', 'Открыть в WeChat', 'เปิดใน WeChat') %> · 微信扫一扫</b>
     <img data-wx-qr alt="QR code" width="220" height="220">
     <p class="small muted"><%= R ? 'Откройте WeChat → «+» → «Сканировать» и наведите камеру. Страницу можно переслать друзьям и в Moments.' : 'Open WeChat → “+” → “Scan” and point the camera here. Then share the page with friends or in Moments.' %><br>打开微信 → “+” → “扫一扫”，即可打开并分享此房源。</p>
     <% if (IC.wechat_id) { %><p class="ix-wxid"><%= R ? 'Наш WeChat ID' : 'Add us on WeChat' %> · 添加微信: <b><%= IC.wechat_id %></b> <button type="button" class="btn btn-s sm" data-ix-copy="<%= IC.wechat_id %>"><%= R ? 'Копировать' : 'Copy' %></button></p><% } %>
