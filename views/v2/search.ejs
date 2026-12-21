@@ -1,0 +1,101 @@
+<% const footExtra = `<link rel="stylesheet" href="/vendor/leaflet/leaflet.css"><script src="/vendor/leaflet/leaflet.js" defer></script>`; %>
+<%- include('partials/head') %>
+<%
+  const R = lang === 'ru';
+  const qs = (over) => { const p = new URLSearchParams(); for (const [k,v] of Object.entries({...query, ...over})) { if (v === undefined || v === null || v === '' || k === 'design') continue; (Array.isArray(v)?v:[v]).forEach(x => p.append(k, x)); } const s = p.toString(); return s ? '?' + s : ''; };
+  const has = (k, v) => { const x = query[k]; return Array.isArray(x) ? x.includes(String(v)) : x === String(v); };
+  const from = (result.page - 1) * result.per + 1, to = Math.min(result.total, result.page * result.per);
+  const priceSteps = deal === 'rent' ? [10000,15000,20000,30000,50000,80000,150000,300000] : [1000000,2000000,3000000,5000000,8000000,12000000,20000000,40000000];
+%>
+<section class="phero">
+  <span class="glow a"></span><span class="gridbg"></span>
+  <div class="w">
+    <div class="crumbs"><a href="<%= u('/') %>"><%= t.home %></a><%- icon('right') %><a href="<%= u(deal === 'rent' ? '/rent' : '/buy') %>"><%= deal === 'rent' ? t.rent : t.buy %></a><% if (seoType) { %><%- icon('right') %><%= d('type', seoType, true) %><% } %><% if (area) { %><%- icon('right') %><%= loc(area,'name') %><% } %></div>
+    <div class="l-top">
+      <div>
+        <h1 class="h1"><%= h1 %></h1>
+        <% if (intro) { %><p class="lead"><%= intro %></p><% } %>
+      </div>
+      <div class="l-price"><div class="big" data-count="<%= result.total %>"><%= result.total %></div><div class="sub"><%= R ? 'объектов найдено' : 'properties found' %></div></div>
+    </div>
+    <% if (!collection) { %>
+    <div class="tabs-row">
+      <a class="<%= !seoType ? 'on' : '' %>" href="<%= u((deal==='rent'?'/rent':'/buy') + (area ? '/' + area.slug : '')) %>"><%= t.any %></a>
+      <% for (const k of TYPES) { %><a class="<%= seoType===k?'on':'' %>" href="<%= u((deal==='rent'?'/rent/':'/buy/') + k + (area ? '/' + area.slug : '')) %>"><%= d('type', k, true) %></a><% } %>
+    </div>
+    <% } %>
+  </div>
+</section>
+
+<div class="w s-layout">
+  <aside class="flt" id="filters">
+    <form method="get" action="<%= baseSearchPath %>" data-filters>
+      <div class="flt-h"><b><%- icon('filter') %> <%= R?'Фильтры':'Filters' %></b><span style="display:flex;gap:12px;align-items:center"><a href="<%= baseSearchPath %>"><%= t.reset %></a><button type="button" class="close-m" data-filters-toggle aria-label="Close"><%- icon('x') %></button></span></div>
+      <% if (!seoType && !collection) { %>
+      <fieldset><legend><%= t.type %></legend>
+        <div class="tog"><% for (const k of TYPES) { %><label><input type="checkbox" name="type" value="<%= k %>" <%= has('type',k)?'checked':'' %>><span><%= d('type', k) %></span></label><% } %></div>
+      </fieldset><% } %>
+      <% if (!area) { %>
+      <fieldset><legend><%= t.area %></legend>
+        <select name="area"><option value=""><%= t.any %></option><% for (const a of areas) { %><option value="<%= a.slug %>" <%= query.area===a.slug?'selected':'' %>><%= loc(a,'name') %> (<%= a.n %>)</option><% } %></select>
+      </fieldset><% } %>
+      <fieldset><legend><%= t.price %>, ฿</legend>
+        <div class="row2">
+          <select name="pmin"><option value=""><%= t.min %></option><% for (const p of priceSteps) { %><option value="<%= p %>" <%= query.pmin==p?'selected':'' %>><%= money(p,{short:true}) %></option><% } %></select>
+          <select name="pmax"><option value=""><%= t.max %></option><% for (const p of priceSteps) { %><option value="<%= p %>" <%= query.pmax==p?'selected':'' %>><%= money(p,{short:true}) %></option><% } %></select>
+        </div>
+      </fieldset>
+      <fieldset><legend><%= t.beds %></legend>
+        <div class="tog"><% for (const b of [0,1,2,3,4]) { %><label><input type="checkbox" name="beds" value="<%= b %>" <%= has('beds',b)?'checked':'' %>><span><%= b===0 ? t.studio : b + (b===4?'+':'') %></span></label><% } %></div>
+      </fieldset>
+      <fieldset><legend><%= t.ownership %></legend>
+        <div class="tog"><% for (const k of ['foreign','thai','company','leasehold']) { %><label><input type="checkbox" name="ownership" value="<%= k %>" <%= has('ownership',k)?'checked':'' %>><span><%= d('ownership', k) %></span></label><% } %></div>
+      </fieldset>
+      <details <%= query.view || query.smin || query.pet ? 'open' : '' %>><summary><%= t.more_filters %> <%- icon('chev') %></summary>
+        <fieldset style="border:0"><legend><%= t.view %></legend>
+          <div class="tog"><% for (const k of ['sea','city','pool','garden','mountain']) { %><label><input type="checkbox" name="view" value="<%= k %>" <%= has('view',k)?'checked':'' %>><span><%= d('view', k) %></span></label><% } %></div>
+        </fieldset>
+        <fieldset style="border:0;padding-top:0"><legend><%= R?'Площадь от, м²':'Min size, m²' %></legend><input name="smin" type="number" min="0" value="<%= query.smin || '' %>"></fieldset>
+        <label class="ck"><input type="checkbox" name="pet" value="1" <%= query.pet?'checked':'' %>><span><%= t.pet_friendly %></span></label>
+      </details>
+      <% if (query.sort) { %><input type="hidden" name="sort" value="<%= query.sort %>"><% } %>
+      <button class="btn btn-c full" type="submit"><%= t.show_results %></button>
+    </form>
+  </aside>
+
+  <section>
+    <div class="res-bar">
+      <span class="n"><b><%= result.total %></b> <%= t.results %><% if (result.total) { %> · <%= t.showing %> <%= from %>–<%= to %><% } %></span>
+      <div class="res-tools">
+        <button type="button" class="btn btn-s sm mob-flt" data-filters-toggle><%- icon('filter') %> <%= R?'Фильтры':'Filters' %></button>
+        <div class="seg"><button type="button" class="on" data-view="list"><%- icon('grid') %> <%= t.list %></button><button type="button" data-view="map"><%- icon('map') %> <%= t.map %></button></div>
+        <select class="sel" onchange="location.href=this.value" aria-label="Sort">
+          <% for (const [k, lbl] of [['new',t.sort_new],['price_asc',t.sort_price_asc],['price_desc',t.sort_price_desc],['size',t.sort_size]]) { %><option value="<%= qs({sort: k === 'new' ? '' : k, page: ''}) || '?' %>" <%= result.sort===k?'selected':'' %>><%= lbl %></option><% } %>
+        </select>
+      </div>
+    </div>
+    <div id="map" class="map" hidden data-api="/api/map<%= qs({deal, type: seoType || query.type, area: area ? area.slug : query.area, collection, lang}) %>" data-prefix="<%= u('/property/') %>"></div>
+    <% if (result.rows.length) { %>
+    <div class="grid g3" id="list"><%- include('partials/cards', { rows: result.rows }) %></div>
+    <% } else { %>
+    <div class="empty"><%- icon('search') %><p><%= t.no_results %></p></div>
+    <% } %>
+    <% if (result.pages > 1) { %>
+    <nav class="pager">
+      <% if (result.page > 1) { %><a href="<%= qs({page: result.page - 1 === 1 ? '' : result.page - 1}) || '?' %>" rel="prev" aria-label="<%= t.prev %>"><%- icon('left') %></a><% } %>
+      <% for (let i = 1; i <= result.pages; i++) { if (i === 1 || i === result.pages || Math.abs(i - result.page) <= 2) { %><a href="<%= qs({page: i === 1 ? '' : i}) || '?' %>" class="<%= i===result.page?'on':'' %>"><%= i %></a><% } else if (Math.abs(i - result.page) === 3) { %><span>…</span><% } } %>
+      <% if (result.page < result.pages) { %><a href="<%= qs({page: result.page + 1}) %>" rel="next" aria-label="<%= t.next %>"><%- icon('right') %></a><% } %>
+    </nav>
+    <% } %>
+
+    <div class="req r">
+      <span class="glow a"></span>
+      <div><p class="kicker"><%= R ? 'Персональный подбор' : 'Personal search' %></p><h3 class="h2" style="font-size:clamp(26px,3vw,38px)"><%= t.lead_magnet %></h3><p class="lead"><%= R?'Подбор бесплатный. Отвечаем в WhatsApp, LINE или Telegram.':'Free service. We reply on WhatsApp, LINE or Telegram.' %></p></div>
+      <%- include('partials/lead-form', { leadOpts: { kind: 'request', email: false, message: h1 + (query.pmax ? ' ≤ ' + query.pmax : '') } }) %>
+    </div>
+
+    <% if (seoText) { %><article class="seo"><%- seoText %></article><% } %>
+    <% if (area && !seoType && deal === 'sale') { let fq = []; try { fq = JSON.parse(area['faq_' + lang] || area.faq_en || '[]'); } catch {} %><%- include('partials/faq', { faqItems: fq }) %><% } %>
+  </section>
+</div>
+<%- include('partials/foot', { footExtra }) %>

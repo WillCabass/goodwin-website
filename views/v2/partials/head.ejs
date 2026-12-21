@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="<%= lang %>" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<% const fullTitle = (typeof title !== 'undefined' && title) ? `${title} | ${settings.company_name}` : `${settings.company_name} — ${lang === 'ru' ? settings.tagline_ru : settings.tagline_en}`; %>
+<title><%= fullTitle %></title>
+<meta name="description" content="<%= (typeof metaDescription !== 'undefined' && metaDescription) || t.hero_sub %>">
+<link rel="canonical" href="<%= baseUrl + u(path === '/' ? '/' : path.replace(/^\/ru/, '')) %>">
+<% for (const l of LANGS) { %><link rel="alternate" hreflang="<%= l %>" href="<%= baseUrl + altUrl(l).split('?')[0] %>">
+<% } %><link rel="alternate" hreflang="x-default" href="<%= baseUrl + altUrl('en').split('?')[0] %>">
+<meta property="og:type" content="website">
+<meta property="og:title" content="<%= fullTitle %>">
+<meta property="og:site_name" content="<%= settings.company_name %>">
+<meta property="og:image" content="<%= baseUrl + ((typeof ogImage !== 'undefined' && ogImage) || '/img/og-default.jpg') %>">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/v2.css">
+<link rel="icon" href="/img/favicon-32.png" type="image/png" sizes="32x32"><link rel="apple-touch-icon" href="/img/apple-touch-icon.png"><meta name="theme-color" content="#0F1D24">
+<% if (settings.gtm_id) { %><script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','<%= settings.gtm_id %>');</script><% } %>
+<% if (settings.meta_pixel_id) { %><script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','<%= settings.meta_pixel_id %>');fbq('track','PageView');</script><% } %>
+<%- settings.head_code || '' %>
+<%- typeof headExtra !== 'undefined' ? headExtra : '' %>
+</head>
+<body data-lang="<%= lang %>" data-cur="<%= cur %>">
+<div class="prog" aria-hidden="true"></div>
+<header class="hd">
+  <div class="w">
+    <a class="logo" href="<%= u('/') %>" aria-label="<%= settings.company_name %>"><img src="/img/logo-white.webp" alt="Goodwin Properties" width="160" height="38"></a>
+    <nav class="nav" id="nav">
+      <a href="<%= u('/buy') %>" class="<%= /\/buy/.test(path) ? 'on' : '' %>"><%= t.buy %></a>
+      <a href="<%= u('/rent') %>" class="<%= /\/rent/.test(path) ? 'on' : '' %>"><%= t.rent %></a>
+      <a href="<%= u('/projects') %>" class="<%= /\/projects/.test(path) ? 'on' : '' %>"><%= t.projects %></a>
+      <a href="<%= u('/areas') %>" class="opt <%= /\/areas/.test(path) ? 'on' : '' %>"><%= t.areas %></a>
+      <div class="dd"><button type="button"><%= t.collections %> <%- icon('chev') %></button>
+        <div class="dd-menu">
+          <% const CI = { hot: 'flame', 'price-drop': 'trend', 'high-yield': 'sparkle', 'sea-view': 'globe', 'under-3m': 'key', exclusive: 'gem' };
+             for (const k of Object.keys(CI)) { %><a href="<%= u('/collections/' + k) %>"><%- icon(CI[k]) %><%= d('collections', k) %></a><% } %>
+        </div>
+      </div>
+      <div class="dd"><button type="button">Goodwin <%- icon('chev') %></button>
+        <div class="dd-menu">
+          <a href="<%= u('/about') %>"><%- icon('shield') %><%= t.about %></a>
+          <a href="<%= u('/guide') %>"><%- icon('key') %><%= t.guide %></a>
+          <a href="<%= u('/list-your-property') %>"><%- icon('home') %><%= t.list_property %></a>
+          <a href="<%= u('/contact') %>"><%- icon('chat') %><%= t.contact %></a>
+        </div>
+      </div>
+    </nav>
+    <div class="hd-r">
+      <div class="seg-mini"><% for (const l of LANGS) { %><a href="<%= altUrl(l) %>" class="<%= l === lang ? 'on' : '' %>" hreflang="<%= l %>"><%= l.toUpperCase() %></a><% } %></div>
+      <select class="cur" aria-label="Currency" onchange="setCur(this.value)">
+        <% for (const c of Object.keys(CURRENCIES)) { %><option value="<%= c %>" <%= c === cur ? 'selected' : '' %>><%= CURRENCIES[c] %> <%= c %></option><% } %>
+      </select>
+      <a class="ic-btn" href="<%= u('/favorites') %>" aria-label="<%= t.favorites %>"><%- icon('heart') %><span class="fav-count" hidden>0</span></a>
+      <a class="btn btn-w sm hide-m" href="https://wa.me/<%= settings.whatsapp %>" target="_blank" rel="noopener" data-track="whatsapp"><%- icon('chat') %> WhatsApp</a>
+      <button class="ic-btn burger" type="button" aria-label="Menu" data-menu><%- icon('menu') %></button>
+    </div>
+  </div>
+</header>
+<main>

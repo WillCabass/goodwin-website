@@ -1,0 +1,61 @@
+// Design preview switch: the redesigned templates live in views/v2/ and are shown only to visitors
+// who opt in, so the current design stays the default until the new one is approved.
+//   ?design=new  → sets a cookie and shows v2 for every page (site + admin)
+//   ?design=old  → removes the cookie
+// DESIGN=v2 in the environment makes v2 the default for everyone (after approval).
+const fs = require('fs');
+const path = require('path');
+const { icon } = require('./icons');
+
+const VIEWS = path.join(__dirname, '..', '..', 'views');
+const exists = new Map();
+function hasV2(view) {
+  if (!exists.has(view)) exists.set(view, fs.existsSync(path.join(VIEWS, 'v2', view + '.ejs')));
+  return exists.get(view);
+}
+
+// Cover photo per property type for the category tiles (cached for 10 minutes).
+let covers = { at: 0, map: {} };
+function typeCover(type) {
+  if (Date.now() - covers.at > 600000) {
+    const { db } = require('../db');
+    const rows = db.prepare(`SELECT l.type, (SELECT file FROM listing_photos p WHERE p.listing_id=l.id ORDER BY sort, id LIMIT 1) AS cover
+      FROM listings l WHERE l.status='published' ORDER BY l.featured DESC, l.views DESC, l.id DESC`).all();
+    const map = {};
+    for (const r of rows) if (r.cover && !map[r.type]) map[r.type] = r.cover;
+    covers = { at: Date.now(), map };
+  }
+  return covers.map[type] || null;
+}
+
+// Leads per day for the last n days (CMS dashboard chart).
+function leadsByDay(n = 14) {
+  const { db } = require('../db');
+  const rows = db.prepare(`SELECT date(created_at) d, COUNT(*) n FROM leads WHERE created_at >= date('now', ?) GROUP BY d`).all(`-${n - 1} days`);
+  const map = Object.fromEntries(rows.map(r => [r.d, r.n]));
+  const out = [];
+  for (let i = n - 1; i >= 0; i--) { const d = new Date(Date.now() - i * 864e5).toISOString().slice(0, 10); out.push({ d, n: map[d] || 0 }); }
+  return out;
+}
+
+const DEFAULT_V2 = process.env.DESIGN === 'v2';
+const YEAR = 365 * 24 * 3600 * 1000;
+
+function designSwitch(req, res, next) {
+  const q = req.query.design;
+  let v2 = DEFAULT_V2 ? req.cookies.design !== 'old' : req.cookies.design === 'v2';
+  if (q === 'new' || q === 'v2') { res.cookie('design', 'v2', { maxAge: YEAR, sameSite: 'lax' }); v2 = true; }
+  else if (q === 'old' || q === 'v1') { res.cookie('design', 'old', { maxAge: YEAR, sameSite: 'lax' }); v2 = false; }
+  res.locals.design = v2 ? 'v2' : 'v1';
+  res.locals.icon = icon;
+  res.locals.typeCover = typeCover;
+  res.locals.leadsByDay = leadsByDay;
+  if (v2) {
+    res.set('Vary', 'Cookie');
+    const render = res.render.bind(res);
+    res.render = (view, ...rest) => render(hasV2(view) ? 'v2/' + view : view, ...rest);
+  }
+  next();
+}
+
+module.exports = { designSwitch };

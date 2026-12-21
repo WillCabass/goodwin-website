@@ -1,0 +1,26 @@
+<%- include('partials/head') %>
+<% const R = lang === 'ru'; %>
+<section class="phero">
+  <span class="glow a"></span><span class="glow b"></span><span class="gridbg"></span>
+  <div class="w">
+    <div class="crumbs"><a href="<%= u('/') %>"><%= t.home %></a><%- icon('right') %><%= t.projects %></div>
+    <h1 class="h1"><%- R ? 'Новостройки <em>и проекты</em> Паттайи' : 'New developments <em>& condo projects</em> in Pattaya' %></h1>
+    <p class="lead"><%= R ? 'Цены от застройщика, рассрочка и квоты для иностранцев. Сравним проекты и покажем на месте.' : 'Developer prices, payment plans and foreign quota. We compare projects and show them on site.' %></p>
+    <div class="tabs-row">
+      <a class="<%= !stage?'on':'' %>" href="<%= u('/projects') %>"><%= t.any %> · <%= projects.length %></a>
+      <% for (const s of ['off_plan','under_construction','ready']) { %><a class="<%= stage===s?'on':'' %>" href="<%= u('/projects') %>?stage=<%= s %>"><%= t['stage_' + s] %></a><% } %>
+    </div>
+  </div>
+</section>
+<section class="sec tight soft"><div class="w"><div class="grid g3" data-stagger>
+  <% for (const p of projects) { %>
+  <a class="pc r" href="<%= u('/projects/' + p.slug) %>">
+    <div class="pc-img"><img src="<%= img(p.cover) %>" alt="<%= p.name %>" loading="lazy"><span class="bdg"><%= t['stage_' + p.stage] %><%= p.completion_year ? ' · ' + p.completion_year : '' %></span></div>
+    <div class="pc-b"><h3><%= p.name %></h3>
+      <span class="muted small"><%- icon('pin') %> <%= R ? (p.area_name_ru||p.area_name_en) : p.area_name_en %><%= p.developer ? ' · ' + p.developer : '' %></span>
+      <div class="pc-meta"><span><% if (p.min_price || p.price_from) { %><%= t.from %> <b><%= money(p.min_price || p.price_from, {short:true}) %></b><% } %></span><span class="muted"><%= p.n ? p.n + (R?' в продаже':' available') : '' %></span></div>
+    </div>
+  </a>
+  <% } %>
+</div></div></section>
+<%- include('partials/foot', { ctaBg: 'var(--bg)' }) %>

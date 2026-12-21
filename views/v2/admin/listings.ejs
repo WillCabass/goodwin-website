@@ -1,0 +1,50 @@
+<%- include('_head', { section: 'listings', wide: true }) %>
+<% const STS = ['draft','published','reserved','sold','rented']; const qs = o => '?' + new URLSearchParams(Object.fromEntries(Object.entries({ ...f, ...o }).filter(([k, v]) => v !== '' && v != null && k !== 'design'))); %>
+<div class="phd">
+  <div><h1>Listings <span class="cnt"><%= result.total %></span></h1><p>Everything on the site: sale and rent. Click a row to edit, change the status right in the list.</p></div>
+  <div class="acts"><a class="btn acc" href="/admin/listings/new"><%- icon('plus') %> Add listing</a></div>
+</div>
+<div class="tabs-u">
+  <a href="<%= qs({ status: '', page: '' }) %>" class="<%= !f.status ? 'on' : '' %>">All</a>
+  <% for (const s of STS) { %><a href="<%= qs({ status: s, page: '' }) %>" class="<%= f.status === s ? 'on' : '' %>"><span class="st st-<%= s %>"></span><%= s %></a><% } %>
+</div>
+<form class="toolbar" method="get" data-autosubmit>
+  <% if (f.status) { %><input type="hidden" name="status" value="<%= f.status %>"><% } %>
+  <label class="search"><%- icon('search') %><input name="q" placeholder="Search by ref, title, project…" value="<%= f.q || '' %>"></label>
+  <select class="fsel <%= f.deal ? 'set' : '' %>" name="deal"><option value="">Sale & rent</option><option value="sale" <%= f.deal==='sale'?'selected':'' %>>Sale</option><option value="rent" <%= f.deal==='rent'?'selected':'' %>>Rent</option></select>
+  <select class="fsel <%= f.type ? 'set' : '' %>" name="type"><option value="">Any type</option><% for (const k of Object.keys(DICT.type)) { %><option value="<%= k %>" <%= f.type===k?'selected':'' %>><%= DICT.type[k].en %></option><% } %></select>
+  <select class="fsel <%= f.area ? 'set' : '' %>" name="area"><option value="">Any area</option><% for (const a of areas) { %><option value="<%= a.slug %>" <%= f.area===a.slug?'selected':'' %>><%= a.name_en %></option><% } %></select>
+  <select class="fsel <%= f.agent ? 'set' : '' %>" name="agent"><option value="">Any agent</option><% for (const a of agents) { %><option value="<%= a.id %>" <%= f.agent==a.id?'selected':'' %>><%= a.name %></option><% } %></select>
+  <% if (f.q || f.deal || f.type || f.area || f.agent) { %><a class="lnk small" href="/admin/listings<%= f.status ? '?status=' + f.status : '' %>">Reset</a><% } %>
+  <div class="vt" data-view-toggle><button type="button" class="on" data-v="rows" title="List"><%- icon('list') %></button><button type="button" data-v="grid" title="Grid"><%- icon('grid') %></button></div>
+</form>
+
+<div class="rows" data-view="rows">
+<% for (const l of result.rows) { %>
+  <div class="row" data-href="/admin/listings/<%= l.id %>" data-pal-item="<%= l.ref %> <%= l.title_en %>">
+    <a href="/admin/listings/<%= l.id %>"><img class="th" src="<%= img(l.cover) %>" alt="" loading="lazy"></a>
+    <div class="tt">
+      <h3><a href="/admin/listings/<%= l.id %>"><%= l.title_en %></a></h3>
+      <div class="meta">
+        <code><%= l.ref %></code>
+        <b><%= l.price_sale ? '฿' + l.price_sale.toLocaleString('en-US') : '' %><%= l.price_rent ? (l.price_sale ? ' · ' : '') + '฿' + l.price_rent.toLocaleString('en-US') + '/mo' : '' %></b>
+        <span><%= DICT.type[l.type].en %> · <%= l.bedrooms===0?'studio':l.bedrooms+' BR' %><%= l.area_sqm ? ' · ' + l.area_sqm + ' m²' : '' %></span>
+        <span><%= l.area_name_en || '' %><%= l.project_name ? ' · ' + l.project_name : '' %></span>
+        <span><%- icon('image') %> <%= l.photo_count %> · <%- icon('eye') %> <%= l.views %></span>
+        <% if (l.featured) { %><span class="tag">Featured</span><% } %><% if (l.hot) { %><span class="tag ref">Hot</span><% } %><% if (l.exclusive) { %><span class="tag src">Exclusive</span><% } %>
+      </div>
+    </div>
+    <div class="ra">
+      <form method="post" action="/admin/listings/<%= l.id %>/status"><select name="status" class="st-sel st-<%= l.status %>" onchange="this.form.submit()"><% for (const s of STS) { %><option <%= l.status===s?'selected':'' %>><%= s %></option><% } %></select></form>
+      <a href="/admin/listings/<%= l.id %>"><%- icon('edit') %> Edit</a>
+      <a href="/property/<%= l.slug %>" target="_blank"><%- icon('external') %></a>
+    </div>
+  </div>
+<% } %>
+<% if (!result.rows.length) { %><div class="empty">Nothing found. Try another filter or <a class="lnk" href="/admin/listings/new">add a listing</a>.</div><% } %>
+</div>
+<div class="gv" data-view="grid" hidden>
+<% for (const l of result.rows) { %><a class="card" href="/admin/listings/<%= l.id %>"><img src="<%= img(l.cover) %>" alt="" loading="lazy"><div class="cb"><h3><%= l.title_en %></h3><div class="meta"><span><%= l.price_sale ? '฿' + l.price_sale.toLocaleString('en-US') : (l.price_rent ? '฿' + l.price_rent.toLocaleString('en-US') + '/mo' : '') %></span><span class="st st-<%= l.status %>"><%= l.status %></span></div><div class="meta"><code><%= l.ref %></code><span><%= l.area_name_en || '' %></span></div></div></a><% } %>
+</div>
+<% if (result.pages > 1) { %><div class="pager"><% for (let i=1;i<=result.pages;i++) { if (i === 1 || i === result.pages || Math.abs(i - result.page) <= 3) { %><a class="<%= i===result.page?'on':'' %>" href="<%= qs({ page: i }) %>"><%= i %></a><% } else if (Math.abs(i - result.page) === 4) { %><a>…</a><% } } %></div><% } %>
+<%- include('_foot') %>

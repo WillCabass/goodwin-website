@@ -24,6 +24,8 @@ app.get('/healthz', (req, res) => res.type('text/plain').send('ok'));
 app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 app.use(express.json({ limit: '1mb' }));
 app.use(cookieParser());
+// Redesign preview (views/v2): ?design=new / ?design=old
+app.use(require('./src/lib/design').designSwitch);
 app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '30d', immutable: true }));
 app.use(express.static(path.join(__dirname, 'public'), { maxAge: '1h' }));
 app.use('/vendor/leaflet', express.static(path.join(__dirname, 'node_modules', 'leaflet', 'dist'), { maxAge: '30d' }));

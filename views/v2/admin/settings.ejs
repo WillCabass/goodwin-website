@@ -1,0 +1,118 @@
+<%- include('_head', { section: 'settings' }) %>
+<%
+  const KNOWN = ['company_name','tagline_en','tagline_ru','founded','years','google_rating','google_reviews','phone','whatsapp','line_id','telegram','email','address','facebook','instagram','youtube','kommo_webhook','telegram_bot_token','telegram_chat_id','gtm_id','meta_pixel_id','head_code','rate_USD','rate_EUR','rate_RUB','rate_CNY'];
+  const extra = Object.keys(s).filter(k => !KNOWN.includes(k));
+  const on = v => v && String(v).trim() !== '';
+  const fld = (name, label, o = {}) => `<label><span class="lb">${label}${o.hint ? ` <small>· ${o.hint}</small>` : ''}</span>${o.area ? `<textarea name="${name}" rows="${o.rows || 4}" class="${o.code ? 'code' : ''}" placeholder="${esc(o.ph || '')}">${esc(s[name] ?? '')}</textarea>` : `<input name="${name}" value="${esc(s[name] ?? '')}" placeholder="${esc(o.ph || '')}"${o.type ? ` type="${o.type}"` : ''}>`}${o.help ? `<span class="help">${o.help}</span>` : ''}</label>`;
+  const TABS = [
+    ['main', 'Main', 'home', true],
+    ['contacts', 'Contacts', 'phone', on(s.phone) && on(s.whatsapp)],
+    ['forms', 'Forms & leads', 'inbox', on(s.kommo_webhook) || on(s.telegram_bot_token)],
+    ['analytics', 'Analytics', 'trend', on(s.gtm_id) || on(s.meta_pixel_id)],
+    ['seo', 'SEO', 'search', true],
+    ['currency', 'Currency', 'globe', true],
+    ['more', 'More', 'settings', on(s.head_code)],
+  ];
+%>
+<div class="phd">
+  <div><h1>Site settings</h1><p>Company details, contacts, lead routing, analytics and code. Changes apply to the whole site right after saving.</p></div>
+  <div class="acts"><a class="btn ghost" href="/" target="_blank"><%- icon('external') %> Open site</a></div>
+</div>
+<form method="post" class="f" data-dirty data-settings>
+<div class="set">
+  <nav class="set-nav">
+    <% for (const [k, lbl, ic, ok] of TABS) { %><a href="#<%= k %>" data-set-tab="<%= k %>"><%- icon(ic) %><%= lbl %><span class="dot <%= ok ? '' : 'off' %>" title="<%= ok ? 'Configured' : 'Not configured' %>"></span></a><% } %>
+  </nav>
+  <div>
+    <section class="set-pane" data-set-pane="main">
+      <h2>Main</h2><p class="sub">How the company is named and presented across the site and in search results.</p>
+      <div class="set-sec"><h3>Company</h3><p>Shown in the page titles, footer and structured data.</p>
+        <%- fld('company_name', 'Company name') %>
+        <div class="g2"><%- fld('tagline_en', 'Tagline EN', { help: 'Title of the home page in search results' }) %><%- fld('tagline_ru', 'Tagline RU') %></div>
+      </div>
+      <div class="set-sec"><h3>Trust numbers</h3><p>Used in the hero, the about page and the stats blocks.</p>
+        <div class="g4"><%- fld('founded', 'Founded') %><%- fld('years', 'Years on market') %><%- fld('google_rating', 'Google rating') %><%- fld('google_reviews', 'Reviews') %></div>
+      </div>
+    </section>
+
+    <section class="set-pane" data-set-pane="contacts" hidden>
+      <h2>Contacts</h2><p class="sub">Buttons on every listing, the sticky mobile bar and the footer use these.</p>
+      <div class="set-sec"><h3>Messengers & phone</h3><p>WhatsApp: digits with country code, no plus. LINE: the ID with @.</p>
+        <div class="g2"><%- fld('phone', 'Phone', { ph: '+66 83 633 3300' }) %><%- fld('whatsapp', 'WhatsApp', { ph: '66836333300' }) %><%- fld('line_id', 'LINE ID', { ph: '@realgoodwin' }) %><%- fld('telegram', 'Telegram username', { ph: '@goodwin' }) %></div>
+        <%- fld('email', 'Email', { type: 'email' }) %>
+        <%- fld('address', 'Office address') %>
+      </div>
+      <div class="set-sec"><h3>Social networks</h3><p>Links in the footer and in the company structured data.</p>
+        <%- fld('facebook', 'Facebook', { ph: 'https://facebook.com/…' }) %><%- fld('instagram', 'Instagram', { ph: 'https://instagram.com/…' }) %><%- fld('youtube', 'YouTube', { ph: 'https://youtube.com/@…' }) %>
+      </div>
+    </section>
+
+    <section class="set-pane" data-set-pane="forms" hidden>
+      <h2>Forms & leads</h2><p class="sub">Where leads from all site forms go. Every lead is always saved in Leads; the services below get a copy instantly.</p>
+      <div class="svc-list">
+        <a class="svc" href="#kommo" data-jump><span class="lg" style="background:#4C8BF5">K</span><span><b>Kommo / webhook</b><small class="<%= on(s.kommo_webhook) ? 'on' : 'off' %>"><%= on(s.kommo_webhook) ? '● Connected' : 'Not connected' %></small></span></a>
+        <a class="svc" href="#tg" data-jump><span class="lg" style="background:#2AABEE">T</span><span><b>Telegram bot</b><small class="<%= on(s.telegram_bot_token) && on(s.telegram_chat_id) ? 'on' : 'off' %>"><%= on(s.telegram_bot_token) && on(s.telegram_chat_id) ? '● Connected' : 'Not connected' %></small></span></a>
+        <a class="svc" href="/admin/leads"><span class="lg" style="background:#111">G</span><span><b>Goodwin CMS</b><small class="on">● Always on</small></span></a>
+      </div>
+      <div class="set-sec" id="kommo"><h3>Webhook · Kommo, Make, Zapier, n8n</h3><p>Every lead is POSTed as JSON: name, phone, email, messenger, message, listing_ref, price, page_url, utm_*, gclid, fbclid.</p>
+        <%- fld('kommo_webhook', 'Webhook URL', { ph: 'https://…' }) %>
+      </div>
+      <div class="set-sec" id="tg"><h3>Telegram notifications</h3><p>Create a bot with @BotFather, add it to your team chat and paste the token and chat ID.</p>
+        <div class="g2"><%- fld('telegram_bot_token', 'Bot token') %><%- fld('telegram_chat_id', 'Chat ID', { ph: '-100…' }) %></div>
+      </div>
+    </section>
+
+    <section class="set-pane" data-set-pane="analytics" hidden>
+      <h2>Analytics</h2><p class="sub">Counters are added to every page of the site.</p>
+      <div class="svc-list">
+        <div class="svc"><span class="lg" style="background:#246FDB">GTM</span><span><b>Google Tag Manager</b><small class="<%= on(s.gtm_id) ? 'on' : 'off' %>"><%= on(s.gtm_id) ? '● ' + s.gtm_id : 'Not connected' %></small></span></div>
+        <div class="svc"><span class="lg" style="background:#0866FF">M</span><span><b>Meta Pixel</b><small class="<%= on(s.meta_pixel_id) ? 'on' : 'off' %>"><%= on(s.meta_pixel_id) ? '● ' + s.meta_pixel_id : 'Not connected' %></small></span></div>
+      </div>
+      <div class="set-sec"><h3>Counters</h3><p>GA4, Google Ads conversions and Yandex Metrica are best added inside GTM.</p>
+        <div class="g2"><%- fld('gtm_id', 'GTM container ID', { ph: 'GTM-XXXXXXX' }) %><%- fld('meta_pixel_id', 'Meta Pixel ID', { ph: '1234567890' }) %></div>
+      </div>
+      <div class="set-sec"><h3>Events sent to dataLayer</h3><p>Use them as triggers and conversions in GTM.</p>
+        <div class="chk">
+          <div><code>generate_lead</code><span class="r">any form sent · form, listing_id</span></div>
+          <div><code>contact_click</code><span class="r">WhatsApp, LINE, call, Telegram · channel</span></div>
+          <div><code>add_to_wishlist</code><span class="r">listing saved to favourites</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="set-pane" data-set-pane="seo" hidden>
+      <h2>SEO</h2><p class="sub">What search engines see. Area landing pages and their texts are edited in <a class="lnk" href="/admin/areas">Areas & SEO</a>; listing titles and descriptions in each listing.</p>
+      <div class="set-sec"><h3>Files for search engines</h3><p>Generated automatically from published listings, projects and areas.</p>
+        <div class="chk">
+          <a href="/sitemap.xml" target="_blank"><%- icon('check') %><span>sitemap.xml</span><span class="r"><%= baseUrl %>/sitemap.xml ↗</span></a>
+          <a href="/robots.txt" target="_blank"><%- icon('check') %><span>robots.txt</span><span class="r"><%= baseUrl %>/robots.txt ↗</span></a>
+          <div><%- icon('check') %><span>Canonical, hreflang EN/RU, Open Graph</span><span class="r">on every page</span></div>
+          <div><%- icon('check') %><span>Structured data</span><span class="r">RealEstateListing, FAQPage, RealEstateAgent</span></div>
+        </div>
+      </div>
+      <div class="set-sec"><h3>Search Console</h3><p>Submit <code><%= baseUrl %>/sitemap.xml</code> in Google Search Console → Sitemaps. One-click submission is being added separately.</p>
+        <a class="btn ghost" href="https://search.google.com/search-console/sitemaps" target="_blank" rel="noopener"><%- icon('external') %> Open Search Console</a>
+      </div>
+    </section>
+
+    <section class="set-pane" data-set-pane="currency" hidden>
+      <h2>Currency</h2><p class="sub">Prices are stored in Thai baht. Visitors can switch to other currencies “for reference”.</p>
+      <div class="set-sec"><h3>Rates · 1 THB = …</h3><p>Update monthly or when the rate moves noticeably.</p>
+        <div class="g4"><% for (const c of ['USD','EUR','RUB','CNY']) { %><%- fld('rate_' + c, c) %><% } %></div>
+      </div>
+    </section>
+
+    <section class="set-pane" data-set-pane="more" hidden>
+      <h2>More</h2><p class="sub">Custom code and other settings.</p>
+      <div class="set-sec"><h3>HTML code in &lt;head&gt;</h3><p>Verification meta tags, chat widgets, extra counters. Added to every page.</p>
+        <%- fld('head_code', 'Code', { area: true, code: true, rows: 8, ph: '<meta name="google-site-verification" content="…">' }) %>
+      </div>
+      <% if (extra.length) { %><div class="set-sec"><h3>Other settings</h3><p>Added by recent features.</p>
+        <div class="g2"><% for (const k of extra) { %><%- fld(k, k.replace(/_/g, ' ')) %><% } %></div>
+      </div><% } %>
+    </section>
+  </div>
+</div>
+<div class="savebar"><div class="in"><span>You have unsaved changes</span><button type="reset" class="btn ghost" data-reset>Discard</button><button class="btn acc"><%- icon('save') %> Save changes</button></div></div>
+</form>
+<%- include('_foot') %>

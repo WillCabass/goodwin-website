@@ -1,0 +1,42 @@
+<%- include('partials/head') %>
+<% const R = lang === 'ru'; %>
+<section class="phero">
+  <span class="glow a"></span><span class="glow b"></span><span class="gridbg"></span>
+  <div class="w">
+    <div class="crumbs"><a href="<%= u('/') %>"><%= t.home %></a><%- icon('right') %><%= t.about %></div>
+    <div class="chip-live"><%= R ? 'Goodwin Properties · с 2014' : 'Goodwin Properties · since 2014' %></div>
+    <h1 class="h1"><%= c.title %></h1>
+    <p class="lead"><%= c.lead %></p>
+    <div class="stats4" data-stagger>
+      <div class="r"><b><%= settings.founded || 2014 %></b><span><%= R?'год основания':'founded' %></span></div>
+      <div class="r"><b><%= settings.years %>+</b><span><%= t.years_on_market %></span></div>
+      <div class="r"><b data-count="<%= total %>"><%= total %></b><span><%= t.properties_word %></span></div>
+      <div class="r"><b>3</b><span><%= R?'языка: RU · EN · TH':'languages: EN · RU · TH' %></span></div>
+    </div>
+  </div>
+</section>
+<section class="sec"><div class="w two">
+  <div class="prose r"><%- c.body %>
+    <div class="svc">
+      <% for (const [h, p] of c.services) { %><div class="spot"><span class="sp"></span><h3><%= h %></h3><p><%= p %></p></div><% } %>
+    </div>
+  </div>
+  <div class="panel sticky r" style="--d:.1s">
+    <p class="kicker"><%= R?'Наш офис':'Our office' %></p>
+    <p class="muted" style="margin-bottom:16px"><%- icon('pin') %> <%= settings.address %></p>
+    <div class="c-btns">
+      <a class="btn btn-w" href="https://wa.me/<%= settings.whatsapp %>" target="_blank" rel="noopener" data-track="whatsapp"><%- icon('chat') %> WhatsApp</a>
+      <a class="btn btn-l" href="https://line.me/R/ti/p/<%= encodeURIComponent(settings.line_id) %>" target="_blank" rel="noopener" data-track="line">LINE</a>
+      <a class="btn btn-s full2" href="tel:<%= settings.phone.replace(/\s/g,'') %>" data-track="call"><%- icon('phone') %> <%= settings.phone %></a>
+    </div>
+    <%- include('partials/lead-form', { leadOpts: { kind: 'callback', title: R?'Задайте вопрос':'Ask us anything', email: false } }) %>
+  </div>
+</div></section>
+<% if (team.length) { %>
+<section class="sec soft"><div class="w">
+  <div class="sec-h r"><div><p class="kicker"><%= R?'Люди':'People' %></p><h2 class="h2"><%= R?'Команда':'Our team' %></h2></div></div>
+  <div class="team" data-stagger><% for (const m of team) { %><div class="member r"><div class="ph"><img src="<%= img(m.photo) %>" alt="<%= m.name %>" loading="lazy"></div><b><%= m.name %></b><span class="small muted"><%= m.languages || '' %></span><% if (m.whatsapp) { %><a class="link small" href="https://wa.me/<%= m.whatsapp %>" target="_blank" rel="noopener" data-track="whatsapp"><%- icon('chat') %> WhatsApp</a><% } %></div><% } %></div>
+</div></section>
+<% } %>
+<script type="application/ld+json"><%- JSON.stringify({ '@context': 'https://schema.org', '@type': 'RealEstateAgent', name: 'Goodwin Properties', legalName: 'Goodwin Properties Co., Ltd.', url: baseUrl, telephone: settings.phone, foundingDate: settings.founded || '2014', address: { '@type': 'PostalAddress', streetAddress: '29/1124 Riviera Jomtien CU17, Moo 12', addressLocality: 'Nongprue, Banglamung', addressRegion: 'Chonburi', postalCode: '20150', addressCountry: 'TH' }, areaServed: 'Pattaya', knowsLanguage: ['en', 'ru', 'th'], sameAs: [settings.facebook, settings.instagram].filter(Boolean) }).replace(/</g, '\\u003c') %></script>
+<%- include('partials/foot', { ctaBg: 'var(--bg)' }) %>

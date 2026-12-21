@@ -1,0 +1,25 @@
+<%- include('partials/head') %>
+<% const R = lang === 'ru'; %>
+<section class="phero" style="padding-bottom:80px">
+  <span class="glow a"></span><span class="glow b"></span><span class="gridbg"></span>
+  <div class="w two">
+    <div>
+      <div class="crumbs"><a href="<%= u('/') %>"><%= t.home %></a><%- icon('right') %><%= t.contact %></div>
+      <div class="chip-live"><%= R ? 'На связи 7 дней в неделю' : 'Online 7 days a week' %></div>
+      <h1 class="h1"><%- R ? 'Напишите нам. <em>Ответим за 15 минут.</em>' : 'Message us. <em>We reply in 15 minutes.</em>' %></h1>
+      <div class="cgrid" data-stagger>
+        <a class="ccard r" href="https://wa.me/<%= settings.whatsapp %>" target="_blank" rel="noopener" data-track="whatsapp"><span class="ico wa"><%- icon('chat') %></span><span><small>WhatsApp</small><b>+<%= settings.whatsapp %></b></span></a>
+        <a class="ccard r" href="https://line.me/R/ti/p/<%= encodeURIComponent(settings.line_id) %>" target="_blank" rel="noopener" data-track="line"><span class="ico ln">L</span><span><small>LINE</small><b><%= settings.line_id %></b></span></a>
+        <a class="ccard r" href="tel:<%= settings.phone.replace(/\s/g,'') %>" data-track="call"><span class="ico"><%- icon('phone') %></span><span><small><%= t.call %></small><b><%= settings.phone %></b></span></a>
+        <a class="ccard r" href="mailto:<%= settings.email %>"><span class="ico" style="background:var(--teal)"><%- icon('inbox') %></span><span><small>Email</small><b><%= settings.email %></b></span></a>
+      </div>
+      <p class="lead" style="margin-top:24px"><%- icon('pin') %> <%= settings.address %></p>
+    </div>
+    <div class="panel r" style="--d:.1s"><%- include('partials/lead-form', { leadOpts: { kind: 'callback', title: R?'Напишите нам':'Send us a message' } }) %></div>
+  </div>
+</section>
+<% if (team.length) { %><section class="sec"><div class="w">
+  <div class="sec-h r"><div><p class="kicker"><%= R?'Люди':'People' %></p><h2 class="h2"><%= R?'Команда':'Our team' %></h2></div></div>
+  <div class="team" data-stagger><% for (const m of team) { %><div class="member r"><div class="ph"><img src="<%= img(m.photo) %>" alt="<%= m.name %>" loading="lazy"></div><b><%= m.name %></b><span class="small muted"><%= m.languages || '' %></span><% if (m.whatsapp) { %><a class="link small" href="https://wa.me/<%= m.whatsapp %>" target="_blank" rel="noopener" data-track="whatsapp"><%- icon('chat') %> WhatsApp</a><% } %></div><% } %></div>
+</div></section><% } %>
+<%- include('partials/foot', { ctaBg: '#fff' }) %>

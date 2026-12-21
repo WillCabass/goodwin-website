@@ -1,0 +1,21 @@
+<%- include('partials/head') %>
+<% const R = lang === 'ru'; %>
+<section class="phero">
+  <span class="glow a"></span><span class="glow b"></span><span class="gridbg"></span>
+  <div class="w two">
+    <div>
+      <div class="crumbs"><a href="<%= u('/') %>"><%= t.home %></a><%- icon('right') %><%= t.list_property %></div>
+      <p class="kicker"><%= R ? 'Собственникам' : 'For owners' %></p>
+      <h1 class="h1"><%= t.valuation_title %></h1>
+      <p class="lead"><%= t.valuation_sub %></p>
+      <div class="steps" style="margin-top:32px">
+        <div class="step r"><div><h3><%= R?'Заявка':'Send a request' %></h3><p><%= R?'Оставьте контакты и пару слов об объекте.':'Leave your contacts and a few words about the property.' %></p><span class="tag"><%= R ? '2 минуты' : '2 minutes' %></span></div></div>
+        <div class="step r"><div><h3><%= R?'Оценка за 24 часа':'Valuation in 24h' %></h3><p><%= R?'Сравним с реальными сделками и активными предложениями.':'Based on real deals and active competing listings.' %></p><span class="tag"><%= R ? 'бесплатно' : 'free' %></span></div></div>
+        <div class="step r"><div><h3><%= R?'Съёмка и публикация':'Photos & launch' %></h3><p><%= R?'Фото, видео, 3D-тур, реклама в Google и Meta.':'Photos, video, 360° tour, Google & Meta ads.' %></p><span class="tag"><%= R ? '3–5 дней' : '3–5 days' %></span></div></div>
+        <div class="step r"><div><h3><%= R?'Сделка':'Closing' %></h3><p><%= R?'Проводим показы, ведём переговоры и переоформление.':'Viewings, negotiation and Land Office transfer.' %></p><span class="tag"><%= R ? 'под ключ' : 'turnkey' %></span></div></div>
+      </div>
+    </div>
+    <div class="panel sticky r" style="--d:.1s"><%- include('partials/lead-form', { leadOpts: { kind: 'list_property', title: t.get_valuation, button: t.get_valuation, message: R ? 'Проект / район, тип, площадь, желаемая цена:' : 'Project / area, type, size, asking price:' } }) %></div>
+  </div>
+</section>
+<%- include('partials/foot', { ctaBg: '#fff' }) %>

@@ -1,0 +1,35 @@
+<%- include('_head', { section: 'areas' }) %>
+<% const e = edit || {}; const faqText = (j) => { try { return JSON.parse(j || '[]').map(x => x[0] + ' :: ' + x[1]).join('\n'); } catch { return ''; } }; %>
+<div class="phd">
+  <div><h1>Areas & SEO</h1><p>Each area gets landing pages like <code>/buy/jomtien</code>, <code>/buy/condo/jomtien</code>, <code>/rent/jomtien</code> in EN and RU. The intro shows under the H1, the SEO text and FAQ below the listings.</p></div>
+  <div class="acts"><% if (edit) { %><a class="btn ghost" href="/admin/areas"><%- icon('plus') %> New area</a><% } %></div>
+</div>
+<div class="cols" style="grid-template-columns:1fr 1.25fr">
+  <div class="rows">
+    <% for (const a of rows) { %><a class="row" href="?edit=<%= a.id %>" data-pal-item="<%= a.name_en %>" style="grid-template-columns:36px 1fr auto;<%= edit && edit.id === a.id ? 'background:var(--bg)' : '' %>">
+      <span class="muted small"><%= String(a.sort).padStart(2, '0') %></span>
+      <div class="tt"><h3><%= a.name_en %> <span class="muted" style="font-weight:400"><%= a.name_ru || '' %></span></h3><div class="meta"><code>/<%= a.slug %></code><span><b><%= a.n %></b> listings</span><% if (a.seo_en) { %><span class="st st-published">SEO text</span><% } else { %><span class="st st-draft">no SEO text</span><% } %></div></div>
+      <span class="ra"><%- icon('edit') %></span>
+    </a><% } %>
+  </div>
+  <form method="post" action="/admin/areas/save" class="f" data-dirty>
+    <div class="blk-h"><h2><%= edit ? edit.name_en : 'New area' %></h2><% if (edit) { %><a href="/buy/<%= edit.slug %>" target="_blank">Open page ↗</a><% } %></div>
+    <input type="hidden" name="id" value="<%= e.id || '' %>">
+    <div class="g2"><label><span class="lb">Name EN *</span><input name="name_en" required value="<%= e.name_en || '' %>"></label><label><span class="lb">Name RU</span><input name="name_ru" value="<%= e.name_ru || '' %>"></label>
+    <label><span class="lb">Slug</span><input name="slug" value="<%= e.slug || '' %>"></label><label><span class="lb">Sort</span><input name="sort" type="number" value="<%= e.sort || 0 %>"></label></div>
+    <div class="lt" data-tabs><button type="button" class="on" data-tab="en">English</button><button type="button" data-tab="ru">Русский</button></div>
+    <div data-pane="en">
+      <label><span class="lb">Intro</span><textarea name="intro_en" rows="2"><%= e.intro_en || '' %></textarea></label>
+      <label><span class="lb">SEO text <small>· HTML allowed</small></span><textarea class="code" name="seo_en" rows="9"><%= e.seo_en || '' %></textarea></label>
+      <label><span class="lb">FAQ <small>· one per line: Question :: Answer</small></span><textarea class="code" name="faq_en" rows="5"><%= faqText(e.faq_en) %></textarea></label>
+    </div>
+    <div data-pane="ru" hidden>
+      <label><span class="lb">Интро</span><textarea name="intro_ru" rows="2"><%= e.intro_ru || '' %></textarea></label>
+      <label><span class="lb">SEO-текст <small>· можно HTML</small></span><textarea class="code" name="seo_ru" rows="9"><%= e.seo_ru || '' %></textarea></label>
+      <label><span class="lb">FAQ <small>· по строке: Вопрос :: Ответ</small></span><textarea class="code" name="faq_ru" rows="5"><%= faqText(e.faq_ru) %></textarea></label>
+    </div>
+    <p class="help">FAQ is shown on the page and as FAQ rich results in Google.</p>
+    <p style="margin-top:20px"><button class="btn acc"><%- icon('save') %> Save</button> <% if (edit) { %><a class="lnk small" style="margin-left:12px" href="/admin/areas">Cancel</a><% } %></p>
+  </form>
+</div>
+<%- include('_foot') %>

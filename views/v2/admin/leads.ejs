@@ -1,0 +1,70 @@
+<%- include('_head', { section: 'leads', wide: true }) %>
+<% const STS = [['new','New'],['in_progress','In progress'],['won','Won'],['lost','Lost'],['spam','Spam']];
+   const src = l => l.utm_source || (l.gclid ? 'google' : (l.fbclid ? 'facebook' : 'direct'));
+   const ini = n => (n || '?').split(' ').map(x => x[0]).join('').slice(0,2).toUpperCase(); %>
+<div class="phd">
+  <div><h1>Leads <span class="cnt"><%= rows.length %></span></h1><p>Every form on the site lands here with its source (UTM, gclid, fbclid). Drag a card to change its status, click it for details.</p></div>
+  <div class="acts"><a class="btn ghost" href="/admin/leads.csv"><%- icon('download') %> Export CSV</a></div>
+</div>
+<form class="toolbar" method="get" data-autosubmit>
+  <label class="search"><%- icon('search') %><input placeholder="Filter by name, phone, message…" data-filter-rows></label>
+  <select class="fsel <%= f.kind ? 'set' : '' %>" name="kind"><option value="">Any form</option><% for (const s of ['enquiry','viewing','request','valuation','list_property','callback']) { %><option <%= f.kind===s?'selected':'' %>><%= s %></option><% } %></select>
+  <select class="fsel <%= f.status ? 'set' : '' %>" name="status"><option value="">Any status</option><% for (const [s, lbl] of STS) { %><option value="<%= s %>" <%= f.status===s?'selected':'' %>><%= lbl %></option><% } %></select>
+  <div class="vt" data-view-toggle data-key="gw_leads_view"><button type="button" class="on" data-v="board" title="Board"><%- icon('board') %></button><button type="button" data-v="table" title="Table"><%- icon('table') %></button></div>
+</form>
+
+<div class="board" data-view="board">
+  <% for (const [s, lbl] of STS) { const list = rows.filter(l => l.status === s); %>
+  <div class="col" data-col="<%= s %>">
+    <div class="col-h"><b><span class="st st-<%= s %>"></span> <%= lbl %></b><span data-col-n><%= list.length %></span></div>
+    <% for (const l of list) { %>
+    <div class="lcard" draggable="true" data-lead="<%= l.id %>" data-assigned="<%= l.assigned_to || '' %>" data-note="<%= l.note || '' %>" data-filter-text="<%= [l.name, l.phone, l.email, l.message, l.ref].join(' ').toLowerCase() %>">
+      <h4><%= l.name || 'No name' %></h4>
+      <div class="pl"><a href="tel:<%= l.phone %>"><%= l.phone %></a><% if (l.phone) { %><a class="wa" href="https://wa.me/<%= (l.phone||'').replace(/\D/g,'') %>" target="_blank">WhatsApp</a><% } %><% if (l.messenger) { %><span class="muted">prefers <%= l.messenger %></span><% } %></div>
+      <% if (l.message) { %><div class="msg"><%= l.message %></div><% } %>
+      <div class="ft"><span class="tag src"><%= src(l) %></span><span class="tag"><%= l.kind %></span><% if (l.ref) { %><span class="tag ref"><%= l.ref %></span><% } %><span><%= l.created_at.slice(5,16) %></span>
+        <% if (l.agent) { %><span class="ag" title="<%= l.agent %>"><span class="ava"><%= ini(l.agent) %></span></span><% } %></div>
+      <template data-detail>
+        <dl>
+          <dt>Name</dt><dd><%= l.name || '—' %></dd><dt>Phone</dt><dd><a class="lnk" href="tel:<%= l.phone %>"><%= l.phone %></a></dd>
+          <dt>Email</dt><dd><%= l.email || '—' %></dd><dt>Messenger</dt><dd><%= l.messenger || '—' %></dd>
+          <dt>Form</dt><dd><%= l.kind %></dd><% if (l.ref) { %><dt>Listing</dt><dd><a class="lnk" href="/admin/listings/<%= l.listing_id %>"><%= l.ref %></a> <%= l.title_en || '' %></dd><% } %>
+          <dt>Message</dt><dd><%= l.message || '—' %></dd>
+          <dt>Source</dt><dd><%= src(l) %><%= l.utm_medium ? ' / ' + l.utm_medium : '' %><%= l.utm_campaign ? ' · ' + l.utm_campaign : '' %><%= l.utm_term ? ' · ' + l.utm_term : '' %><%= l.gclid ? ' · gclid ✓' : '' %><%= l.fbclid ? ' · fbclid ✓' : '' %></dd>
+          <dt>Page</dt><dd class="small"><%= l.page_url || '—' %></dd><dt>Created</dt><dd><%= l.created_at %></dd>
+          <% if (l.forwarded) { %><dt>Forwarded</dt><dd><%= l.forwarded %></dd><% } %>
+        </dl>
+        <form method="post" action="/admin/leads/<%= l.id %>" class="f">
+          <label><span class="lb">Status</span><select name="status"><% for (const [s2, lb2] of STS) { %><option value="<%= s2 %>" <%= l.status===s2?'selected':'' %>><%= lb2 %></option><% } %></select></label>
+          <label><span class="lb">Agent</span><select name="assigned_to"><option value="">—</option><% for (const a of agents) { %><option value="<%= a.id %>" <%= l.assigned_to===a.id?'selected':'' %>><%= a.name %></option><% } %></select></label>
+          <label><span class="lb">Note</span><textarea name="note" rows="3"><%= l.note || '' %></textarea></label>
+          <button class="btn acc full"><%- icon('save') %> Save</button>
+        </form>
+      </template>
+    </div>
+    <% } %>
+  </div>
+  <% } %>
+</div>
+
+<div data-view="table" hidden style="overflow-x:auto">
+<table class="ltbl">
+<tr><th>Date</th><th>Contact</th><th>Form / listing</th><th>Message</th><th>Source</th><th>Status · agent · note</th></tr>
+<% for (const l of rows) { %><tr data-filter-text="<%= [l.name, l.phone, l.email, l.message, l.ref].join(' ').toLowerCase() %>">
+  <td class="nowrap small muted"><%= l.created_at.slice(0,16) %></td>
+  <td><b><%= l.name || '—' %></b><br><a class="lnk" href="tel:<%= l.phone %>"><%= l.phone %></a><% if (l.phone) { %> · <a class="lnk" href="https://wa.me/<%= (l.phone||'').replace(/\D/g,'') %>" target="_blank">WA</a><% } %><br><span class="muted small"><%= l.email || '' %> <%= l.messenger ? '· ' + l.messenger : '' %></span></td>
+  <td><%= l.kind %><% if (l.ref) { %><br><a class="lnk" href="/admin/listings/<%= l.listing_id %>"><%= l.ref %></a><% } %></td>
+  <td style="max-width:280px" class="small"><%= l.message || '' %></td>
+  <td class="small"><span class="tag src"><%= src(l) %></span><%= l.utm_medium ? ' / ' + l.utm_medium : '' %><br><span class="muted"><%= l.utm_campaign || '' %><%= l.utm_term ? ' · ' + l.utm_term : '' %></span><% if (l.gclid) { %><br><span class="muted">gclid ✓</span><% } %></td>
+  <td><form method="post" action="/admin/leads/<%= l.id %>" class="lupd">
+    <select name="status" class="st-sel st-<%= l.status %>"><% for (const [s, lbl] of STS) { %><option value="<%= s %>" <%= l.status===s?'selected':'' %>><%= lbl %></option><% } %></select>
+    <select name="assigned_to"><option value="">— agent —</option><% for (const a of agents) { %><option value="<%= a.id %>" <%= l.assigned_to===a.id?'selected':'' %>><%= a.name %></option><% } %></select>
+    <input name="note" placeholder="note" value="<%= l.note || '' %>">
+    <button class="btn sm">OK</button></form></td>
+</tr><% } %>
+<% if (!rows.length) { %><tr><td colspan="6" class="muted">No leads yet.</td></tr><% } %>
+</table>
+</div>
+<div class="scrim" data-scrim></div>
+<aside class="drawer" data-drawer><div class="dh"><h2 style="font-size:20px" data-drawer-title>Lead</h2><button class="icb" type="button" data-drawer-close><%- icon('x') %></button></div><div class="db" data-drawer-body></div></aside>
+<%- include('_foot') %>

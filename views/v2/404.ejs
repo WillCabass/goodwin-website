@@ -1,0 +1,10 @@
+<%- include('partials/head') %>
+<section class="phero" style="min-height:70vh;display:flex;align-items:center">
+  <span class="glow a"></span><span class="glow b"></span><span class="gridbg"></span>
+  <div class="w center">
+    <div style="font-size:clamp(100px,18vw,220px);font-weight:700;letter-spacing:-.05em;line-height:.9;color:rgba(255,255,255,.08)">404</div>
+    <h1 class="h1" style="font-size:clamp(28px,3.6vw,44px)"><%= lang==='ru'?'Страница не найдена или объект снят с продажи.':'Page not found or the property is no longer available.' %></h1>
+    <p style="margin-top:28px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><a class="btn btn-c" href="<%= u('/buy') %>"><%= t.buy %> <%- icon('arrow','arrow') %></a><a class="btn btn-g" href="<%= u('/') %>"><%= t.home %></a></p>
+  </div>
+</section>
+<%- include('partials/foot', { ctaBg: '#fff' }) %>

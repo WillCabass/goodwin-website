@@ -1,0 +1,29 @@
+<%- include('partials/head') %>
+<% const R = lang === 'ru'; %>
+<section class="phero">
+  <span class="glow a"></span><span class="gridbg"></span>
+  <div class="w">
+    <div class="crumbs"><a href="<%= u('/') %>"><%= t.home %></a><%- icon('right') %><%= t.areas %></div>
+    <h1 class="h1"><%= t.area_guides %></h1>
+    <p class="lead"><%= R?'Где купить или снять жильё в Паттайе: коротко о каждом районе, цены и объекты в продаже.':'Where to buy or rent in Pattaya: a short guide to every district with live prices and listings.' %></p>
+    <div class="tabs-row"><% for (const a of areas) { %><a href="#<%= a.slug %>"><%= loc(a,'name') %></a><% } %></div>
+  </div>
+</section>
+<section class="sec tight soft">
+  <div class="w acards">
+    <% areas.forEach((a, i) => { const s = stats.find(x => x.slug === a.slug) || {}; %>
+    <article class="acard r spot" id="<%= a.slug %>"><span class="sp"></span>
+      <span class="num"><%= String(i + 1).padStart(2, '0') %></span>
+      <h2><a href="<%= u('/buy/' + a.slug) %>"><%= loc(a,'name') %></a></h2>
+      <p><%= loc(a,'intro') %></p>
+      <ul class="ameta">
+        <li><span><%= t.for_sale %></span><b><%= s.n_sale || 0 %></b></li>
+        <li><span><%= t.for_rent %></span><b><%= s.n_rent || 0 %></b></li>
+        <li><span><%= t.median_sale %></span><b><%= s.median_sale ? money(s.median_sale, {short:true}) : '—' %></b></li>
+      </ul>
+      <div class="acts"><a class="btn btn-k sm" href="<%= u('/buy/' + a.slug) %>"><%= t.buy %> <%- icon('arrow','arrow') %></a><a class="btn btn-s sm" href="<%= u('/rent/' + a.slug) %>"><%= t.rent %></a></div>
+    </article>
+    <% }) %>
+  </div>
+</section>
+<%- include('partials/foot', { ctaBg: 'var(--bg)' }) %>

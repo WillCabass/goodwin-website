@@ -1,0 +1,75 @@
+</main>
+<section class="sec tight" style="<%= typeof ctaBg !== 'undefined' ? 'background:' + ctaBg : '' %>">
+  <div class="w">
+    <div class="cta r">
+      <span class="glow a"></span><span class="glow b"></span>
+      <div>
+        <p class="kicker"><%= lang==='ru' ? 'Подбор бесплатно' : 'Free property search' %></p>
+        <h2 class="h2" style="margin:0"><%- lang==='ru' ? 'Не нашли подходящее? <em>Подберём за 24 часа.</em>' : 'Didn’t find the right one? <em>We’ll shortlist in 24 hours.</em>' %></h2>
+        <p class="lead" style="margin-top:14px"><%= lang==='ru' ? 'Напишите, что ищете. Агент пришлёт варианты, которых ещё нет на сайте.' : 'Tell us what you need. An agent sends options, including off-market ones.' %></p>
+      </div>
+      <div class="btns">
+        <a class="btn btn-w sheen" href="https://wa.me/<%= settings.whatsapp %>" target="_blank" rel="noopener" data-track="whatsapp"><%- icon('chat') %> WhatsApp</a>
+        <a class="btn btn-l" href="https://line.me/R/ti/p/<%= encodeURIComponent(settings.line_id) %>" target="_blank" rel="noopener" data-track="line">LINE</a>
+        <a class="btn btn-g" href="tel:<%= settings.phone.replace(/\s/g,'') %>" data-track="call"><%- icon('phone') %> <%= settings.phone %></a>
+      </div>
+    </div>
+  </div>
+</section>
+<footer class="ft">
+  <div class="w ft-g">
+    <div>
+      <a class="logo" href="<%= u('/') %>"><img src="/img/logo-white.webp" alt="Goodwin Properties" width="184" height="44"></a>
+      <p><%= t.footer_about %></p>
+      <p class="small" style="margin-top:12px;opacity:.7"><%= settings.address %></p>
+      <div class="soc">
+        <% if (settings.facebook) { %><a href="<%= settings.facebook %>" target="_blank" rel="noopener" aria-label="Facebook">f</a><% } %>
+        <% if (settings.instagram) { %><a href="<%= settings.instagram %>" target="_blank" rel="noopener" aria-label="Instagram">ig</a><% } %>
+        <% if (settings.youtube) { %><a href="<%= settings.youtube %>" target="_blank" rel="noopener" aria-label="YouTube">yt</a><% } %>
+        <a href="https://line.me/R/ti/p/<%= encodeURIComponent(settings.line_id) %>" target="_blank" rel="noopener" aria-label="LINE" data-track="line">L</a>
+      </div>
+    </div>
+    <div>
+      <h4><%= t.buy %></h4>
+      <% for (const k of ['condo','house','villa','townhouse','land','commercial']) { %><a href="<%= u('/buy/' + k) %>"><%= d('type', k, true) %></a><% } %>
+    </div>
+    <div>
+      <h4><%= t.rent %></h4>
+      <% for (const k of ['condo','house','villa']) { %><a href="<%= u('/rent/' + k) %>"><%= d('type', k, true) %></a><% } %>
+      <h4 style="margin-top:22px"><%= t.collections %></h4>
+      <% for (const k of ['hot','price-drop','high-yield']) { %><a href="<%= u('/collections/' + k) %>"><%= d('collections', k) %></a><% } %>
+    </div>
+    <div>
+      <h4>Goodwin</h4>
+      <a href="<%= u('/about') %>"><%= t.about %></a>
+      <a href="<%= u('/guide') %>"><%= t.guide %></a>
+      <a href="<%= u('/areas') %>"><%= t.area_guides %></a>
+      <a href="<%= u('/projects') %>"><%= t.projects %></a>
+      <a href="<%= u('/list-your-property') %>"><%= t.list_property %></a>
+    </div>
+    <div>
+      <h4><%= t.contact %></h4>
+      <a href="tel:<%= settings.phone.replace(/\s/g,'') %>" data-track="call"><%= settings.phone %></a>
+      <a href="https://wa.me/<%= settings.whatsapp %>" target="_blank" rel="noopener" data-track="whatsapp">WhatsApp</a>
+      <a href="https://line.me/R/ti/p/<%= encodeURIComponent(settings.line_id) %>" target="_blank" rel="noopener" data-track="line">LINE <%= settings.line_id %></a>
+      <% if (settings.telegram) { %><a href="https://t.me/<%= settings.telegram.replace('@','') %>" target="_blank" rel="noopener" data-track="telegram">Telegram</a><% } %>
+      <a href="mailto:<%= settings.email %>"><%= settings.email %></a>
+    </div>
+  </div>
+  <div class="w ft-big" aria-hidden="true">GOODWIN</div>
+  <div class="w ft-b"><span>© <%= new Date().getFullYear() %> <%= settings.company_name %>. <%= t.all_rights %>.</span><a href="<%= u('/privacy') %>"><%= t.privacy %></a></div>
+</footer>
+
+<div class="mbar">
+  <a href="tel:<%= settings.phone.replace(/\s/g,'') %>" data-track="call"><%- icon('phone') %> <%= t.call %></a>
+  <a href="https://wa.me/<%= settings.whatsapp %>" target="_blank" rel="noopener" data-track="whatsapp" class="wa">WhatsApp</a>
+  <a href="https://line.me/R/ti/p/<%= encodeURIComponent(settings.line_id) %>" target="_blank" rel="noopener" data-track="line" class="ln">LINE</a>
+</div>
+<div class="compare-bar cbar" hidden><span><%- icon('compare') %> <b class="cmp-n">0</b> / 4</span><a class="btn btn-c xs" href="<%= u('/compare') %>"><%= t.compare %></a><button type="button" onclick="Compare.clear()" aria-label="Clear"><%- icon('x') %></button></div>
+<div class="dsw"><%= lang==='ru' ? 'Новый дизайн · превью' : 'New design · preview' %> <a href="?design=old"><%= lang==='ru' ? 'Старый' : 'Old' %></a></div>
+<script>window.I18N = { sent_ok: <%- JSON.stringify(t.sent_ok) %>, lang: '<%= lang %>' };</script>
+<script src="/js/site.js" defer></script>
+<script src="/js/v2.js" defer></script>
+<%- typeof footExtra !== 'undefined' ? footExtra : '' %>
+</body>
+</html>

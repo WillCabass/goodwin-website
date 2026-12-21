@@ -1,0 +1,15 @@
+<div class="cmp-wrap"><table class="cmp-t">
+  <tr><th></th><% for (const l of rows) { %><td><a href="<%= u('/property/' + l.slug) %>"><img src="<%= img(l.cover) %>" alt=""><b><%= loc(l,'title') %></b></a><br><button class="link small" onclick="Compare.remove(<%= l.id %>);location.reload()"><%- icon('x') %> <%= lang==='ru'?'Убрать':'Remove' %></button></td><% } %></tr>
+  <tr><th><%= t.price %></th><% for (const l of rows) { %><td><b style="font-size:19px"><%= l.price_sale ? money(l.price_sale) : money(l.price_rent) + t.per_month %></b></td><% } %></tr>
+  <tr><th><%= t.price_per_sqm %></th><% for (const l of rows) { %><td><%= l.price_sale && l.area_sqm ? money(Math.round(l.price_sale/l.area_sqm)) : '—' %></td><% } %></tr>
+  <tr><th><%= t.type %></th><% for (const l of rows) { %><td><%= d('type', l.type) %></td><% } %></tr>
+  <tr><th><%= t.area %></th><% for (const l of rows) { %><td><%= lang==='ru' ? (l.area_name_ru||l.area_name_en) : l.area_name_en %></td><% } %></tr>
+  <tr><th><%= t.beds %></th><% for (const l of rows) { %><td><%= l.bedrooms === 0 ? t.studio : l.bedrooms %></td><% } %></tr>
+  <tr><th><%= t.baths %></th><% for (const l of rows) { %><td><%= l.bathrooms %></td><% } %></tr>
+  <tr><th><%= t.sqm %></th><% for (const l of rows) { %><td><%= l.area_sqm || '—' %></td><% } %></tr>
+  <tr><th><%= t.floor %></th><% for (const l of rows) { %><td><%= l.floor || '—' %></td><% } %></tr>
+  <tr><th><%= t.ownership %></th><% for (const l of rows) { %><td><%= d('ownership', l.ownership) %></td><% } %></tr>
+  <tr><th><%= t.view %></th><% for (const l of rows) { %><td><%= l.view ? d('view', l.view) : '—' %></td><% } %></tr>
+  <tr><th><%= t.gross_yield %></th><% for (const l of rows) { %><td><%= l.rental_yield ? l.rental_yield + '%' : '—' %></td><% } %></tr>
+  <tr><th><%= t.in_project %></th><% for (const l of rows) { %><td><%= l.project_name || '—' %></td><% } %></tr>
+</table></div>
