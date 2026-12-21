@@ -1,10 +1,12 @@
-<%- include('partials/head') %>
-<section class="phero" style="min-height:70vh;display:flex;align-items:center">
-  <span class="glow a"></span><span class="glow b"></span><span class="gridbg"></span>
-  <div class="w center">
-    <div style="font-size:clamp(100px,18vw,220px);font-weight:700;letter-spacing:-.05em;line-height:.9;color:rgba(255,255,255,.08)">404</div>
-    <h1 class="h1" style="font-size:clamp(28px,3.6vw,44px)"><%= lang==='ru'?'Страница не найдена или объект снят с продажи.':'Page not found or the property is no longer available.' %></h1>
-    <p style="margin-top:28px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><a class="btn btn-c" href="<%= u('/buy') %>"><%= t.buy %> <%- icon('arrow','arrow') %></a><a class="btn btn-g" href="<%= u('/') %>"><%= t.home %></a></p>
-  </div>
-</section>
+<%# 404 "Vincent" page — same component as the Netrunners Tilda sites (goodwin.properties), texts for realgoodwin (resale + rent). Code: public/js/nr404.js, public/css/nr404.css %>
+<%- include('partials/head', { headExtra: '<link rel="stylesheet" href="' + asset('/css/nr404.css') + '">' }) %>
+<div class="nr404" id="nr404"></div>
+<noscript><section class="w center" style="padding:120px 0"><h1><%= lang==='ru'?'Страница не найдена или объект снят с продажи.':'Page not found or the property is no longer available.' %></h1><p><a href="<%= u('/') %>"><%= t.home %></a></p></section></noscript>
+<script>window.NR404=<%- JSON.stringify({
+  lang: lang === 'ru' ? 'ru' : 'en', theme: 'rg', home: u('/'), name: settings.company_name || 'Goodwin Properties',
+  links: lang === 'ru'
+    ? [['Купить', u('/buy')], ['Аренда', u('/rent')], ['Новостройки', u('/projects')], ['Связаться', u('/contact')]]
+    : [['Buy', u('/buy')], ['Rent', u('/rent')], ['New projects', u('/projects')], ['Contact us', u('/contact')]]
+}).replace(/</g, '\\u003c') %>;</script>
+<script src="<%= asset('/js/nr404.js') %>" defer></script>
 <%- include('partials/foot', { ctaBg: '#fff' }) %>

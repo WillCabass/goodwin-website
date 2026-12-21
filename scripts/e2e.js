@@ -3,8 +3,7 @@
 //   npm run test:e2e                 → boots a fresh seeded server and checks it
 //   BASE=https://site npm run test:e2e   → checks a running site (read-only: no form posts)
 // Fails on: JS errors in the console, failed same-site requests, a lead form that doesn't save,
-// pages wider than the phone screen, and critical accessibility problems (axe, WCAG 2 A/AA).
-// Serious axe findings are listed as warnings.
+// pages wider than the phone screen, and critical or serious accessibility problems (axe, WCAG 2 A/AA).
 const path = require('path');
 const fs = require('fs');
 const { chromium } = require('playwright');
@@ -31,7 +30,8 @@ const VIEWPORTS = { desktop: { width: 1366, height: 860 }, phone: { width: 390, 
     const pages = prop ? [...PAGES, prop] : PAGES;
 
     for (const [vpName, vp] of Object.entries(VIEWPORTS)) {
-      const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, isMobile: !!vp.isMobile, hasTouch: !!vp.hasTouch });
+      // reduced motion: scroll-reveal animations would otherwise be caught half-faded by the contrast check
+      const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, isMobile: !!vp.isMobile, hasTouch: !!vp.hasTouch, reducedMotion: 'reduce' });
       for (const p of pages) {
         const page = await ctx.newPage();
         const where = `[${vpName}] ${p}`;
@@ -46,10 +46,10 @@ const VIEWPORTS = { desktop: { width: 1366, height: 860 }, phone: { width: 390, 
         if (overflow > 2) errors.push(`${where}: page is ${overflow}px wider than the screen (horizontal scroll)`);
         if (vpName === 'desktop' || p === '/') {
           await page.addScriptTag({ content: axeSrc });
-          const r = await page.evaluate(() => window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa'] }));
+          const r = await page.evaluate(() => window.axe.run({ exclude: [['.ft-big']] }, { runOnly: ['wcag2a', 'wcag2aa'] })); // .ft-big = decorative watermark
           for (const v of r.violations) {
             const line = `${where}: a11y ${v.impact} ${v.id} — ${v.help} (${v.nodes.length}× e.g. ${v.nodes[0].target.join(' ')})`;
-            (v.impact === 'critical' ? errors : v.impact === 'serious' ? warnings : []).push(line);
+            (v.impact === 'critical' || v.impact === 'serious' ? errors : warnings).push(line);
           }
         }
         await page.close();
