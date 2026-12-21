@@ -1,7 +1,7 @@
 <%- include('partials/head') %>
 <section class="wrap sec two">
   <div>
-    <h1><%= t.valuation_title %></h1>
+    <h1><%= seo.h1 || (t.valuation_title) %></h1>
     <p class="lead"><%= t.valuation_sub %></p>
     <ol class="steps">
       <li><b><%= lang==='ru'?'Заявка':'Send a request' %></b><span class="muted"><%= lang==='ru'?'Оставьте контакты и пару слов об объекте.':'Leave your contacts and a few words about the property.' %></span></li>

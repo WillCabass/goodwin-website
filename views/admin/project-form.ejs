@@ -22,6 +22,9 @@
   <label>Description (RU)<textarea name="description_ru" rows="6"><%= p.description_ru || '' %></textarea></label>
   <h3>Facilities</h3>
   <div class="amen-grid"><% for (const k of Object.keys(DICT.amenity)) { %><label class="ck"><input type="checkbox" name="facilities" value="<%= k %>" <%= fac.includes(k)?'checked':'' %>> <%= DICT.amenity[k].en %></label><% } %></div>
+  <h3>SEO</h3>
+  <%- include('_seo-fields', { o: p, fields: { en: { title: 'meta_title_en', description: 'meta_description_en' }, ru: { title: 'meta_title_ru', description: 'meta_description_ru' } }, urls: { en: baseUrl + '/projects/' + (p.slug || '…'), ru: baseUrl + '/ru/projects/' + (p.slug || '…') }, aiTarget: p.id ? 'project:' + p.id : '' }) %>
+  <p class="muted small">Changing the slug creates a 301 redirect from the old URL automatically.</p>
   <h3>Cover image</h3>
   <% if (p.cover) { %><img src="<%= img(p.cover) %>" class="cover-prev" alt=""><% } %>
   <input type="file" name="cover" accept="image/*">

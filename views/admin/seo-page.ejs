@@ -1,0 +1,50 @@
+<%- include('_head') %>
+<%- include('_seo-tabs') %>
+<p><a href="/admin/seo">← All pages</a></p>
+<h2 style="margin-top:0">SEO for <code><%= path %></code></h2>
+<% if (redirect) { %><div class="flash" style="background:#fef3c7;color:#92400e">⚠️ This URL is redirected (<%= redirect.code %>) to <code><%= redirect.to %></code> — visitors never see this page. <a href="/admin/seo/redirects?q=<%= encodeURIComponent(path) %>">Manage redirect</a></div><% } %>
+<form method="post" action="/admin/seo/page" class="lform">
+<input type="hidden" name="path" value="<%= path %>">
+<div class="tabs" data-tabs><button type="button" data-tab="en" class="on">English · <%= path %></button><button type="button" data-tab="ru">Русский · <%= path === '/' ? '/ru' : '/ru' + path %></button></div>
+<% for (const l of ['en','ru']) { const r = rows[l], lv = live[l] || {}; const url = (l === 'en' ? path : (path === '/' ? '/ru' : '/ru' + path)); %>
+<div data-pane="<%= l %>" <%= l==='ru'?'hidden':'' %> data-serp-scope>
+<div class="cols wide2">
+  <section class="card">
+    <div class="live">
+      <% if (lv.error) { %>Live check failed: <%= lv.error %><% } else if (lv.location) { %><b>Status</b> <%= lv.status %> → <%= lv.location %><% } else { %>
+      <div><b>Status</b> <span class="<%= lv.status===200?'ok':'warn' %>"><%= lv.status %></span> · <a href="<%= url %>" target="_blank">open ↗</a></div>
+      <div><b>Title now</b> <%= lv.title %> <span class="cnt <%= (lv.title||'').length > 60 ? 'bad' : '' %>"><%= (lv.title||'').length %></span></div>
+      <div><b>Descr. now</b> <%= lv.description %> <span class="cnt <%= (lv.description||'').length > 160 ? 'bad' : '' %>"><%= (lv.description||'').length %></span></div>
+      <div><b>H1 now</b> <%= lv.h1 %></div>
+      <div><b>Robots</b> <%= lv.robots %> · <b>Canonical</b> <%= lv.canonical %></div><% } %>
+    </div>
+    <div class="serp" data-serp><div class="u"><%= baseUrl + url %></div><div class="t" data-serp-t><%= r.title || lv.title %></div><div class="d" data-serp-d><%= r.description || lv.description %></div></div>
+    <label>Title <span class="cnt"></span><input name="<%= l %>_title" value="<%= r.title || '' %>" placeholder="<%= lv.title || '' %>" data-count="60" data-serp-src="t"></label>
+    <p class="muted small" style="margin-top:-6px">Used exactly as typed (no site-name suffix added).</p>
+    <label>Meta description <span class="cnt"></span><textarea name="<%= l %>_description" rows="3" placeholder="<%= lv.description || '' %>" data-count="160" data-serp-src="d"><%= r.description || '' %></textarea></label>
+    <label>H1<input name="<%= l %>_h1" value="<%= r.h1 || '' %>" placeholder="<%= lv.h1 || '' %>"></label>
+    <label>Intro <span class="muted small">(search pages: under H1; other pages: at the bottom)</span><textarea name="<%= l %>_intro" rows="2"><%= r.intro || '' %></textarea></label>
+    <label>SEO text (HTML)<textarea name="<%= l %>_text_html" rows="8" placeholder="<h2>…</h2><p>…</p>"><%= r.text_html || '' %></textarea></label>
+    <p><button type="button" class="btn sec sm" data-ai-page="<%= path %>" data-lang="<%= l %>">✨ Generate title, description and text with AI</button></p>
+  </section>
+  <section class="card">
+    <h3>Indexing</h3>
+    <label>Meta robots<select name="<%= l %>_robots"><option value="">auto (<%= lv.robots || 'index, follow' %>)</option><% for (const x of ROBOTS) { %><option <%= r.robots===x?'selected':'' %>><%= x %></option><% } %></select></label>
+    <label>Canonical URL<input name="<%= l %>_canonical" value="<%= r.canonical || '' %>" placeholder="auto: <%= lv.canonical || '' %>"></label>
+    <label class="ck"><input type="checkbox" name="<%= l %>_in_sitemap" <%= r.in_sitemap !== 0 ? 'checked' : '' %>> Include in sitemap.xml</label>
+    <div class="g2"><label>Sitemap priority<input name="<%= l %>_priority" value="<%= r.priority ?? '' %>" placeholder="0.0–1.0"></label>
+    <label>Change frequency<select name="<%= l %>_changefreq"><option value="">auto</option><% for (const x of ['always','hourly','daily','weekly','monthly','yearly','never']) { %><option <%= r.changefreq===x?'selected':'' %>><%= x %></option><% } %></select></label></div>
+    <h3>Social sharing (Open Graph)</h3>
+    <label>OG title<input name="<%= l %>_og_title" value="<%= r.og_title || '' %>" placeholder="= title"></label>
+    <label>OG description<textarea name="<%= l %>_og_description" rows="2" placeholder="= description"><%= r.og_description || '' %></textarea></label>
+    <label>OG image URL<input name="<%= l %>_og_image" value="<%= r.og_image || '' %>" placeholder="https://… (1200×630)"></label>
+    <h3>Structured data</h3>
+    <label>Extra JSON-LD<textarea name="<%= l %>_schema_json" rows="5" placeholder='{"@context":"https://schema.org","@type":"FAQPage", ...}'><%= r.schema_json || '' %></textarea></label>
+  </section>
+</div>
+</div>
+<% } %>
+<p><button class="btn big">💾 Save SEO (both languages)</button></p>
+</form>
+<% if (rows.en.id || rows.ru.id) { %><form method="post" action="/admin/seo/page/delete" onsubmit="return confirm('Remove all manual SEO for this URL?')"><input type="hidden" name="path" value="<%= path %>"><button class="btn danger">Reset to automatic</button></form><% } %>
+<%- include('_foot') %>

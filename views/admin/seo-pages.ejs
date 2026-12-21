@@ -1,0 +1,42 @@
+<%- include('_head') %>
+<%- include('_seo-tabs') %>
+<p class="muted">Every public URL can get its own title, description, H1, texts, canonical, robots, Open Graph and JSON-LD — in English and Russian. Without an override the page uses the templates from <a href="/admin/seo/settings">Settings</a>. Listings and projects are edited in their own forms (SEO block).</p>
+<div class="cols wide">
+<div>
+<form class="filters-row" method="get">
+  <input name="q" placeholder="URL or title…" value="<%= f.q || '' %>">
+  <select name="kind"><option value="">All pages</option><% for (const [k, l] of [['edited','✏️ With overrides'],['home','Home'],['page','Static pages'],['search','Buy / rent landings'],['collection','Collections'],['project','Projects']]) { %><option value="<%= k %>" <%= f.kind===k?'selected':'' %>><%= l %></option><% } %></select>
+  <button class="btn sec">Filter</button>
+</form>
+<p class="muted small"><%= total %> URLs · <%= edited %> with manual SEO</p>
+<div class="card p0"><table class="tbl list">
+<tr><th>URL</th><th>Type</th><th>EN</th><th>RU</th><th></th></tr>
+<% for (const r of rows) { %><tr>
+  <td><a href="/admin/seo/page?path=<%= encodeURIComponent(r.path) %>"><code><%= r.path %></code></a><% for (const l of ['en','ru']) { if (r.ov[l] && r.ov[l].title) { %><br><span class="muted small"><%= l.toUpperCase() %>: <%= r.ov[l].title %></span><% } } %></td>
+  <td class="small"><%= r.kind %></td>
+  <td><%= r.ov.en ? '✏️' : '·' %><%= r.ov.en && /noindex/.test(r.ov.en.robots||'') ? ' 🚫' : '' %></td>
+  <td><%= r.ov.ru ? '✏️' : '·' %><%= r.ov.ru && /noindex/.test(r.ov.ru.robots||'') ? ' 🚫' : '' %></td>
+  <td class="nowrap"><a href="/admin/seo/page?path=<%= encodeURIComponent(r.path) %>">Edit</a> · <a href="<%= r.path %>" target="_blank">↗</a></td>
+</tr><% } %>
+</table></div>
+<% if (pages > 1) { %><nav class="pager"><% for (let i = 1; i <= pages; i++) { %><a class="<%= i===page?'on':'' %>" href="?q=<%= encodeURIComponent(f.q||'') %>&kind=<%= f.kind||'' %>&page=<%= i %>"><%= i %></a><% } %></nav><% } %>
+</div>
+<div>
+  <form method="get" action="/admin/seo/page" class="card lform">
+    <h2>Edit SEO of any URL</h2>
+    <label>URL or path<input name="path" required placeholder="/buy/condo/jomtien or https://…/ru/about"></label>
+    <p class="muted small">Works for any page, including filter combinations like <code>/rent/villa/east-pattaya</code>. Paste the RU address too — the language prefix is detected.</p>
+    <button class="btn">Open editor</button>
+  </form>
+  <div class="card"><h2>How it works</h2>
+    <ol class="small">
+      <li><b>Override for this URL</b> (this section) — wins over everything.</li>
+      <li><b>Object fields</b> — SEO block in a listing / project form.</li>
+      <li><b>Templates</b> — Settings tab, with {placeholders}.</li>
+      <li>Built-in defaults.</li>
+    </ol>
+    <p class="small muted">Filtered searches with URL parameters (<code>?beds=2&amp;pmax=…</code>) get <code>noindex, follow</code> automatically (can be switched off in Settings).</p>
+  </div>
+</div>
+</div>
+<%- include('_foot') %>

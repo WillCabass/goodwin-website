@@ -1,0 +1,17 @@
+<% /* Shared SEO block for listing / project forms. Pass: o (row), fields {en:{title,description}, ru:{…}} (column names), urls {en, ru}, aiTarget */ %>
+<div class="tabs" data-tabs><button type="button" data-tab="seo-en" class="on">English</button><button type="button" data-tab="seo-ru">Русский</button></div>
+<% for (const l of ['en','ru']) { const F = fields[l]; %>
+<div data-pane="seo-<%= l %>" <%= l==='ru'?'hidden':'' %> data-serp-scope>
+  <div class="serp" data-serp><div class="u"><%= urls[l] %></div><div class="t" data-serp-t><%= o[F.title] || '(automatic title from template)' %></div><div class="d" data-serp-d><%= o[F.description] || '' %></div></div>
+  <label>Meta title <span class="cnt" data-cnt-for="<%= F.title %>"></span><input name="<%= F.title %>" value="<%= o[F.title] || '' %>" maxlength="120" placeholder="auto from template (Admin → SEO → Templates)" data-count="60" data-serp-src="t"></label>
+  <label>Meta description <span class="cnt"></span><textarea name="<%= F.description %>" rows="3" maxlength="320" placeholder="auto from template" data-count="160" data-serp-src="d"><%= o[F.description] || '' %></textarea></label>
+  <label>H1 <span class="muted small">(empty = title of the object)</span><input name="h1_<%= l %>" value="<%= o['h1_' + l] || '' %>"></label>
+  <% if (typeof aiTarget !== 'undefined' && aiTarget) { %><p><button type="button" class="btn sec sm" data-ai-seo="<%= aiTarget %>" data-lang="<%= l %>">✨ Generate with AI</button></p><% } %>
+</div>
+<% } %>
+<details class="adv"><summary>Advanced: canonical, noindex, OG image, JSON-LD</summary>
+  <label class="ck"><input type="checkbox" name="noindex" <%= o.noindex ? 'checked' : '' %>> Hide from search engines (noindex) and sitemap</label>
+  <label>Canonical URL <span class="muted small">(empty = this page; use only for duplicates)</span><input name="canonical" value="<%= o.canonical || '' %>" placeholder="/property/…"></label>
+  <label>OG image for social sharing <span class="muted small">(empty = first photo)</span><input name="og_image" value="<%= o.og_image || '' %>" placeholder="https://… or /uploads/…"></label>
+  <label>Extra JSON-LD <span class="muted small">(schema.org, added to the page)</span><textarea name="schema_json" rows="3" placeholder='{"@context":"https://schema.org", ...}'><%= o.schema_json || '' %></textarea></label>
+</details>

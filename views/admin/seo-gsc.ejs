@@ -1,0 +1,47 @@
+<%- include('_head') %>
+<%- include('_seo-tabs') %>
+<% if (noindex) { %><div class="flash" style="background:#fef3c7;color:#92400e">⚠️ This copy runs with NOINDEX=1 (staging): robots.txt blocks Google. Submit the sitemap from the production site.</div><% } %>
+<% if (error) { %><div class="flash" style="background:#fee2e2;color:#991b1b"><%= error %></div><% } %>
+<div class="cols wide2">
+<section>
+  <div class="card"><h2>Google Search Console</h2>
+  <% if (!c.id) { %>
+    <p>Step 1 of 2: add a Google OAuth client (the same one used for “Sign in with Google”).</p>
+  <% } else if (!connected) { %>
+    <p>Sign in with the Google account that should own the site in Search Console. The site is verified automatically, then the sitemap is submitted with one button.</p>
+    <p><a class="btn big" href="/admin/seo/gsc/connect">Connect Google Search Console</a></p>
+  <% } else { %>
+    <p class="small">✅ Connected<%= s.gsc_email ? ' as ' + s.gsc_email : '' %>. Property: <b><%= s.gsc_site || 'not chosen yet — it is created and verified on first submit' %></b></p>
+    <form method="post" action="/admin/seo/gsc/submit"><button class="btn big">📤 Submit sitemap to Google</button></form>
+    <p class="muted small">Sends <code><%= baseUrl %>/sitemap.xml</code>. If the property does not exist yet, it is added and verified via the meta tag automatically.<% if (s.gsc_last_submit) { %> Last submitted: <%= s.gsc_last_submit.slice(0,16).replace('T',' ') %> UTC.<% } %></p>
+    <% if (sites.length) { %>
+    <form method="post" action="/admin/seo/gsc/site" class="lform"><label>Search Console property<select name="site" onchange="this.form.submit()"><option value="">auto (<%= baseUrl %>/)</option><% for (const x of sites) { %><option value="<%= x.siteUrl %>" <%= s.gsc_site===x.siteUrl?'selected':'' %>><%= x.siteUrl %> — <%= x.permissionLevel %></option><% } %></select></label></form>
+    <% } %>
+    <form method="post" action="/admin/seo/gsc/disconnect" onsubmit="return confirm('Disconnect Google Search Console?')" style="margin-top:10px"><button class="linkbtn">Disconnect</button></form>
+  <% } %>
+  </div>
+  <% if (sitemaps.length) { %>
+  <div class="card p0"><h2 style="padding:14px 16px 0">Sitemaps in Google</h2>
+    <table class="tbl list small"><tr><th>Sitemap</th><th>Submitted</th><th>Last read</th><th>URLs</th><th>Errors / warnings</th></tr>
+    <% for (const m of sitemaps) { const web = (m.contents || []).find(x => x.type === 'web') || {}; %><tr>
+      <td><%= m.path %><%= m.isPending ? ' ⏳' : '' %></td><td><%= (m.lastSubmitted||'').slice(0,10) %></td><td><%= (m.lastDownloaded||'').slice(0,10) %></td><td><%= web.submitted || '' %></td><td><%= m.errors || 0 %> / <%= m.warnings || 0 %></td>
+    </tr><% } %></table>
+  </div>
+  <% } %>
+</section>
+<section>
+  <form method="post" action="/admin/seo/gsc/creds" class="card lform"><h2>Google OAuth client</h2>
+    <% if (c.fromEnv) { %><p class="small">Set by server env GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET.</p><% } else { %>
+    <label>Client ID<input name="google_client_id" value="<%= s.google_client_id || '' %>" placeholder="….apps.googleusercontent.com"></label>
+    <label>Client secret <span class="muted small"><%= s.google_client_secret ? '(saved)' : '' %></span><input name="google_client_secret" type="password" placeholder="leave empty to keep"></label>
+    <button class="btn sec">Save</button><% } %>
+    <h3>One-time setup in Google Cloud</h3>
+    <ol class="small">
+      <li>console.cloud.google.com → APIs & Services → enable <b>Google Search Console API</b> and <b>Site Verification API</b>.</li>
+      <li>Credentials → OAuth client (Web application) → Authorized redirect URI: <code><%= redirectUri %></code></li>
+      <li>OAuth consent screen: add your Google account as a test user (or publish the app).</li>
+    </ol>
+  </form>
+</section>
+</div>
+<%- include('_foot') %>
