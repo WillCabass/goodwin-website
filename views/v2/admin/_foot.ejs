@@ -7,4 +7,5 @@
 <script src="<%= asset('/js/admin.js') %>" defer></script>
 <script src="<%= asset('/js/v2-admin.js') %>" defer></script>
 <script src="<%= asset('/js/ai-translate.js') %>" defer></script>
+<% if (typeof tourAuto === 'function') { %><script src="<%= asset('/js/admin-tour.js') %>" data-auto="<%= tourAuto() ? 1 : 0 %>" defer></script><% } %>
 </body></html>

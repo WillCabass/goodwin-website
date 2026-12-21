@@ -2,7 +2,7 @@
 <title><%= title %> · <%= brand.cms %></title><meta name="robots" content="noindex">
 <script>(function(){var t=localStorage.getItem('gw_theme')||'light';if(t==='auto')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;})();</script>
 <%- fontsHead('en') %>
-<link rel="stylesheet" href="<%= asset('/css/v2-admin.css') %>"><link rel="stylesheet" href="<%= asset('/css/nrf.css') %>"><%- brandCss('admin') %><link rel="icon" href="<%= brand.favicon %>" type="image/png"></head>
+<link rel="stylesheet" href="<%= asset('/css/v2-admin.css') %>"><link rel="stylesheet" href="<%= asset('/css/nrf.css') %>"><link rel="stylesheet" href="<%= asset('/css/admin-tour.css') %>"><%- brandCss('admin') %><link rel="icon" href="<%= brand.favicon %>" type="image/png"></head>
 <body>
 <% const sec = typeof section !== 'undefined' ? section : (title === 'Dashboard' ? 'dash' : /listing|GW-|— edit/i.test(title) ? 'listings' : /project/i.test(title) || (typeof p !== 'undefined') ? 'projects' : title === 'Areas' ? 'areas' : title === 'SEO' ? 'seo' : title === 'Leads' ? 'leads' : /^(Team|Users|Roles)/.test(title) || /sign-in/i.test(title) ? 'team' : title === 'Analytics' ? 'analytics' : title === 'Marketing' ? 'marketing' : title === 'Integrations' ? 'integrations' : title === 'Settings' ? 'settings' : '');
    const CAN = k => k === 'buyers' ? (typeof perms === 'undefined' || perms.leads === 'all') : typeof can === 'function' ? can(k) : me.role === 'admin';
@@ -12,7 +12,7 @@
 <aside class="sb" aria-label="Main menu">
   <a class="sb-logo" href="/admin" title="Dashboard"><img src="<%= brand.icon %>" alt="<%= brand.short %>"></a>
   <nav>
-    <% for (const [k, href, ic, label] of NAV) { %><a href="<%= href %>" class="<%= sec === k ? 'on' : '' %><%= k === 'settings' ? ' sb-end' : '' %>" title="<%= label %>"><%- icon(ic) %><span class="t"><%= label %></span><% if (k === 'leads' && newLeads) { %><span class="badge"><%= newLeads %></span><% } %></a><% } %>
+    <% for (const [k, href, ic, label] of NAV) { %><a href="<%= href %>" data-k="<%= k %>" class="<%= sec === k ? 'on' : '' %><%= k === 'settings' ? ' sb-end' : '' %>" title="<%= label %>"><%- icon(ic) %><span class="t"><%= label %></span><% if (k === 'leads' && newLeads) { %><span class="badge"><%= newLeads %></span><% } %></a><% } %>
   </nav>
 </aside>
 <header class="tb">
@@ -35,6 +35,7 @@
         <div class="me-row"><span>Theme</span><span class="me-seg" data-theme-seg><button type="button" data-v="light">Light</button><button type="button" data-v="dark">Dark</button><button type="button" data-v="auto">Auto</button></span></div>
         <a href="/admin/app"><%- icon('phone') %> Mobile app <span class="soon">Soon</span></a>
         <a href="/admin/support"><%- icon('chat') %> Help &amp; support</a>
+        <button type="button" data-tour-start><%- icon('play') %> Take the tour</button>
         <button type="button" data-help-reset><%- icon('eye') %> Show all tips again</button>
         <a href="/" target="_blank"><%- icon('external') %> Open website</a>
         <form method="post" action="/admin/logout"><button class="out"><%- icon('logout') %> Sign out</button></form>
@@ -51,7 +52,7 @@
   <% if (HP.tips) { for (const t of HP.tips) { %><p class="hdr-tip"><b>Tip.</b> <%= t %></p><% } } %>
   <% } else { %><%- include('../../admin/_help', { asDrawer: true }) %><% } %>
   </div>
-  <div class="hdr-f"><a href="/admin/support"><%- icon('chat') %> Still stuck? Write to support</a></div>
+  <div class="hdr-f"><button type="button" class="lnk" data-tour-start>▶ Take the tour of the CMS</button><a href="/admin/support"><%- icon('chat') %> Still stuck? Write to support</a></div>
 </aside><% } %>
 <main class="pg <%= typeof wide !== 'undefined' && wide ? 'wide' : '' %><%= typeof legacy !== 'undefined' && legacy ? ' legacy' : '' %>">
 
