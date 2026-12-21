@@ -1,5 +1,5 @@
 <% const R = lang === 'ru';
-   const headExtra = '<link rel="stylesheet" href="/css/buyers.css">';
+   const headExtra = '<link rel="stylesheet" href="' + asset('/css/buyers.css') + '">';
    const curs = Object.keys(CUR_ALL);
    const dispCur = cur || 'THB';
    const curOpts = sel => curs.map(c => `<option value="${c}" ${c === sel ? 'selected' : ''}>${c}</option>`).join(''); %>
@@ -98,4 +98,4 @@
     <a class="btn btn-c sheen" href="https://wa.me/<%= settings.whatsapp %>?text=<%= encodeURIComponent(R ? 'Здравствуйте! Хочу расчёт доходности / рассрочки по объекту' : 'Hi! I would like the numbers (yield / payment plan) for a property') %>" target="_blank" rel="noopener" data-track="whatsapp"><%- icon('chat') %> WhatsApp</a>
   </div>
 </div></section>
-<%- include('partials/foot', { footExtra: '<script src="/js/buyers.js" defer></script>' }) %>
+<%- include('partials/foot', { footExtra: '<script src="' + asset('/js/buyers.js') + '" defer></script>' }) %>

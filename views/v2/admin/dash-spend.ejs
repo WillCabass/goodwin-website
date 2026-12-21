@@ -1,5 +1,5 @@
 <%- include('_head', { section: 'dash' }) %>
-<link rel="stylesheet" href="/css/dash.css">
+<link rel="stylesheet" href="<%= asset('/css/dash.css') %>">
 <% const M = v => v == null ? '—' : Math.round(v).toLocaleString('en') + ' ฿'; const today = new Date().toISOString().slice(0, 10); %>
 <div class="phd">
   <div><div class="eyebrow"><a href="/admin">Dashboard</a> /</div><h1>Ad spend</h1><p>How much each channel costs, so the dashboard can show cost per lead (CPL) and return on ads (ROI). Meta and Google Ads update by themselves every 6 hours; anything else you enter by hand.</p></div>

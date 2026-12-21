@@ -1,1 +1,1 @@
-<% for (const l of rows) { %><%- include('card', { l }) %><% } %>
+<%# eager: how many first cards are above the fold (loaded at once, not lazily) %><% const nEager = typeof eager !== 'undefined' ? eager : 0; rows.forEach((l, i) => { %><%- include('card', { l, eagerImg: i < nEager }) %><% }) %>

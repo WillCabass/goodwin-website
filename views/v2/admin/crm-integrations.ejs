@@ -152,5 +152,5 @@ curl -X POST <%= origin %>/api/crm/status \
     <td><span class="st st-<%= d.ok ? 'won' : 'lost' %>"><%= d.ok ? 'OK' : 'Error' %> <%= d.code || '' %></span> <span class="muted"><%= (d.response || '').slice(0, 100) %></span></td></tr><% } %></table>
   <% } else { %><p class="muted small">Nothing sent yet.</p><% } %>
 </section>
-<script src="/js/crm.js" defer></script>
+<script src="<%= asset('/js/crm.js') %>" defer></script>
 <%- include('_foot') %>

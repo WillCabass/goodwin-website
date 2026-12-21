@@ -2,7 +2,7 @@
     Shown only when at least one channel is set up in Admin → Buyer tools. %>
 <% const AC = typeof alertChannels !== 'undefined' ? alertChannels : {}; const R = lang === 'ru';
    if (AC.email || AC.telegram || AC.line) { %>
-<link rel="stylesheet" href="/css/buyers.css">
+<link rel="stylesheet" href="<%= asset('/css/buyers.css') %>">
 <div class="lsheet" data-alert hidden>
   <div class="lsheet-in al-in">
     <div class="fpan-h"><b><%- icon('bell') %> <%= R ? 'Новые объекты по этому поиску' : 'Get new listings for this search' %></b><button type="button" data-alert-close aria-label="Close"><%- icon('x') %></button></div>

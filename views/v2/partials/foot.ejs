@@ -79,8 +79,8 @@
 <% if (!designDefault) { %><div class="dsw"><%= lang==='ru' ? 'Новый дизайн · превью' : 'New design · preview' %> <a href="?design=old"><%= lang==='ru' ? 'Старый' : 'Old' %></a></div><% } %>
 <script>window.I18N = { sent_ok: <%- JSON.stringify(t.sent_ok) %>, lang: '<%= lang %>' };</script>
 <%- include('intl') %>
-<script src="/js/site.js" defer></script>
-<script src="/js/v2.js" defer></script>
+<script src="<%= asset('/js/site.js') %>" defer></script>
+<script src="<%= asset('/js/v2.js') %>" defer></script>
 <%- typeof footExtra !== 'undefined' ? footExtra : '' %>
 <%- include('../../partials/ai-widget') %>
 <%- typeof chatBots === 'function' && typeof lang !== 'undefined' ? chatBots(path, lang) : '' %>
