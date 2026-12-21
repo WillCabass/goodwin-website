@@ -1,0 +1,7 @@
+<% if (faqItems && faqItems.length) { %>
+<section class="faq">
+  <h2><%= t.faq %></h2>
+  <% for (const [q, a] of faqItems) { %><details><summary><%= q %></summary><p><%= a %></p></details><% } %>
+</section>
+<script type="application/ld+json"><%- JSON.stringify({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faqItems.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) }).replace(/</g, '\\u003c') %></script>
+<% } %>

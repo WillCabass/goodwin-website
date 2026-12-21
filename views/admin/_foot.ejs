@@ -1,3 +1,4 @@
-</main>
+<% if (typeof design !== 'undefined' && design === 'v2') { %><%- include('../v2/admin/_foot') %><% } else { %></main>
 <script src="/js/admin.js" defer></script>
 </body></html>
+<% } %>

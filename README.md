@@ -37,6 +37,7 @@ Env vars: `PORT`, `SESSION_SECRET` (set in production!), `BASE_URL` (e.g. https:
 - Dashboard: KPIs, latest leads, lead sources 30 days, most viewed listings, published-without-photos warning.
 - Listings: search/filter, inline status change, edit form (EN/RU tabs, prices, auto price-drop when price decreases, auto yield, parameters, amenities, drag & drop photo upload & ordering → WebP 1600/640, video/tour, coordinates paste, SEO slug/meta, placement flags, area/project/agent, private owner contacts & notes), duplicate, delete.
 - Projects, Areas (with intro + SEO texts EN/RU), Team (admin/agent roles, photo, contacts), Settings.
+- Team sign-in with Google, LINE or Microsoft (Team → Sign-in options): keys in the admin or `GOOGLE_*` / `LINE_*` / `MICROSOFT_*` env vars, allowed domains/emails and sign-up modes off / allowlist / approval (`AUTH_*`). Code: `src/lib/oauth.js`.
 
 ## SEO (`/admin/seo`)
 Everything is managed from the CMS, no code changes needed:

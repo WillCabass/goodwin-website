@@ -1,0 +1,25 @@
+<%#
+  Analytics tags (Admin → Analytics). Configuration comes from src/lib/analytics.js publicConfig(),
+  the page event (view_item / view_project / search) is derived from the page's own locals.
+  public/js/analytics.js maps every site event to GA4, Google Ads, Metrika and Meta Pixel.
+%><% const A = locals.analytics || {};
+   let pageEvent = null;
+   if (locals.l && locals.l.ref) {
+     const L = locals.l;
+     pageEvent = { e: 'view_item', id: L.ref, name: L.title_en, type: L.type, deal: L.deal, area: L.area_name_en || null, price: L.deal === 'rent' ? (L.price_rent || null) : (L.price_sale || L.price_rent || null) };
+   } else if (locals.p && locals.p.slug && locals.units) {
+     pageEvent = { e: 'view_project', id: locals.p.slug, name: locals.p.name, ids: locals.units.slice(0, 10).map(x => x.ref) };
+   } else if (locals.result && locals.result.rows && locals.f) {
+     const F = locals.f, parts = [];
+     for (const k of ['deal', 'type', 'area', 'collection', 'beds', 'pmin', 'pmax', 'q']) if (F[k] && typeof F[k] !== 'object') parts.push(k === 'deal' ? F[k] : `${k}:${F[k]}`);
+     pageEvent = { e: 'search', term: parts.join(' ').slice(0, 100) || 'all', results: locals.result.total, ids: locals.result.rows.slice(0, 10).map(x => x.ref) };
+   }
+   const js = v => JSON.stringify(v).replace(/</g, '\\u003c');
+%><% if (A.gtm) { %><script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer',<%- js(A.gtm) %>);</script>
+<% } %><% if (A.ga4 || A.ads) { %><script async src="https://www.googletagmanager.com/gtag/js?id=<%= A.ga4 || A.ads.id %>"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());<% if (A.ga4) { %>gtag('config',<%- js(A.ga4) %>);<% } %><% if (A.ads) { %>gtag('config',<%- js(A.ads.id) %>);<% } %></script>
+<% } %><% if (A.ym) { %><script>(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();for(var j=0;j<document.scripts.length;j++){if(document.scripts[j].src===r){return;}}k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,'script','https://mc.yandex.ru/metrika/tag.js','ym');ym(<%- js(A.ym.id) %>,'init',{clickmap:true,trackLinks:true,accurateTrackBounce:true,webvisor:<%- js(!!A.ym.webvisor) %>});</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/<%= A.ym.id %>" style="position:absolute;left:-9999px" alt=""></div></noscript>
+<% } %><% if (A.fb) { %><script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init',<%- js(A.fb) %>);fbq('track','PageView');</script>
+<% } %><script>window.GW_AN=<%- js({ ga4: A.ga4 || null, ads: A.ads || null, ym: A.ym ? A.ym.id : null, fb: !!A.fb, value: A.value || null, currency: A.currency || 'THB', page: pageEvent }) %>;</script>
+<script src="/js/analytics.js" defer></script>

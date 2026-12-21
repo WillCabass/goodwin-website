@@ -29,10 +29,9 @@
       <p class="muted small">Every lead is POSTed as JSON: name, phone, email, messenger, message, listing_ref, price, page_url, utm_*, gclid, fbclid.</p>
       <div class="g2"><label>Telegram bot token<input name="telegram_bot_token" value="<%= s.telegram_bot_token %>"></label><label>Telegram chat ID<input name="telegram_chat_id" value="<%= s.telegram_chat_id %>"></label></div>
     </div>
-    <div class="card"><h2>Analytics</h2>
-      <div class="g2"><label>GTM container ID<input name="gtm_id" value="<%= s.gtm_id %>" placeholder="GTM-XXXXXXX"></label><label>Meta Pixel ID<input name="meta_pixel_id" value="<%= s.meta_pixel_id %>"></label></div>
+    <div class="card"><h2>Analytics & custom code</h2>
+      <p class="small">GA4, Google Ads, GTM, Yandex Metrika and Meta Pixel are connected in <a href="/admin/analytics">📈 Analytics</a>, together with conversions.</p>
       <label>Extra &lt;head&gt; code<textarea name="head_code" rows="4"><%= s.head_code %></textarea></label>
-      <p class="muted small">dataLayer events: <code>generate_lead</code> (form), <code>contact_click</code> (channel: whatsapp/line/call/telegram), <code>add_to_wishlist</code>.</p>
     </div>
   </section>
 </div>

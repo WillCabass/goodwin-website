@@ -30,6 +30,8 @@ app.use(redirects.middleware); // Admin → SEO → Redirects, plus trailing-sla
 app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 app.use(express.json({ limit: '1mb' }));
 app.use(cookieParser());
+// Redesign preview (views/v2): ?design=new / ?design=old
+app.use(require('./src/lib/design').designSwitch);
 app.all('/mcp', require('./src/mcp').handle); // MCP server for Claude (token auth) — Admin → SEO → Claude & MCP
 app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '30d', immutable: true }));
 app.use(express.static(path.join(__dirname, 'public'), { maxAge: '1h' }));
@@ -50,6 +52,7 @@ app.use((req, res, next) => {
     baseUrl: process.env.BASE_URL || `${req.protocol}://${req.get('host')}`,
     path: req.path, query: req.query,
     liveCollections: liveCollections(),
+    analytics: require('./src/lib/analytics').publicConfig(), // Admin → Analytics (tags + conversions)
   });
   next();
 });

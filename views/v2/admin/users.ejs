@@ -1,0 +1,29 @@
+<%- include('_head', { section: 'team' }) %>
+<% const e = edit || { active: 1, role: 'agent' }; %>
+<div class="phd">
+  <div><h1>Team <span class="cnt"><%= rows.length %></span></h1><p>Agents can manage listings and leads. Admins also see team and site settings. Active agents are shown on the website.</p></div>
+  <div class="acts"><% if (edit) { %><a class="btn ghost" href="/admin/users"><%- icon('plus') %> New member</a><% } %></div>
+</div>
+<div class="cols" style="grid-template-columns:1.2fr 1fr">
+  <div class="rows">
+    <% for (const u of rows) { %><div class="row <%= u.active ? '' : 'off' %>" style="<%= edit && edit.id === u.id ? 'background:var(--bg)' : '' %>">
+      <% if (u.photo) { %><img class="th sm" src="<%= img(u.photo) %>" alt=""><% } else { %><span class="ava" style="width:48px;height:48px"><%= (u.name||'?').split(' ').map(x => x[0]).join('').slice(0,2).toUpperCase() %></span><% } %>
+      <div class="tt"><h3><%= u.name %></h3><div class="meta"><span><%= u.email %></span><span class="tag <%= u.role === 'admin' ? 'ref' : '' %>"><%= u.role %></span><span><%= u.phone || '' %></span><span><%= u.languages || '' %></span><% if (!u.active) { %><span class="st st-draft">inactive</span><% } %></div></div>
+      <div class="ra"><a href="?edit=<%= u.id %>"><%- icon('edit') %> Edit</a></div>
+    </div><% } %>
+  </div>
+  <form method="post" action="/admin/users/save" enctype="multipart/form-data" class="f" data-dirty>
+    <div class="blk-h"><h2><%= edit ? e.name : 'Add team member' %></h2></div>
+    <input type="hidden" name="id" value="<%= e.id || '' %>">
+    <label><span class="lb">Name *</span><input name="name" required value="<%= e.name || '' %>"></label>
+    <label><span class="lb">Email (login) *</span><input name="email" type="email" required value="<%= e.email || '' %>"></label>
+    <label><span class="lb">Password <%= edit ? '· leave empty to keep' : '*' %></span><input name="password" type="password" autocomplete="new-password"></label>
+    <div class="fl"><span class="lb">Role</span><div class="segr"><label><input type="radio" name="role" value="agent" <%= e.role!=='admin'?'checked':'' %>><span>Agent · listings & leads</span></label><label><input type="radio" name="role" value="admin" <%= e.role==='admin'?'checked':'' %>><span>Admin · everything</span></label></div></div>
+    <div class="g2"><label><span class="lb">Phone</span><input name="phone" value="<%= e.phone||'' %>"></label><label><span class="lb">WhatsApp <small>· digits</small></span><input name="whatsapp" value="<%= e.whatsapp||'' %>"></label>
+    <label><span class="lb">LINE ID</span><input name="line_id" value="<%= e.line_id||'' %>"></label><label><span class="lb">Languages</span><input name="languages" value="<%= e.languages||'' %>" placeholder="EN · RU"></label></div>
+    <label class="drop" style="margin-bottom:22px"><%- icon('upload') %><b>Photo</b><span class="small">Square, at least 400 px</span><input type="file" name="photo" accept="image/*"></label>
+    <label class="sw"><input type="checkbox" name="active" <%= e.active?'checked':'' %>><i></i><span>Active<small>Can log in and is shown on the site</small></span></label>
+    <p style="margin-top:20px"><button class="btn acc"><%- icon('save') %> Save</button></p>
+  </form>
+</div>
+<%- include('_foot') %>
