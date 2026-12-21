@@ -50,3 +50,7 @@ code{background:#f1f5f9;padding:1px 5px;border-radius:4px;font-size:12px}
 .ok{color:#047857}.warn{color:#b45309}
 details.adv summary{cursor:pointer;font-weight:600;margin:8px 0}
 .ai-filled{background:#f0fdf4!important;border-color:#86efac!important}
+.signin-card .state{font-size:12px;font-weight:700;color:#94a3b8;margin-left:6px}.signin-card .state.on{color:#166534}
+.signin-card summary{cursor:pointer;font-weight:600;font-size:13px;margin:4px 0}
+.steps{padding-left:20px;line-height:1.6;font-size:13.5px}.steps li{margin:0 0 12px}.steps label{margin-top:8px}
+.copyline{display:inline-flex;align-items:center;gap:6px;margin:4px 0;max-width:100%}.copyline code{word-break:break-all}
