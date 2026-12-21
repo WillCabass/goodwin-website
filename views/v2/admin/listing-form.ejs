@@ -114,9 +114,9 @@
         <label><span class="lb">Owner name<i class="qh" tabindex="0" data-tip="Private: never shown on the website.">?</i></span><input name="owner_name" value="<%= l.owner_name || '' %>"></label>
         <label><span class="lb">Owner phone</span><input name="owner_phone" value="<%= l.owner_phone || '' %>"></label>
         <label style="margin-bottom:0"><span class="lb">Internal note<i class="qh" tabindex="0" data-tip="Private: only your team sees this note.">?</i></span><textarea name="internal_note" rows="3"><%= l.internal_note || '' %></textarea></label>
-        <% if (l.id) { %><p class="help"><%- icon('eye') %> <%= l.views %> views · created <%= (l.created_at||'').slice(0,10) %></p><% } %>
+        <% if (l.id) { %><p class="help"><%- icon('eye') %> <%= l.views %> views · created <%= fmtDate(l.created_at, 'date') %></p><% } %>
       </div>
-      <% if (typeof leads !== 'undefined' && leads.length) { %><div class="box"><h3>Leads for this listing · <%= leads.length %></h3><% for (const ld of leads) { %><div class="small" style="margin-bottom:6px"><b><%= ld.name || '—' %></b> <%= ld.phone %> <span class="muted"><%= ld.created_at.slice(0,10) %></span></div><% } %></div><% } %>
+      <% if (typeof leads !== 'undefined' && leads.length) { %><div class="box"><h3>Leads for this listing · <%= leads.length %></h3><% for (const ld of leads) { %><div class="small" style="margin-bottom:6px"><b><%= ld.name || '—' %></b> <%= ld.phone %> <span class="muted"><%= fmtDate(ld.created_at, 'date') %></span></div><% } %></div><% } %>
     </aside>
   </div>
   <div class="savebar always"><div class="in"><span data-save-state><%= l.id ? 'All changes saved' : 'New listing, not saved yet' %></span><a class="btn ghost" href="/admin/listings">Cancel</a><button class="btn acc"><%- icon('save') %> Save</button></div></div>

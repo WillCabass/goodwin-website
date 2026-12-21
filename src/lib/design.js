@@ -42,6 +42,7 @@ const DEFAULT_V2 = process.env.DESIGN !== 'v1';
 const YEAR = 365 * 24 * 3600 * 1000;
 
 const ADMIN_HELP = require('./admin-help');
+const { fmtDate, FORMATS, TIMEZONES } = require('./datefmt');
 
 function designSwitch(req, res, next) {
   const q = req.query.design;
@@ -53,6 +54,9 @@ function designSwitch(req, res, next) {
   res.locals.typeCover = typeCover;
   res.locals.leadsByDay = leadsByDay;
   res.locals.adminHelp = ADMIN_HELP;
+  // dates in the CMS follow Settings → General (time zone, date and time format)
+  res.locals.fmtDate = (ts, mode) => fmtDate(ts, mode, res.locals.settings || {});
+  res.locals.TIMEZONES = TIMEZONES; res.locals.DATE_FORMATS = Object.keys(FORMATS);
   res.set('Vary', 'Cookie');
   res.locals.designDefault = DEFAULT_V2;
   if (v2) {

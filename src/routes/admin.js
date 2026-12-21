@@ -93,6 +93,9 @@ router.post('/logout', (req, res) => req.session.destroy(() => res.redirect('/ad
 router.use((req, res, next) => {
   if (!req.session.user) return res.redirect('/admin/login');
   res.locals.me = req.session.user;
+  // auto sign-out after inactivity: Settings → General → "Keep me signed in" (rolling)
+  const hrs = Math.min(720, Math.max(1, parseInt(getSettings().session_hours, 10) || 12));
+  req.session.cookie.maxAge = hrs * 3600 * 1000;
   res.locals.newLeads = db.prepare(`SELECT COUNT(*) n FROM leads WHERE status='new'`).get().n;
   next();
 });
@@ -138,7 +141,7 @@ router.get('/', (req, res) => {
 
 // ---------- Listings ----------
 router.get('/listings', (req, res) => {
-  const f = { ...req.query, per: 50 };
+  const f = { ...req.query, per: Math.min(200, Math.max(10, parseInt(getSettings().admin_per_page, 10) || 50)) };
   if (!f.sort) f.sort = 'new';
   const result = search(f, { admin: true });
   const agents = db.prepare('SELECT id,name FROM users ORDER BY name').all();
@@ -160,7 +163,7 @@ function nextRef(type) {
 }
 
 router.get('/listings/new', (req, res) => {
-  res.render('admin/listing-form', { title: 'New listing', l: { deal: 'sale', type: 'condo', status: 'draft', ownership: 'foreign', furnished: 'full', bedrooms: 1, bathrooms: 1, agent_id: req.session.user.id, amenities: '[]' }, photos: [], ...formData() });
+  res.render('admin/listing-form', { title: 'New listing', l: { deal: getSettings().listing_default_deal || 'sale', type: getSettings().listing_default_type || 'condo', status: getSettings().listing_default_status || 'draft', ownership: 'foreign', furnished: 'full', bedrooms: 1, bathrooms: 1, agent_id: req.session.user.id, amenities: '[]' }, photos: [], ...formData() });
 });
 router.get('/listings/:id', (req, res, next) => {
   const l = db.prepare('SELECT * FROM listings WHERE id=?').get(req.params.id);

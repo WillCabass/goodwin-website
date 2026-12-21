@@ -22,7 +22,7 @@
       <h4><%= l.name || 'No name' %></h4>
       <div class="pl"><a href="tel:<%= l.phone %>"><%= l.phone %></a><% if (l.phone) { %><a class="wa" href="https://wa.me/<%= (l.phone||'').replace(/\D/g,'') %>" target="_blank">WhatsApp</a><% } %><% if (l.messenger) { %><span class="muted">prefers <%= l.messenger %></span><% } %></div>
       <% if (l.message) { %><div class="msg"><%= l.message %></div><% } %>
-      <div class="ft"><span class="tag src"><%= src(l) %></span><span class="tag"><%= l.kind %></span><% if (l.ref) { %><span class="tag ref"><%= l.ref %></span><% } %><span><%= l.created_at.slice(5,16) %></span>
+      <div class="ft"><span class="tag src"><%= src(l) %></span><span class="tag"><%= l.kind %></span><% if (l.ref) { %><span class="tag ref"><%= l.ref %></span><% } %><span><%= fmtDate(l.created_at, 'short') %></span>
         <% if (l.agent) { %><span class="ag" title="<%= l.agent %>"><span class="ava"><%= ini(l.agent) %></span></span><% } %></div>
       <template data-detail>
         <dl>
@@ -31,7 +31,7 @@
           <dt>Form</dt><dd><%= l.kind %></dd><% if (l.ref) { %><dt>Listing</dt><dd><a class="lnk" href="/admin/listings/<%= l.listing_id %>"><%= l.ref %></a> <%= l.title_en || '' %></dd><% } %>
           <dt>Message</dt><dd><%= l.message || '—' %></dd>
           <dt>Source</dt><dd><%= src(l) %><%= l.utm_medium ? ' / ' + l.utm_medium : '' %><%= l.utm_campaign ? ' · ' + l.utm_campaign : '' %><%= l.utm_term ? ' · ' + l.utm_term : '' %><%= l.gclid ? ' · gclid ✓' : '' %><%= l.fbclid ? ' · fbclid ✓' : '' %></dd>
-          <dt>Page</dt><dd class="small"><%= l.page_url || '—' %></dd><dt>Created</dt><dd><%= l.created_at %></dd>
+          <dt>Page</dt><dd class="small"><%= l.page_url || '—' %></dd><dt>Created</dt><dd><%= fmtDate(l.created_at) %></dd>
           <% if (l.forwarded) { %><dt>Forwarded</dt><dd><%= l.forwarded %></dd><% } %>
         </dl>
         <form method="post" action="/admin/leads/<%= l.id %>" class="f">
@@ -51,7 +51,7 @@
 <table class="ltbl">
 <tr><th>Date</th><th>Contact</th><th>Form / listing</th><th>Message</th><th>Source</th><th>Status · agent · note</th></tr>
 <% for (const l of rows) { %><tr data-filter-text="<%= [l.name, l.phone, l.email, l.message, l.ref].join(' ').toLowerCase() %>">
-  <td class="nowrap small muted"><%= l.created_at.slice(0,16) %></td>
+  <td class="nowrap small muted"><%= fmtDate(l.created_at) %></td>
   <td><b><%= l.name || '—' %></b><br><a class="lnk" href="tel:<%= l.phone %>"><%= l.phone %></a><% if (l.phone) { %> · <a class="lnk" href="https://wa.me/<%= (l.phone||'').replace(/\D/g,'') %>" target="_blank">WA</a><% } %><br><span class="muted small"><%= l.email || '' %> <%= l.messenger ? '· ' + l.messenger : '' %></span></td>
   <td><%= l.kind %><% if (l.ref) { %><br><a class="lnk" href="/admin/listings/<%= l.listing_id %>"><%= l.ref %></a><% } %></td>
   <td style="max-width:280px" class="small"><%= l.message || '' %></td>
