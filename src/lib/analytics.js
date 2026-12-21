@@ -12,7 +12,8 @@ const { db, getSettings, setSetting } = require('../db');
 
 const GRAPH = 'https://graph.facebook.com/v26.0';
 const META_DIALOG = 'https://www.facebook.com/v26.0/dialog/oauth';
-const GOOGLE_SCOPES = ['openid', 'email', 'https://www.googleapis.com/auth/analytics.edit', 'https://www.googleapis.com/auth/tagmanager.readonly'];
+const GOOGLE_SCOPES = ['openid', 'email', 'https://www.googleapis.com/auth/analytics.edit', 'https://www.googleapis.com/auth/tagmanager.readonly',
+  'https://www.googleapis.com/auth/adwords']; // adwords: ad spend for the dashboard (src/lib/adspend.js)
 
 // ---------- Standard conversions of a real-estate catalogue ----------
 // One table drives the browser mapping, the admin docs, goal creation and the /api/ev whitelist.
@@ -451,7 +452,7 @@ function publicConfig() {
 module.exports = {
   EVENTS, BROWSER_EVENTS, SECRET_KEYS, ApiError,
   config, secrets, saveConfig, saveSecrets, cleanIds, publicConfig, redirectUri,
-  googleClient, googleAuthUrl, googleCallback, ga4Streams, ga4Setup, gtmContainers,
+  googleClient, googleAuthUrl, googleCallback, googleToken, ga4Streams, ga4Setup, gtmContainers,
   yandexAuthUrl, yandexCallback, ymCounters, ymSetupGoals,
   metaAuthUrl, metaCallback, metaPixels,
   leadIds, onLeadCreated, onLeadStatus, onLeadStage, stageEvent, countEvent, eventStats,

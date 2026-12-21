@@ -1,0 +1,13 @@
+<%- include('_head', { section: 'dash' }) %>
+<link rel="stylesheet" href="/css/dash.css">
+<div class="phd">
+  <div><div class="eyebrow"><a href="/admin">Dashboard</a> /</div><h1>Catalogue quality</h1><p>Listings on the site (published and reserved) that lose leads because something is missing. Open a listing, fix it, press Save: it disappears from this list.</p></div>
+  <% if (aiOk && ['text', 'seo'].includes(issue)) { %><div class="acts"><a class="btn acc" href="/admin/ai/bulk"><%- icon('sparkle') %> Fill with AI in bulk</a></div><% } %>
+</div>
+<div class="seg" style="margin-bottom:24px;flex-wrap:wrap"><% for (const [k, i] of Object.entries(ISSUES)) { %><a href="?issue=<%= k %>" class="<%= issue === k ? 'on' : '' %>"><%= i.label %> · <%= counts.issues[k] %></a><% } %></div>
+<% if (!rows.length) { %><div class="empty ok">✓ No listings with this problem.</div><% } else { %>
+<table class="dt"><thead><tr><th>Ref</th><th>Title</th><th>Photos</th><th>Price</th><th>Views</th><th>Updated</th><th>Agent</th><th></th></tr></thead><tbody>
+<% for (const r of rows) { %><tr><td><code><%= r.ref %></code></td><td><a class="lnk" href="/admin/listings/<%= r.id %>"><%= r.title_en %></a></td><td class="<%= r.photos < 5 ? 'bad' : '' %>"><%= r.photos %></td><td><%= r.price_sale ? '฿' + r.price_sale.toLocaleString('en') : r.price_rent ? '฿' + r.price_rent.toLocaleString('en') + '/mo' : '—' %></td><td><%= r.views %></td><td><%= fmtDate(r.updated_at, 'date') %></td><td><%= r.agent || '—' %></td><td><a class="btn ghost sm" href="/admin/listings/<%= r.id %>"><%= ISSUES[issue].task %></a></td></tr><% } %>
+</tbody></table>
+<p class="muted small dnote">Sorted by views: fix the most popular first. Up to 200 shown.</p><% } %>
+<%- include('_foot') %>

@@ -34,7 +34,7 @@
 <%- settings.head_code || '' %>
 <%- typeof headExtra !== 'undefined' ? headExtra : '' %>
 </head>
-<body data-lang="<%= lang %>" data-cur="<%= cur %>">
+<body data-lang="<%= lang %>" data-cur="<%= cur %>"<% if (typeof l !== 'undefined' && l && l.id && l.deal) { %> data-listing="<%= l.id %>"<% } %>>
 <header class="hdr">
   <div class="wrap hdr-in">
     <a class="logo" href="<%= u('/') %>" aria-label="<%= settings.company_name %>">

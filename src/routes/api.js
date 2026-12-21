@@ -21,6 +21,9 @@ router.use('/crm', require('./crm-api'));
 
 // Lead capture from every form on the site. Simple honeypot + rate limit per IP.
 const recent = new Map();
+// favourites and messenger clicks from the site (dashboard: hot leads)
+router.post('/track', require('../lib/insights').beacon);
+
 router.post('/leads', async (req, res) => {
   const b = req.body || {};
   if (b.website) return res.json({ ok: true }); // honeypot field filled → bot
@@ -53,6 +56,7 @@ router.post('/leads', async (req, res) => {
   const info = db.prepare(`INSERT INTO leads (kind,name,phone,email,messenger,message,listing_id,page_url,lang,utm_source,utm_medium,utm_campaign,utm_term,utm_content,gclid,fbclid,referrer,yclid,ttclid,msclkid,agent_ref,landing_url,event_id,ga_client_id,ym_client_id,fbp,fbc)
     VALUES (@kind,@name,@phone,@email,@messenger,@message,@listing_id,@page_url,@lang,@utm_source,@utm_medium,@utm_campaign,@utm_term,@utm_content,@gclid,@fbclid,@referrer,@yclid,@ttclid,@msclkid,@agent_ref,@landing_url,@event_id,@ga_client_id,@ym_client_id,@fbp,@fbc)`).run(lead);
   lead.id = info.lastInsertRowid;
+  require('../lib/insights').linkLead(req, lead.id); // ties the lead to this browser's views/favourites (dashboard: hot leads)
   // CRM: source channel, timeline, webhooks and Kommo; then Telegram
   crm.onCreated(lead.id, 'website').catch(e => console.error('crm:', e.message)).then(() => forwardLead(lead)).catch(() => {});
   analytics.onLeadCreated(lead, req); // Meta Conversions API (server-side Lead)

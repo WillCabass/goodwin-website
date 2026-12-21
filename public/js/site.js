@@ -5,7 +5,13 @@
   const LANG = document.body.dataset.lang;
   const dl = (window.dataLayer = window.dataLayer || []);
   // conversions go through public/js/analytics.js (GA4, Google Ads, Metrika, Meta Pixel, dataLayer)
-  const track = (event, params = {}) => window.gwTrack ? window.gwTrack(event, params) : dl.push({ event, ...params });
+  // own first-party beacon for the CMS dashboard (hot leads): favourites and messenger clicks
+  const beacon = (t, id) => { try { navigator.sendBeacon('/api/track', new Blob([JSON.stringify({ t, id: id || +document.body.dataset.listing || null })], { type: 'application/json' })); } catch (e) {} };
+  const track = (event, params = {}) => {
+    if (event === 'contact') beacon('contact');
+    if (event === 'add_to_wishlist') beacon('fav', params.listing_id);
+    return window.gwTrack ? window.gwTrack(event, params) : dl.push({ event, ...params });
+  };
 
   // ---- currency ----
   window.setCur = (c) => { document.cookie = `cur=${c};path=/;max-age=31536000;samesite=lax`; location.reload(); };
@@ -75,7 +81,7 @@
     const id = +b.dataset.fav; let ids = favs.get();
     ids = ids.includes(id) ? ids.filter(x => x !== id) : [id, ...ids];
     favs.set(ids); paintFavs();
-    if (ids.includes(id)) track('add_to_wishlist', { id: refOf(b, id), listing_id: id });
+    if (ids.includes(id)) track('add_to_wishlist', { id: refOf(b, id), listing_id: id }); else beacon('unfav', id);
   });
   paintFavs();
 

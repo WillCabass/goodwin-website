@@ -23,6 +23,7 @@ app.disable('x-powered-by');
 // Staging/dev copies (e.g. dev.realgoodwin.com) must not be indexed: set NOINDEX=1
 const NOINDEX = /^(1|true|yes)$/i.test(process.env.NOINDEX || '');
 if (NOINDEX) app.use((req, res, next) => { res.set('X-Robots-Tag', 'noindex, nofollow'); next(); });
+app.use(require('./src/lib/insights').perf); // dashboard: site speed per hour
 app.get('/healthz', (req, res) => res.type('text/plain').send('ok'));
 redirects.seedOnce();
 app.use(require('./src/lib/domain').middleware); // Admin → SEO → Domain & SSL: main host, https, HSTS
@@ -33,6 +34,7 @@ app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 const jsonBody = express.json({ limit: '1mb' });
 app.use((req, res, next) => (req.path === '/admin/ai/autofill' ? next() : jsonBody(req, res, next))); // autofill carries photos, parses its own body (12 MB)
 app.use(cookieParser());
+app.use(require('./src/lib/insights').middleware); // dashboard: first-party visitor id, visits (hot leads, traffic anomalies)
 // Redesign preview (views/v2): ?design=new / ?design=old
 app.use(require('./src/lib/design').designSwitch);
 app.all('/mcp', require('./src/mcp').handle); // MCP server for Claude (token auth) — Admin → SEO → Claude & MCP
@@ -111,4 +113,6 @@ app.listen(PORT, () => console.log(`Goodwin site on http://localhost:${PORT}  (a
 require('./src/lib/fx').start();
 require('./src/lib/alerts').start();
 require('./src/lib/autopost').start();
+require('./src/lib/insights').start(); // flush site-speed stats, delete old visit events
+require('./src/lib/adspend').start(); // dashboard: daily ad spend from Meta / Google Ads
 require('./src/lib/tg-notify').start(); // CRM → Telegram: unanswered-lead reminders + daily summary // Admin → Marketing → Autoposting (checks every minute)

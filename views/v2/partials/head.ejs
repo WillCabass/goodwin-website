@@ -34,7 +34,7 @@
 <%- settings.head_code || '' %>
 <%- typeof headExtra !== 'undefined' ? headExtra : '' %>
 </head>
-<body data-lang="<%= lang %>" data-cur="<%= cur %>">
+<body data-lang="<%= lang %>" data-cur="<%= cur %>"<% if (typeof l !== 'undefined' && l && l.id && l.deal) { %> data-listing="<%= l.id %>"<% } %>>
 <div class="prog" aria-hidden="true"></div>
 <header class="hd">
   <div class="w">
