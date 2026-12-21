@@ -137,14 +137,6 @@ module.exports = {
       'Google usually starts showing new pages within a few days.',
     ],
   },
-  'admin/seo-mcp': {
-    title: 'Claude & MCP',
-    steps: [
-      'This connects the site to Claude, an AI assistant, so it can read and update listings and SEO for you.',
-      'Create a token, copy the address and the token into Claude, and ask it things like “write descriptions for listings without text”.',
-      'Every change made by AI is logged below.',
-    ],
-  },
   'admin/analytics': {
     title: 'Connect analytics',
     steps: [

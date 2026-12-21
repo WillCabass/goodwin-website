@@ -1,0 +1,98 @@
+<%- include('_head') %>
+<%- include('_ai-tabs') %>
+<% const prov = id => P.PROVIDERS.find(p => p.id === id) || P.PROVIDERS[P.PROVIDERS.length - 1];
+   const apiUrl = gv.site + 'api/bot-lead'; %>
+<div class="cols wide2">
+<section>
+<% if (edit) { const pv = prov(edit.provider); %>
+  <form method="post" action="/admin/ai/bots/save" class="card lform"><h2><%= edit.id ? 'Edit: ' + edit.name : 'Add a chat bot' %></h2>
+    <input type="hidden" name="id" value="<%= edit.id %>">
+    <div class="g2">
+      <label>Service<select name="provider" onchange="location='?edit=<%= edit.id || 'new' %>&provider='+this.value"><% for (const p of P.PROVIDERS) { %><option value="<%= p.id %>" <%= edit.provider===p.id?'selected':'' %>><%= p.name %></option><% } %></select></label>
+      <label>Name (only for you)<input name="name" value="<%= edit.name %>" placeholder="e.g. Chatfuel — Russian bot"></label>
+    </div>
+    <p class="hint"><b><span class="hl-en">Where to find the code:</span><span class="hl-ru">Где взять код:</span></b>
+      <span class="hl-en"><%- pv.where.en %></span><span class="hl-ru"><%- pv.where.ru %></span>
+      <% if (pv.docs) { %> <a href="<%= pv.docs %>" target="_blank" rel="noopener">Docs ↗</a><% } %></p>
+    <label>Install code <span class="muted small">(&lt;script&gt;… — paste exactly as the service gives it)</span><textarea name="code" rows="8" spellcheck="false" style="font-family:monospace;font-size:12px" placeholder="<script src=&quot;https://…&quot;></script>"><%= edit.code %></textarea></label>
+    <h3>Where to show it</h3>
+    <div class="g2">
+      <label>Pages<select name="pages"><% for (const [k, v] of Object.entries(P.PAGES)) { %><option value="<%= k %>" <%= edit.pages===k?'selected':'' %>><%= v %></option><% } %></select></label>
+      <label>Devices<select name="device"><% for (const [k, v] of Object.entries(P.DEVICES)) { %><option value="<%= k %>" <%= edit.device===k?'selected':'' %>><%= v %></option><% } %></select></label>
+    </div>
+    <div class="g2">
+      <div><label>Site language</label>
+        <label class="ck"><input type="checkbox" name="langs" value="en" <%= edit.langs.includes('en')?'checked':'' %>> English pages</label>
+        <label class="ck"><input type="checkbox" name="langs" value="ru" <%= edit.langs.includes('ru')?'checked':'' %>> Russian pages (/ru/)</label></div>
+      <label>Show after, seconds<input type="number" name="delay" min="0" max="120" value="<%= edit.delay %>"></label>
+    </div>
+    <p class="hint"><span class="hl-en">Tip: a Russian-speaking bot only on /ru/ pages and an English one on English pages. Two chat widgets on the same page usually overlap — avoid that.</span><span class="hl-ru">Совет: русский бот — только на страницах /ru/, английский — на английских. Два чата на одной странице обычно перекрывают друг друга — так не делайте.</span></p>
+    <label class="ck"><input type="checkbox" name="enabled" <%= edit.enabled?'checked':'' %>> Show on the site</label>
+    <div style="display:flex;gap:8px"><button class="btn">💾 Save</button><a class="btn sec" href="/admin/ai/bots">Cancel</a></div>
+  </form>
+<% } %>
+  <div class="card p0"><div style="display:flex;align-items:center;justify-content:space-between;padding:14px 16px 0"><h2 style="margin:0">Chat bots on the site</h2><a class="btn" href="?edit=new">＋ Add a bot</a></div>
+    <table class="tbl list small"><tr><th>Name</th><th>Service</th><th>Where</th><th>Status</th><th></th></tr>
+    <% for (const b of bots) { %><tr>
+      <td><a href="?edit=<%= b.id %>"><b><%= b.name %></b></a></td><td><%= prov(b.provider).name %></td>
+      <td><%= P.PAGES[b.pages] %> · <%= b.langs.map(x => x.toUpperCase()).join('+') %><%= b.device !== 'all' ? ' · ' + b.device : '' %><%= b.delay ? ' · after ' + b.delay + 's' : '' %></td>
+      <td><form method="post" action="/admin/ai/bots/<%= b.id %>/toggle"><button class="linkbtn"><%- b.enabled ? '<span class="ok">● On</span>' : '<span class="muted">○ Off</span>' %></button></form></td>
+      <td class="nowrap"><a href="?edit=<%= b.id %>">Edit</a> · <form method="post" action="/admin/ai/bots/<%= b.id %>/delete" style="display:inline" onsubmit="return confirm('Remove this bot from the site?')"><button class="linkbtn">Delete</button></form></td></tr><% } %>
+    <% if (!bots.length) { %><tr><td colspan="5" class="muted"><span class="hl-en">No bots yet. Press “＋ Add a bot”.</span><span class="hl-ru">Ботов пока нет. Нажмите «＋ Add a bot».</span></td></tr><% } %></table>
+  </div>
+
+  <div class="card" id="api"><h2>📥 <span class="hl-en">Leads from bots → CMS (JSON API)</span><span class="hl-ru">Заявки из ботов → CMS (JSON API)</span></h2>
+    <p class="small"><span class="hl-en">When a bot collects a name/phone, it can send them here. They appear in <a href="/admin/leads">Leads</a> and go to Kommo / Telegram like site leads.</span><span class="hl-ru">Когда бот собрал имя/телефон, он может отправить их сюда. Они появятся в <a href="/admin/leads">Leads</a> и уйдут в Kommo / Telegram, как заявки с сайта.</span></p>
+    <% if (!token) { %><form method="post" action="/admin/ai/bots/token"><button class="btn">Create token & enable</button></form>
+    <% } else { %>
+      <div class="copyrow"><div class="muted small">URL (POST)</div><%- G.render('[[copy:' + apiUrl + ']]', gv) %></div>
+      <div class="copyrow"><div class="muted small">Header</div><%- G.render('[[copy:Authorization: Bearer ' + token + ']]', gv) %></div>
+      <div class="copyrow"><div class="muted small"><span class="hl-en">…or, if the bot can’t set headers, use this URL:</span><span class="hl-ru">…или, если бот не умеет заголовки, используйте этот адрес:</span></div><%- G.render('[[copy:' + apiUrl + '?token=' + token + ']]', gv) %></div>
+      <label>Body (JSON)</label>
+      <pre class="small" style="white-space:pre-wrap;background:#f1f5f9;padding:10px;border-radius:8px">{
+  "name": "{{first name}} {{last name}}",
+  "phone": "{{phone}}",
+  "email": "{{email}}",
+  "messenger": "WhatsApp",
+  "message": "{{question}}",
+  "source": "Chatfuel",
+  "lang": "ru",
+  "budget": "{{budget}}"
+}</pre>
+      <p class="hint"><span class="hl-en">Only one of name / phone / email / messenger is required. Any other fields (budget, area, dates…) are added to the lead text. <code>ref</code> = listing ref links the lead to a listing. The answer is <code>{"ok":true,"lead_id":123,"message":"…"}</code> — save <code>$.lead_id</code> in the bot if you need it.</span><span class="hl-ru">Обязательно хотя бы одно из полей name / phone / email / messenger. Любые другие поля (бюджет, район, даты…) добавляются в текст заявки. <code>ref</code> — номер объекта, привяжет заявку к объекту. Ответ: <code>{"ok":true,"lead_id":123,"message":"…"}</code> — при необходимости сохраните <code>$.lead_id</code> в боте.</span></p>
+      <div style="display:flex;gap:8px">
+        <form method="post" action="/admin/ai/bots/token" onsubmit="return confirm('Create a new token? The old one stops working.')"><button class="btn sec">Regenerate token</button></form>
+        <form method="post" action="/admin/ai/bots/token" onsubmit="return confirm('Stop accepting leads from bots?')"><input type="hidden" name="action" value="disable"><button class="btn danger">Disable</button></form>
+      </div>
+    <% } %>
+    <h3><span class="hl-en">Latest leads from bots</span><span class="hl-ru">Последние заявки из ботов</span></h3>
+    <table class="tbl list small"><% for (const l of leads) { %><tr><td class="nowrap"><%= l.created_at %></td><td><%= l.name %></td><td><%= l.phone || l.email || l.messenger %></td><td class="muted"><%= l.utm_source %></td></tr><% } %>
+    <% if (!leads.length) { %><tr><td class="muted">—</td></tr><% } %></table>
+  </div>
+</section>
+<section>
+  <div class="card"><h2>🤖 <span class="hl-en">How to add a bot to the site</span><span class="hl-ru">Как добавить бота на сайт</span></h2>
+    <ol class="small hl-en"><li>In your bot service find the website widget / install code (see “Where to find the code” after you choose the service).</li><li>Press <b>＋ Add a bot</b>, choose the service, paste the code.</li><li>Choose pages, languages and devices, tick <b>Show on the site</b> → <b>Save</b>.</li><li>Open the site and check that the chat button appears (on a phone too). If not — check that the service allows your domain (most services have a “domains” list).</li></ol>
+    <ol class="small hl-ru"><li>В сервисе бота найдите виджет для сайта / код установки (подсказка «Где взять код» появится, когда выберете сервис).</li><li>Нажмите <b>＋ Add a bot</b>, выберите сервис, вставьте код.</li><li>Выберите страницы, языки и устройства, отметьте <b>Show on the site</b> → <b>Save</b>.</li><li>Откройте сайт и проверьте, что кнопка чата появилась (и на телефоне). Если нет — проверьте, что в сервисе разрешён ваш домен (почти везде есть список «domains»).</li></ol>
+  </div>
+  <div class="card"><h2>🔗 <span class="hl-en">Send leads from the bot to the CMS</span><span class="hl-ru">Отправка заявок из бота в CMS</span></h2>
+    <h4>Chatfuel</h4>
+    <ol class="small hl-en"><li>Press <b>Create token & enable</b> on the left.</li><li>In the bot flow after the step that asks for the phone, add the <b>JSON API</b> action.</li><li>Method <b>POST</b>, URL — copy from the left, header <code>Content-Type: application/json</code> and the <b>Authorization</b> header from the left.</li><li>Body — the JSON from the left; insert bot attributes with <code>{{attribute}}</code>.</li><li>Press <b>Test request</b> — the lead appears in Leads.</li></ol>
+    <ol class="small hl-ru"><li>Нажмите <b>Create token & enable</b> слева.</li><li>В сценарии бота после шага, где спрашивается телефон, добавьте действие <b>JSON API</b>.</li><li>Метод <b>POST</b>, URL — скопируйте слева, заголовок <code>Content-Type: application/json</code> и заголовок <b>Authorization</b> слева.</li><li>Body — JSON слева; атрибуты бота вставляются как <code>{{атрибут}}</code>.</li><li>Нажмите <b>Test request</b> — заявка появится в Leads.</li></ol>
+    <h4>ManyChat</h4>
+    <ol class="small hl-en"><li>In the flow add <b>Action → External Request</b> (Pro plan).</li><li>Request type <b>POST</b>, URL from the left; <b>Headers</b>: Authorization from the left; <b>Body</b>: JSON with ManyChat fields (Add Full Contact Data or custom fields).</li><li>Press <b>Test the request</b>, then <b>Save</b>.</li></ol>
+    <ol class="small hl-ru"><li>В сценарии добавьте <b>Action → External Request</b> (тариф Pro).</li><li>Тип запроса <b>POST</b>, URL слева; <b>Headers</b>: Authorization слева; <b>Body</b>: JSON с полями ManyChat (Add Full Contact Data или свои поля).</li><li>Нажмите <b>Test the request</b>, затем <b>Save</b>.</li></ol>
+    <h4><span class="hl-en">Other bots, Make, Zapier, n8n</span><span class="hl-ru">Другие боты, Make, Zapier, n8n</span></h4>
+    <p class="small"><span class="hl-en">Any “HTTP request” / “Webhook” step: POST the same JSON to the URL with the token.</span><span class="hl-ru">Любой шаг «HTTP request» / «Webhook»: POST того же JSON на этот URL с токеном.</span></p>
+  </div>
+  <div class="card"><h2>{ } <span class="hl-en">Import / export as JSON</span><span class="hl-ru">Импорт / экспорт в JSON</span></h2>
+    <p class="small"><span class="hl-en">Copy all bots to another site or keep a backup. Format: <code>{"bots":[{"name","provider","code","langs":["en","ru"],"pages","device","delay","enabled"}]}</code>.</span><span class="hl-ru">Перенос всех ботов на другой сайт или резервная копия. Формат: <code>{"bots":[{"name","provider","code","langs":["en","ru"],"pages","device","delay","enabled"}]}</code>.</span></p>
+    <p><a class="btn sec" href="/admin/ai/bots.json">⬇ Download JSON</a></p>
+    <form method="post" action="/admin/ai/bots/import" class="lform">
+      <label>Paste JSON<textarea name="json" rows="6" spellcheck="false" style="font-family:monospace;font-size:12px" placeholder='{"bots":[{"name":"Chatfuel","provider":"chatfuel","code":"<script …></script>","langs":["ru"]}]}'></textarea></label>
+      <div class="g2"><label>Mode<select name="mode"><option value="add">Add to current bots</option><option value="replace">Replace all bots</option></select></label><div style="align-self:end"><button class="btn">Import</button></div></div>
+    </form>
+  </div>
+</section>
+</div>
+<%- include('_foot') %>

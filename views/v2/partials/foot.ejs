@@ -81,5 +81,6 @@
 <script src="/js/site.js" defer></script>
 <script src="/js/v2.js" defer></script>
 <%- typeof footExtra !== 'undefined' ? footExtra : '' %>
+<%- typeof chatBots === 'function' && typeof lang !== 'undefined' ? chatBots(path, lang) : '' %>
 </body>
 </html>

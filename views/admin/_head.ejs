@@ -1,11 +1,13 @@
-<% if (typeof design !== 'undefined' && design === 'v2') { %><%- include('../v2/admin/_head', { section: title === 'SEO' ? 'seo' : (title === 'Analytics' ? 'analytics' : undefined), legacy: true }) %><% } else { %><!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<% if (typeof design !== 'undefined' && design === 'v2') { %><%- include('../v2/admin/_head', { section: { SEO: 'seo', Analytics: 'analytics', AI: 'ai', Setup: 'setup' }[title], legacy: true }) %><% } else { %><!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title><%= title %> · Goodwin CMS</title><meta name="robots" content="noindex">
 <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/css/admin.css"><link rel="icon" href="/img/favicon-32.png" type="image/png"></head>
+<link rel="stylesheet" href="/css/admin.css">
+<script>document.documentElement.dataset.hl = localStorage.getItem('hl') || ((navigator.language || '').toLowerCase().startsWith('ru') ? 'ru' : 'en');</script><link rel="icon" href="/img/favicon-32.png" type="image/png"></head>
 <body>
 <aside class="side">
   <a class="brand" href="/admin"><span><img src="/img/logo-white.webp" alt="Goodwin Properties"><small>CMS</small></span></a>
   <nav>
+    <a href="/admin/setup" class="<%= title==='Setup'?'on':'' %>">🚀 Setup</a>
     <a href="/admin" class="<%= title==='Dashboard'?'on':'' %>">📊 Dashboard</a>
     <a href="/admin/listings" class="<%= /listing/i.test(title)||/GW-/.test(title)?'on':'' %>">🏠 Listings</a>
     <a href="/admin/listings/new">＋ Add listing</a>
@@ -15,6 +17,7 @@
     <a href="/admin/leads" class="<%= title==='Leads'?'on':'' %>">📥 Leads <% if (newLeads) { %><span class="pill"><%= newLeads %></span><% } %></a>
     <% if (me.role === 'admin') { %>
     <a href="/admin/users" class="<%= title==='Team'?'on':'' %>">👥 Team</a>
+    <a href="/admin/ai" class="<%= title==='AI'?'on':'' %>">✨ AI</a>
     <a href="/admin/settings" class="<%= title==='Settings'?'on':'' %>">⚙️ Settings</a>
     <a href="/admin/analytics" class="<%= title==='Analytics'?'on':'' %>">📈 Analytics</a><% } %>
   </nav>
@@ -26,3 +29,4 @@
 <main class="main">
 <% if (flash) { %><div class="flash"><%= flash %></div><% } %>
 <% } %>
+<%- include('_help') %>

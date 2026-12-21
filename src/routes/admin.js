@@ -96,7 +96,25 @@ router.use((req, res, next) => {
   res.locals.newLeads = db.prepare(`SELECT COUNT(*) n FROM leads WHERE status='new'`).get().n;
   next();
 });
+// "How this page works" box + guide helpers for every screen
+const HELP = require('../content/admin-help');
+const G = require('../lib/guide');
+const HELP_ROUTES = [
+  [/^\/$/, 'dashboard'], [/^\/listings\/?$/, 'listings'], [/^\/listings\/(new|\d+)$/, 'listing-form'],
+  [/^\/projects\/?$/, 'projects'], [/^\/projects\/(new|\d+)$/, 'project-form'], [/^\/areas\/?$/, 'areas'],
+  [/^\/leads\/?$/, 'leads'], [/^\/users\/?$/, 'users'], [/^\/settings\/?$/, 'settings'],
+  [/^\/seo\/?$/, 'seo-pages'], [/^\/seo\/page$/, 'seo-page'], [/^\/seo\/redirects$/, 'seo-redirects'],
+  [/^\/seo\/audit$/, 'seo-audit'], [/^\/seo\/settings$/, 'seo-settings'], [/^\/seo\/gsc$/, 'seo-gsc'],
+  [/^\/ai\/?$/, 'ai-assistant'], [/^\/ai\/mcp$/, 'ai-mcp'], [/^\/ai\/bots$/, 'ai-bots'], [/^\/setup\/?$/, 'setup'],
+];
+router.use((req, res, next) => {
+  const hit = HELP_ROUTES.find(([re]) => re.test(req.path));
+  Object.assign(res.locals, { help: hit ? HELP[hit[1]] : null, helpKey: hit ? hit[1] : '', G, gv: G.vars(res.locals.baseUrl) });
+  next();
+});
 router.use('/seo', require('./admin-seo'));
+router.use('/ai', require('./admin-ai'));
+router.use('/setup', require('./admin-setup'));
 const adminOnly = (req, res, next) => req.session.user.role === 'admin' ? next() : res.status(403).send('Admins only');
 
 // ---------- Dashboard ----------
@@ -115,7 +133,7 @@ router.get('/', (req, res) => {
   const top = db.prepare(`SELECT l.id, l.ref, l.title_en, l.views, (SELECT COUNT(*) FROM leads WHERE listing_id=l.id) AS leads FROM listings l ORDER BY l.views DESC LIMIT 8`).all();
   const leads = db.prepare(`SELECT ld.*, l.ref FROM leads ld LEFT JOIN listings l ON l.id=ld.listing_id ORDER BY ld.id DESC LIMIT 8`).all();
   const noPhotos = db.prepare(`SELECT id, ref, title_en FROM listings l WHERE status='published' AND NOT EXISTS (SELECT 1 FROM listing_photos p WHERE p.listing_id=l.id) LIMIT 10`).all();
-  res.render('admin/dashboard', { title: 'Dashboard', stats, sources, top, leads, noPhotos });
+  res.render('admin/dashboard', { title: 'Dashboard', setup: req.session.user.role === 'admin' ? require('./admin-setup').progress() : null, stats, sources, top, leads, noPhotos });
 });
 
 // ---------- Listings ----------

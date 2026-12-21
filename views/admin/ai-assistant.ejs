@@ -1,0 +1,34 @@
+<%- include('_head') %>
+<%- include('_ai-tabs') %>
+<div class="cols wide2">
+<section>
+  <form method="post" action="/admin/ai" class="card lform"><h2>Claude API key</h2>
+    <p class="status-line"><%- aiOn ? '<span class="ok">✅ Connected — the ✨ buttons work.</span>' : '<span class="warn">⚠️ Not connected yet — follow the steps on the right.</span>' %></p>
+    <label>API key <span class="muted small"><%= s.anthropic_api_key ? '(saved: …' + s.anthropic_api_key.slice(-4) + ')' : (envKey ? '(taken from server env ANTHROPIC_API_KEY)' : '(not set)') %></span>
+      <input name="anthropic_api_key" type="password" autocomplete="off" placeholder="sk-ant-… (leave empty to keep the current key)"></label>
+    <% if (s.anthropic_api_key) { %><label class="ck"><input type="checkbox" name="anthropic_api_key_clear"> Remove saved key</label><% } %>
+    <div class="g2">
+      <label>Model<select name="ai_model"><% for (const [m, n] of [['claude-opus-5-5','Claude Opus 5.5 — best quality (recommended)'],['claude-sonnet-5-5','Claude Sonnet 5.5 — faster, cheaper'],['claude-haiku-5-5','Claude Haiku 5.5 — cheapest, for bulk']]) { %><option value="<%= m %>" <%= s.ai_model===m?'selected':'' %>><%= n %></option><% } %></select></label>
+      <label>Effort<select name="ai_effort"><% for (const [x, n] of [['low','low — fast (recommended)'],['medium','medium'],['high','high — slower, more careful']]) { %><option value="<%= x %>" <%= s.ai_effort===x?'selected':'' %>><%= n %></option><% } %></select></label>
+    </div>
+    <p class="hint"><span class="hl-en">Not sure? Keep the defaults: Opus 5.5 + low. Haiku is ~40× cheaper — good when you generate texts for hundreds of listings.</span><span class="hl-ru">Не уверены — оставьте как есть: Opus 5.5 + low. Haiku примерно в 40 раз дешевле — подходит, если генерировать тексты для сотен объектов.</span></p>
+    <button class="btn">💾 Save</button>
+  </form>
+  <% if (aiOn) { %><form method="post" action="/admin/ai/test" class="card"><h2>Test</h2>
+    <p class="muted small"><span class="hl-en">Sends one small request to Claude and shows the answer at the top of the page.</span><span class="hl-ru">Отправляет Claude один маленький запрос и показывает ответ вверху страницы.</span></p>
+    <button class="btn sec">▶ Test the connection</button></form><% } %>
+  <div class="card"><h2><span class="hl-en">Where the ✨ buttons are</span><span class="hl-ru">Где кнопки ✨</span></h2>
+    <ul class="small">
+      <li><a href="/admin/listings">Listings</a> → <span class="hl-en">open a listing → SEO block → <b>✨ Generate with AI</b> (title, description, H1); RU tab → <b>✨ Translate from English with AI</b>.</span><span class="hl-ru">откройте объект → блок SEO → <b>✨ Generate with AI</b> (title, description, H1); вкладка RU → <b>✨ Translate from English with AI</b>.</span></li>
+      <li><a href="/admin/projects">Projects</a> → <span class="hl-en">SEO block → <b>✨ Generate with AI</b>.</span><span class="hl-ru">блок SEO → <b>✨ Generate with AI</b>.</span></li>
+      <li><a href="/admin/seo">SEO → Pages</a> → <span class="hl-en">any page → <b>✨ Generate with AI</b> (meta + intro + SEO text).</span><span class="hl-ru">любая страница → <b>✨ Generate with AI</b> (мета + вводный текст + SEO-текст).</span></li>
+    </ul>
+    <p class="hint"><span class="hl-en">AI only fills the form. Nothing goes to the site until you press Save.</span><span class="hl-ru">AI только заполняет форму. На сайт ничего не попадёт, пока вы не нажмёте Save.</span></p>
+  </div>
+</section>
+<section>
+  <div class="card"><h2><%= g.icon %> <span class="hl-en">How to get a Claude API key</span><span class="hl-ru">Как получить API-ключ Claude</span></h2>
+    <%- include('_guide', { g }) %></div>
+</section>
+</div>
+<%- include('_foot') %>

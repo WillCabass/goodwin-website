@@ -1,0 +1,15 @@
+<script>document.documentElement.dataset.hl = localStorage.getItem('hl') || ((navigator.language || '').toLowerCase().startsWith('ru') ? 'ru' : 'en');</script>
+<%# In the new design (v2) pages that have their own help card skip this one %>
+<% if (typeof help !== 'undefined' && help && !(typeof design !== 'undefined' && design === 'v2' && typeof view !== 'undefined' && adminHelp[view])) { %>
+<details class="help" data-help-key="<%= helpKey %>">
+  <summary><span class="hl-en">❓ How this page works</span><span class="hl-ru">❓ Как работает эта страница</span>
+    <span class="hl-switch" title="Help language"><button type="button" data-hl="en">EN</button><button type="button" data-hl="ru">RU</button></span></summary>
+  <% for (const L of ['en', 'ru']) { const h = help[L]; %>
+  <div class="hl-<%= L %>">
+    <p><%- G.render(h.what, gv) %></p>
+    <ol><% for (const st of h.steps) { %><li><%- G.render(st, gv) %></li><% } %></ol>
+    <% if (h.tips && h.tips.length) { %><ul class="tips"><% for (const t of h.tips) { %><li>💡 <%- G.render(t, gv) %></li><% } %></ul><% } %>
+  </div>
+  <% } %>
+</details>
+<% } %>
