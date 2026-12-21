@@ -40,3 +40,4 @@ code{background:#f1f5f9;padding:1px 5px;border-radius:4px;font-size:12px}
 /* Sign in with Google */
 .gbtn{display:flex;align-items:center;justify-content:center;gap:10px;border:1px solid #dadce0;border-radius:8px;padding:10px;background:#fff;color:#3c4043;font-weight:600;font-size:14px;text-decoration:none}.gbtn:hover{background:#f8f9fa;border-color:#c6c9cc}
 .login .or{display:flex;align-items:center;gap:10px;color:#94a3b8;font-size:12px}.login .or:before,.login .or:after{content:"";flex:1;height:1px;background:var(--line)}
+.gbtn.line{background:#06C755;border-color:#06C755;color:#fff}.gbtn.line:hover{background:#05b34c}

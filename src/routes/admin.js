@@ -7,7 +7,7 @@ const { DICT, T, d } = require('../i18n');
 const { search } = require('../lib/search');
 const { processImage, removeImage } = require('../lib/images');
 const { slugify, toInt, toFloat, arr, json } = require('../lib/util');
-const google = require('../lib/google-auth');
+const oauth = require('../lib/oauth');
 
 const router = express.Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 15 * 1024 * 1024, files: 40 } });
@@ -20,7 +20,7 @@ router.use((req, res, next) => {
 const flash = (req, msg) => { req.session.flash = msg; };
 
 // ---------- Auth ----------
-router.use((req, res, next) => { res.locals.googleLogin = google.enabled(); next(); });
+router.use((req, res, next) => { res.locals.loginProviders = oauth.enabledProviders(); next(); });
 router.get('/login', (req, res) => {
   const error = req.session.loginError || null, notice = req.session.loginNotice || null;
   delete req.session.loginError; delete req.session.loginNotice;
@@ -36,15 +36,15 @@ router.post('/login', (req, res) => {
     res.redirect('/admin');
   });
 });
-// Sign in / sign up with Google (see src/lib/google-auth.js)
-router.get('/auth/google', (req, res) => {
-  if (!google.enabled()) return res.redirect('/admin/login');
-  const url = google.startUrl(req);
+// Sign in / sign up with Google, LINE, Microsoft (see src/lib/oauth.js)
+router.get('/auth/:provider', (req, res) => {
+  const url = oauth.startUrl(req, req.params.provider);
+  if (!url) return res.redirect('/admin/login');
   req.session.save(() => res.redirect(url));
 });
-router.get('/auth/google/callback', async (req, res) => {
+router.get('/auth/:provider/callback', async (req, res) => {
   try {
-    const r = google.resolveUser(await google.finish(req));
+    const r = oauth.resolveUser(await oauth.finish(req, req.params.provider));
     if (r.pending) {
       req.session.loginNotice = 'Your access request was received. An admin has to activate your account in Team before you can sign in.';
       return res.redirect('/admin/login');
@@ -55,8 +55,8 @@ router.get('/auth/google/callback', async (req, res) => {
       res.redirect('/admin');
     });
   } catch (e) {
-    if (!(e instanceof google.AuthError)) console.error(e);
-    req.session.loginError = e instanceof google.AuthError ? e.message : 'Google sign-in failed';
+    if (!(e instanceof oauth.AuthError)) console.error(e);
+    req.session.loginError = e instanceof oauth.AuthError ? e.message : 'Sign-in failed';
     res.redirect('/admin/login');
   }
 });
@@ -281,7 +281,7 @@ router.get('/leads.csv', (req, res) => {
 
 // ---------- Team ----------
 router.get('/users', adminOnly, (req, res) => {
-  res.render('admin/users', { title: 'Team', rows: db.prepare('SELECT * FROM users ORDER BY id').all(), edit: req.query.edit ? db.prepare('SELECT * FROM users WHERE id=?').get(req.query.edit) : null });
+  res.render('admin/users', { title: 'Team', rows: db.prepare(`SELECT u.*, (SELECT group_concat(provider, ', ') FROM user_identities i WHERE i.user_id=u.id) AS providers FROM users u ORDER BY u.id`).all(), edit: req.query.edit ? db.prepare('SELECT * FROM users WHERE id=?').get(req.query.edit) : null });
 });
 router.post('/users/save', adminOnly, upload.single('photo'), async (req, res) => {
   const b = req.body, id = toInt(b.id);
@@ -291,8 +291,8 @@ router.post('/users/save', adminOnly, upload.single('photo'), async (req, res) =
   try {
     if (id) { v.id = id; db.prepare(`UPDATE users SET ${Object.keys(v).filter(k => k !== 'id').map(k => `${k}=@${k}`).join(',')} WHERE id=@id`).run(v); }
     else {
-      if (!v.password_hash && !google.enabled()) throw new Error('Password required for a new user');
-      if (!v.password_hash) v.password_hash = '!'; // Google sign-in only
+      if (!v.password_hash && !oauth.enabledProviders().length) throw new Error('Password required for a new user');
+      if (!v.password_hash) v.password_hash = '!'; // external sign-in only
       db.prepare(`INSERT INTO users (${Object.keys(v).join(',')}) VALUES (${Object.keys(v).map(k => '@' + k).join(',')})`).run(v);
     }
     flash(req, 'Saved');
@@ -300,14 +300,15 @@ router.post('/users/save', adminOnly, upload.single('photo'), async (req, res) =
   res.redirect('/admin/users');
 });
 
-// ---------- Google sign-in settings ----------
-router.get('/users/google', adminOnly, (req, res) => {
-  res.render('admin/google-auth', { title: 'Team', g: google.config(), modes: google.SIGNUP_MODES, redirectUri: google.redirectUri(req), origin: new URL(google.redirectUri(req)).origin });
+// ---------- Sign-in options (Google / LINE / Microsoft) ----------
+router.get('/users/sign-in', adminOnly, (req, res) => {
+  const providers = oauth.providers().map(p => ({ ...p, redirectUri: oauth.redirectUri(req, p.id) }));
+  res.render('admin/sign-in', { title: 'Team', providers, pol: oauth.policy(), modes: oauth.SIGNUP_MODES, origin: new URL(oauth.redirectUri(req, 'x')).origin });
 });
-router.post('/users/google', adminOnly, (req, res) => {
-  google.saveSettings(req.body);
-  flash(req, 'Google sign-in settings saved');
-  res.redirect('/admin/users/google');
+router.post('/users/sign-in', adminOnly, (req, res) => {
+  oauth.saveSettings(req.body);
+  flash(req, 'Sign-in options saved');
+  res.redirect('/admin/users/sign-in');
 });
 
 // ---------- Settings ----------

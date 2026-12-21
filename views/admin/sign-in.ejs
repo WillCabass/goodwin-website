@@ -1,0 +1,58 @@
+<%- include('_head') %>
+<h1><a href="/admin/users" class="muted" style="text-decoration:none">Team</a> › Sign-in options</h1>
+<p class="muted">Let the team sign in with Google, LINE or Microsoft accounts. Password login always keeps working. Values set by environment variables are read-only here.</p>
+<% const ro = (p, k) => p.fromEnv[k] ? 'readonly title="Set by environment variable"' : '';
+   const help = {
+     google: [
+       'Open <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Google Cloud Console → APIs &amp; Services → Credentials</a>.',
+       'Configure the <b>OAuth consent screen</b> (user type <b>Internal</b> if all staff are in one Google Workspace, otherwise <b>External</b> and publish it).',
+       '<b>Create credentials → OAuth client ID</b>, type <b>Web application</b>; add the origin and redirect URI below.',
+     ],
+     line: [
+       'Open <a href="https://developers.line.biz/console/" target="_blank" rel="noopener">LINE Developers Console</a>, create a provider and a <b>LINE Login</b> channel (app type: Web app).',
+       'Channel tab <b>LINE Login</b>: add the callback URL below. Publish the channel (status <b>Published</b>) so staff outside the channel admins can sign in.',
+       'Tab <b>Basic settings → OpenID Connect → Email address permission → Apply</b> (needed: the CMS finds people by email).',
+       'Copy <b>Channel ID</b> and <b>Channel secret</b> here.',
+     ],
+     microsoft: [
+       'Open <a href="https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade" target="_blank" rel="noopener">Microsoft Entra → App registrations → New registration</a>.',
+       'Supported account types: your organization only (then put its <b>Directory (tenant) ID</b> below), or any organization + personal accounts (tenant <code>common</code>).',
+       'Redirect URI: platform <b>Web</b>, value below. Then <b>Certificates &amp; secrets → New client secret</b>; copy its <b>Value</b>.',
+       'Copy <b>Application (client) ID</b> and the secret here.',
+     ],
+   }; %>
+<form method="post" class="lform">
+<div class="cols wide2">
+  <section>
+  <% for (const p of providers) { const f = p.fields; %>
+    <div class="card"><h2><%= p.label %> <span class="small" style="font-weight:600;color:<%= p.enabled ? '#166534' : '#94a3b8' %>"><%= p.enabled ? '● on' : '○ off' %></span></h2>
+      <div class="g2">
+        <label><%= p.id === 'line' ? 'Channel ID' : 'Client ID' %><input name="<%= f.client_id[0] %>" value="<%= p.raw[f.client_id[0]] %>" <%- ro(p, f.client_id[0]) %>></label>
+        <label><%= p.id === 'line' ? 'Channel secret' : 'Client secret' %> <% if (p.raw[f.client_secret[0]] && !p.fromEnv[f.client_secret[0]]) { %><span class="muted small">(saved — empty keeps it)</span><% } %>
+          <input name="<%= f.client_secret[0] %>" type="password" autocomplete="off" placeholder="<%= p.raw[f.client_secret[0]] ? '••••••••' : '' %>" <%- ro(p, f.client_secret[0]) %>></label>
+      </div>
+      <% if (f.tenant) { %><label>Tenant<input name="<%= f.tenant[0] %>" value="<%= p.raw[f.tenant[0]] %>" placeholder="common" <%- ro(p, f.tenant[0]) %>></label>
+        <p class="muted small" style="margin-top:-4px"><code>common</code> = any work/school + personal account, <code>organizations</code> = any work/school, <code>consumers</code> = personal only, or a directory (tenant) ID to allow only your company. Work accounts are matched by their sign-in name (UPN), personal ones by their Microsoft email.</p><% } %>
+      <% if (p.raw[f.client_secret[0]] && !p.fromEnv[f.client_secret[0]]) { %><label class="ck"><input type="checkbox" name="clear_secret" value="<%= f.client_secret[0] %>"> Remove saved secret (turns <%= p.label %> sign-in off)</label><% } %>
+      <details <%= p.enabled ? '' : 'open' %>><summary class="small" style="cursor:pointer;font-weight:600">How to get the keys</summary>
+        <ol class="small" style="line-height:1.7;padding-left:18px"><% for (const h of help[p.id]) { %><li><%- h %></li><% } %></ol>
+        <p class="small"><% if (p.id === 'google') { %>Authorized JavaScript origin: <code><%= origin %></code><br><% } %><%= p.id === 'line' ? 'Callback URL' : 'Redirect URI' %>: <code><%= p.redirectUri %></code></p>
+      </details>
+      <% if (p.id === 'google') { %><p class="muted small">The same Google client is used for Google Search Console in SEO.</p><% } %>
+    </div>
+  <% } %>
+    <p class="muted small">Each domain the CMS runs on (staging, production) needs its own redirect URI registered with the provider. Redirect URIs use <code>BASE_URL</code> when it is set.</p>
+  </section>
+  <section class="card"><h2>Who can sign in</h2>
+    <% for (const [k, label] of Object.entries(modes)) { %>
+      <label class="ck" style="align-items:flex-start"><input type="radio" name="auth_signup" value="<%= k %>" <%= pol.signup === k ? 'checked' : '' %> <%= pol.fromEnv.auth_signup ? 'disabled' : '' %>> <span><%= label %></span></label>
+    <% } %>
+    <label>Allowed email domains<input name="auth_allowed_domains" value="<%= pol.raw.auth_allowed_domains %>" placeholder="realgoodwin.com, goodwin.properties" <%= pol.fromEnv.auth_allowed_domains ? 'readonly' : '' %>></label>
+    <label>Allowed emails<textarea name="auth_allowed_emails" rows="3" placeholder="owner@gmail.com, manager@gmail.com" <%= pol.fromEnv.auth_allowed_emails ? 'readonly' : '' %>><%= pol.raw.auth_allowed_emails %></textarea></label>
+    <label>Role for new accounts<select name="auth_default_role" <%= pol.fromEnv.auth_default_role ? 'disabled' : '' %>><option value="agent" <%= pol.defaultRole==='agent'?'selected':'' %>>Agent (listings & leads)</option><option value="admin" <%= pol.defaultRole==='admin'?'selected':'' %>>Admin (everything)</option></select></label>
+    <p class="muted small">Rules apply to all providers. Existing team members can always sign in with an account that has the same email; the first sign-in links it, after that the email can't be taken over by another account of the same provider. To block someone, untick “Active” in Team.</p>
+  </section>
+</div>
+<button class="btn big">💾 Save</button>
+</form>
+<%- include('_foot') %>

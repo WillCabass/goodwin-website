@@ -1,16 +1,16 @@
 <%- include('_head') %>
-<h1>Team <a class="btn sec sm" style="float:right" href="/admin/users/google">🔑 Google sign-in<%= googleLogin ? ' · on' : '' %></a></h1>
-<% const pending = rows.filter(u => !u.active && u.google_sub); if (pending.length) { %><div class="flash" style="background:#fff7ed;color:#9a3412;border-color:#fed7aa">⏳ <%= pending.length %> access request(s) via Google are waiting: open the person, tick “Active” and save.</div><% } %>
+<h1>Team <a class="btn sec sm" style="float:right" href="/admin/users/sign-in">🔑 Sign-in options<%= loginProviders.length ? ' · ' + loginProviders.map(p => p.label).join(', ') : '' %></a></h1>
+<% const pending = rows.filter(u => !u.active && u.providers); if (pending.length) { %><div class="flash" style="background:#fff7ed;color:#9a3412;border-color:#fed7aa">⏳ <%= pending.length %> access request(s) are waiting: open the person, tick “Active” and save.</div><% } %>
 <div class="cols wide">
   <div class="card p0"><table class="tbl list"><tr><th></th><th>Name</th><th>Email</th><th>Role</th><th>Contacts</th><th></th></tr>
-  <% for (const u of rows) { %><tr class="<%= u.active?'':'off' %>"><td><img class="thumb round" src="<%= img(u.photo) %>" alt=""></td><td><b><%= u.name %></b><br><span class="muted small"><%= u.languages||'' %></span></td><td><%= u.email %><% if (u.google_sub) { %> <span class="muted small" title="Linked Google account">· Google</span><% } %><% if (!u.active && u.google_sub) { %><br><span class="small" style="color:#9a3412">awaiting approval</span><% } %></td><td><%= u.role %></td><td class="small"><%= u.phone||'' %><br><%= u.line_id ? 'LINE ' + u.line_id : '' %></td><td><a href="?edit=<%= u.id %>">Edit</a></td></tr><% } %></table></div>
+  <% for (const u of rows) { %><tr class="<%= u.active?'':'off' %>"><td><img class="thumb round" src="<%= img(u.photo) %>" alt=""></td><td><b><%= u.name %></b><br><span class="muted small"><%= u.languages||'' %></span></td><td><%= u.email %><% if (u.providers) { %> <span class="muted small" title="Linked sign-in accounts">· <%= u.providers.replace(/\b\w/g, c => c.toUpperCase()).replace('Line','LINE') %></span><% } %><% if (!u.active && u.providers) { %><br><span class="small" style="color:#9a3412">awaiting approval</span><% } %></td><td><%= u.role %></td><td class="small"><%= u.phone||'' %><br><%= u.line_id ? 'LINE ' + u.line_id : '' %></td><td><a href="?edit=<%= u.id %>">Edit</a></td></tr><% } %></table></div>
   <form method="post" action="/admin/users/save" enctype="multipart/form-data" class="card lform">
     <% const e = edit || { active: 1, role: 'agent' }; %>
     <h2><%= edit ? 'Edit ' + e.name : 'Add team member' %></h2>
     <input type="hidden" name="id" value="<%= e.id || '' %>">
     <label>Name *<input name="name" required value="<%= e.name || '' %>"></label>
     <label>Email (login) *<input name="email" type="email" required value="<%= e.email || '' %>"></label>
-    <label>Password <%= edit ? '(leave empty to keep)' : (googleLogin ? '(optional: can sign in with Google)' : '*') %><input name="password" type="password" autocomplete="new-password"></label>
+    <label>Password <%= edit ? '(leave empty to keep)' : (loginProviders.length ? '(optional: can sign in with ' + loginProviders.map(p => p.label).join(' / ') + ')' : '*') %><input name="password" type="password" autocomplete="new-password"></label>
     <label>Role<select name="role"><option value="agent" <%= e.role==='agent'?'selected':'' %>>Agent (listings & leads)</option><option value="admin" <%= e.role==='admin'?'selected':'' %>>Admin (everything)</option></select></label>
     <div class="g2"><label>Phone<input name="phone" value="<%= e.phone||'' %>"></label><label>WhatsApp (digits)<input name="whatsapp" value="<%= e.whatsapp||'' %>"></label>
     <label>LINE ID<input name="line_id" value="<%= e.line_id||'' %>"></label><label>Languages<input name="languages" value="<%= e.languages||'' %>" placeholder="EN · RU"></label></div>
