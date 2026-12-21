@@ -2,7 +2,7 @@
 <section class="page-hero">
   <div class="wrap">
     <div class="crumbs light"><a href="<%= u('/') %>"><%= t.home %></a> › <%= t.areas %></div>
-    <h1><%= t.area_guides %></h1>
+    <h1><%= seo.h1 || (t.area_guides) %></h1>
     <p class="lead"><%= lang==='ru'?'Где купить или снять жильё в Паттайе: коротко о каждом районе, цены и объекты в продаже.':'Where to buy or rent in Pattaya: a short guide to every district with live prices and listings.' %></p>
   </div>
 </section>

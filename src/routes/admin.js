@@ -8,8 +8,35 @@ const { search } = require('../lib/search');
 const { processImage, removeImage } = require('../lib/images');
 const { slugify, toInt, toFloat, arr, json } = require('../lib/util');
 const oauth = require('../lib/oauth');
+const redirects = require('../lib/redirects');
+const { LANGS } = require('../i18n');
+
+// SEO fields shared by listings and projects (validated JSON-LD)
+function seoFields(b, titleCols) {
+  const v = {};
+  for (const c of [...titleCols, 'h1_en', 'h1_ru', 'canonical', 'og_image', 'schema_json']) v[c] = String(b[c] ?? '').trim() || null;
+  if (v.schema_json) { try { JSON.parse(v.schema_json); } catch { v.schema_json = null; } }
+  v.noindex = b.noindex ? 1 : 0;
+  return v;
+}
+// page moved: 301 from the old URL in every language
+function movedAll(oldPath, newPath, note) {
+  try { db.prepare('UPDATE seo_pages SET path=? WHERE path=?').run(newPath, oldPath); } catch {} // keep manual SEO
+  for (const l of LANGS) {
+    const pre = l === 'en' ? '' : '/' + l;
+    redirects.moved(pre + oldPath, pre + newPath, note);
+  }
+}
 
 const router = express.Router();
+
+// Slug unique within a table: "name", "name-2", "name-3"…
+function uniqueSlug(table, base, id) {
+  base = base || 'item';
+  let slug = base, n = 1;
+  while (db.prepare(`SELECT id FROM ${table} WHERE slug=? AND id IS NOT ?`).get(slug, id ?? null)) slug = `${base}-${++n}`;
+  return slug;
+}
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 15 * 1024 * 1024, files: 40 } });
 
 router.use((req, res, next) => {
@@ -68,6 +95,7 @@ router.use((req, res, next) => {
   res.locals.newLeads = db.prepare(`SELECT COUNT(*) n FROM leads WHERE status='new'`).get().n;
   next();
 });
+router.use('/seo', require('./admin-seo'));
 const adminOnly = (req, res, next) => req.session.user.role === 'admin' ? next() : res.status(403).send('Admins only');
 
 // ---------- Dashboard ----------
@@ -149,15 +177,22 @@ router.post('/listings/save', upload.array('photos', 40), async (req, res) => {
     video_url: b.video_url || null, tour_url: b.tour_url || null,
     featured: b.featured ? 1 : 0, hot: b.hot ? 1 : 0, exclusive: b.exclusive ? 1 : 0,
     rental_yield: toFloat(b.rental_yield),
-    meta_title: b.meta_title || null, meta_description: b.meta_description || null,
+    ...seoFields(b, ['meta_title', 'meta_description', 'meta_title_ru', 'meta_description_ru']),
     owner_name: b.owner_name || null, owner_phone: b.owner_phone || null, internal_note: b.internal_note || null,
   };
   // auto yield if both prices known
   if (!v.rental_yield && v.price_sale && v.price_rent) v.rental_yield = Math.round(v.price_rent * 12 / v.price_sale * 1000) / 10;
+  // Ref must be unique: show the form again with the entered data instead of a server error
+  if (db.prepare('SELECT id FROM listings WHERE ref=? AND id IS NOT ?').get(ref, id)) {
+    const photos = id ? db.prepare('SELECT * FROM listing_photos WHERE listing_id=? ORDER BY sort,id').all(id) : [];
+    res.locals.flash = `Error: ref ${ref} is already used by another listing. Change the ref or leave it empty for auto. Photos were not uploaded — add them again.`;
+    return res.status(409).render('admin/listing-form', { title: id ? `${existing.ref} — edit` : 'New listing', l: { ...existing, ...v, id: id || undefined, slug: existing?.slug || b.slug }, photos, ...formData() });
+  }
   v.slug = existing && b.keep_slug ? existing.slug : (slugify(b.slug) || slugify(`${v.title_en} ${ref}`));
   if (db.prepare('SELECT id FROM listings WHERE slug=? AND id IS NOT ?').get(v.slug, id)) v.slug += '-' + Date.now().toString(36);
 
   let listingId = id;
+  if (existing && existing.slug !== v.slug) movedAll('/property/' + existing.slug, '/property/' + v.slug, 'auto: listing ' + ref + ' URL changed');
   if (existing) {
     v.id = id;
     v.published_at = status === 'published' && !existing.published_at ? new Date().toISOString() : existing.published_at;
@@ -230,8 +265,13 @@ router.post('/projects/save', upload.single('cover'), async (req, res) => {
     price_from: toInt(b.price_from), facilities: JSON.stringify(arr(b.facilities)),
     description_en: b.description_en || null, description_ru: b.description_ru || null,
     lat: toFloat(b.lat), lng: toFloat(b.lng), featured: b.featured ? 1 : 0,
+    ...seoFields(b, ['meta_title_en', 'meta_title_ru', 'meta_description_en', 'meta_description_ru']),
+    updated_at: new Date().toISOString().slice(0, 19).replace('T', ' '),
   };
+  v.slug = uniqueSlug('projects', v.slug, id);
   if (req.file) v.cover = await processImage(req.file.buffer, 'p');
+  const old = id ? db.prepare('SELECT slug FROM projects WHERE id=?').get(id) : null;
+  if (old && old.slug !== v.slug) movedAll('/projects/' + old.slug, '/projects/' + v.slug, 'auto: project URL changed');
   let pid = id;
   if (id) { v.id = id; db.prepare(`UPDATE projects SET ${Object.keys(v).filter(k => k !== 'id').map(k => `${k}=@${k}`).join(',')} WHERE id=@id`).run(v); }
   else pid = db.prepare(`INSERT INTO projects (${Object.keys(v).join(',')}) VALUES (${Object.keys(v).map(k => '@' + k).join(',')})`).run(v).lastInsertRowid;
@@ -251,7 +291,15 @@ function parseFaq(text) {
 }
 router.post('/areas/save', (req, res) => {
   const b = req.body, id = toInt(b.id);
+  const old = id ? db.prepare('SELECT slug FROM areas WHERE id=?').get(id) : null;
   const v = { name_en: b.name_en, name_ru: b.name_ru || null, slug: slugify(b.slug || b.name_en), intro_en: b.intro_en || null, intro_ru: b.intro_ru || null, seo_en: b.seo_en || null, seo_ru: b.seo_ru || null, faq_en: parseFaq(b.faq_en), faq_ru: parseFaq(b.faq_ru), lat: toFloat(b.lat), lng: toFloat(b.lng), sort: toInt(b.sort) || 0 };
+  v.slug = uniqueSlug('areas', v.slug, id);
+  if (old && old.slug !== v.slug) {
+    for (const seg of ['/buy', '/rent']) {
+      movedAll(`${seg}/${old.slug}`, `${seg}/${v.slug}`, 'auto: area URL changed');
+      for (const t of Object.keys(DICT.type)) movedAll(`${seg}/${t}/${old.slug}`, `${seg}/${t}/${v.slug}`, 'auto: area URL changed');
+    }
+  }
   if (id) { v.id = id; db.prepare(`UPDATE areas SET ${Object.keys(v).filter(k => k !== 'id').map(k => `${k}=@${k}`).join(',')} WHERE id=@id`).run(v); }
   else db.prepare(`INSERT INTO areas (${Object.keys(v).join(',')}) VALUES (${Object.keys(v).map(k => '@' + k).join(',')})`).run(v);
   flash(req, 'Saved');

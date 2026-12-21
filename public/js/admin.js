@@ -3,8 +3,9 @@
   // language tabs
   $$('[data-tabs]').forEach(t => t.addEventListener('click', e => {
     const b = e.target.closest('[data-tab]'); if (!b) return;
+    const names = $$('[data-tab]', t).map(x => x.dataset.tab);
     $$('[data-tab]', t).forEach(x => x.classList.toggle('on', x === b));
-    $$('[data-pane]').forEach(p => p.hidden = p.dataset.pane !== b.dataset.tab);
+    $$('[data-pane]').filter(p => names.includes(p.dataset.pane)).forEach(p => p.hidden = p.dataset.pane !== b.dataset.tab);
   }));
   // photo drag & drop sorting
   const box = $('#photos'), order = $('#photo_order');
@@ -44,4 +45,47 @@
   // warn on leaving with unsaved changes
   const form = $('#lform');
   if (form) { let dirty = false; form.addEventListener('input', () => dirty = true); form.addEventListener('submit', () => dirty = false); window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } }); }
+
+  // SEO: character counters + live Google snippet preview
+  const counter = el => {
+    const lab = el.closest('label'), c = lab && lab.querySelector('.cnt'); if (!c) return;
+    const n = el.value.length, max = +el.dataset.count;
+    c.textContent = n ? `${n} / ${max}` : ''; c.classList.toggle('bad', n > max);
+  };
+  $$('[data-count]').forEach(el => { counter(el); el.addEventListener('input', () => counter(el)); });
+  $$('[data-serp-src]').forEach(el => el.addEventListener('input', () => {
+    const scope = el.closest('[data-serp-scope]'); if (!scope) return;
+    const out = scope.querySelector(el.dataset.serpSrc === 't' ? '[data-serp-t]' : '[data-serp-d]');
+    if (out) out.textContent = el.value || el.placeholder;
+  }));
+
+  // AI (Claude): fills the form, the editor reviews and presses Save
+  async function aiCall(btn, body) {
+    const label = btn.textContent; btn.disabled = true; btn.textContent = '✨ Writing…';
+    try {
+      const r = await fetch('/admin/seo/ai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const j = await r.json().catch(() => ({ ok: false, error: 'HTTP ' + r.status }));
+      if (!j.ok) throw new Error(j.error || 'AI error');
+      return j;
+    } catch (e) { alert(e.message); return null; }
+    finally { btn.disabled = false; btn.textContent = label; }
+  }
+  const put = (el, v) => { if (el && v != null) { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.classList.add('ai-filled'); } };
+  document.addEventListener('click', async e => {
+    const b = e.target.closest('[data-ai-seo],[data-ai-page],[data-ai-translate]'); if (!b) return;
+    const lang = b.dataset.lang;
+    if (b.dataset.aiSeo) {
+      const j = await aiCall(b, { target: b.dataset.aiSeo, lang, mode: 'meta' }); if (!j) return;
+      const pane = b.closest('[data-pane]');
+      put(pane.querySelector('[data-serp-src="t"]'), j.title); put(pane.querySelector('[data-serp-src="d"]'), j.description);
+      put(pane.querySelector(`[name="h1_${lang}"]`), j.h1);
+    } else if (b.dataset.aiPage) {
+      const j = await aiCall(b, { target: 'page:' + b.dataset.aiPage, lang, mode: 'page' }); if (!j) return;
+      for (const f of ['title', 'description', 'h1', 'intro', 'text_html']) put($(`[name="${lang}_${f}"]`), j[f]);
+    } else {
+      const from = lang === 'ru' ? 'en' : 'ru';
+      const j = await aiCall(b, { target: b.dataset.aiTranslate, lang, mode: 'translate', title: $(`[name="title_${from}"]`).value, description: $(`[name="description_${from}"]`).value }); if (!j) return;
+      put($(`[name="title_${lang}"]`), j.title); put($(`[name="description_${lang}"]`), j.description);
+    }
+  });
 })();

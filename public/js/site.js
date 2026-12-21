@@ -38,7 +38,8 @@
     btn.disabled = true;
     try {
       const r = await fetch('/api/leads', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
-      const j = await r.json();
+      const j = await r.json().catch(() => ({}));
+      if (r.status === 429) { alert(LANG === 'ru' ? 'Слишком много заявок подряд. Попробуйте позже или напишите нам в WhatsApp.' : 'Too many requests. Please try again later or message us on WhatsApp.'); return; }
       if (!j.ok) throw new Error(j.error);
       const ok = f.querySelector('.form-ok');
       ok.textContent = window.I18N.sent_ok; ok.hidden = false;
@@ -135,7 +136,7 @@
           const p = it.price_sale || it.price_rent;
           const label = p >= 1e6 ? '฿' + (p / 1e6).toFixed(1) + 'M' : '฿' + Math.round(p / 1e3) + 'K';
           const icon = L.divIcon({ className: '', html: `<span class="map-pin">${label}</span>`, iconSize: null });
-          const img = it.cover ? (it.cover.startsWith('/') ? it.cover : `/uploads/${it.cover}-sm.webp`) : '/img/placeholder.svg';
+          const img = it.cover ? (/^(\/|https?:)/.test(it.cover) ? it.cover : `/uploads/${it.cover}-sm.webp`) : '/img/placeholder.svg';
           L.marker([it.lat, it.lng], { icon }).addTo(map).bindPopup(`<a class="map-pop" href="${mapEl.dataset.prefix}${it.slug}"><img src="${img}" alt=""><b>${label}</b><br>${it.title.replace(/</g, '&lt;')}<br><small>${it.ref} · ${it.beds} BR · ${it.size || ''} m²</small></a>`);
           pts.push([it.lat, it.lng]);
         });
@@ -164,6 +165,7 @@
     const show = n => { i = (n + photos.length) % photos.length; $('img', lb).src = photos[i]; $('.lb-c', lb).textContent = `${i + 1} / ${photos.length}`; lb.hidden = false; };
     g.addEventListener('click', e => { const a = e.target.closest('a[data-i]'); if (a) { e.preventDefault(); show(+a.dataset.i); } if (e.target.closest('[data-open-gallery]')) show(0); });
     $('.lb-x', lb).onclick = () => lb.hidden = true;
+    lb.addEventListener('click', e => { if (e.target === lb) lb.hidden = true; });
     $('.lb-p', lb).onclick = () => show(i - 1);
     $('.lb-n', lb).onclick = () => show(i + 1);
     document.addEventListener('keydown', e => { if (lb.hidden) return; if (e.key === 'Escape') lb.hidden = true; if (e.key === 'ArrowLeft') show(i - 1); if (e.key === 'ArrowRight') show(i + 1); });
@@ -172,8 +174,11 @@
   // ---- share ----
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-share]'); if (!b) return;
-    if (navigator.share) navigator.share({ title: b.dataset.title, url: b.dataset.url });
-    else { navigator.clipboard.writeText(b.dataset.url); b.textContent = '✓ Copied'; }
+    const copied = () => { b.textContent = LANG === 'ru' ? '✓ Ссылка скопирована' : '✓ Link copied'; };
+    const fallback = () => { const i = document.createElement('input'); i.value = b.dataset.url; document.body.appendChild(i); i.select(); try { document.execCommand('copy'); copied(); } catch { prompt('URL', b.dataset.url); } i.remove(); };
+    if (navigator.share) navigator.share({ title: b.dataset.title, url: b.dataset.url }).catch(() => {});
+    else if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(b.dataset.url).then(copied, fallback);
+    else fallback();
   });
 
   // ---- ROI calculator ----

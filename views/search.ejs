@@ -8,7 +8,7 @@
 %>
 <div class="wrap crumbs"><a href="<%= u('/') %>"><%= t.home %></a> › <a href="<%= u(deal === 'rent' ? '/rent' : '/buy') %>"><%= deal === 'rent' ? t.rent : t.buy %></a><% if (seoType) { %> › <%= d('type', seoType, true) %><% } %><% if (area) { %> › <%= loc(area,'name') %><% } %></div>
 <div class="wrap search-head">
-  <h1><%= h1 %></h1>
+  <h1><%= seo.h1 || (h1) %></h1>
   <% if (intro) { %><p class="lead"><%= intro %></p><% } %>
   <div class="chips">
     <% if (!collection) { for (const k of TYPES) { %><a class="chip <%= seoType===k?'on':'' %>" href="<%= u((deal==='rent'?'/rent/':'/buy/') + k + (area ? '/' + area.slug : '')) %>"><%= d('type', k, true) %></a><% } } %>
@@ -18,7 +18,7 @@
 <div class="wrap search-layout">
   <aside class="filters" id="filters">
     <form method="get" action="<%= baseSearchPath %>" data-filters>
-      <div class="f-head"><b><%= lang==='ru'?'Фильтры':'Filters' %></b><a href="<%= baseSearchPath %>" class="small"><%= t.reset %></a></div>
+      <div class="f-head"><b><%= lang==='ru'?'Фильтры':'Filters' %></b><span><a href="<%= baseSearchPath %>" class="small"><%= t.reset %></a><button type="button" class="f-close" aria-label="Close" onclick="document.body.classList.remove('filters-open')">✕</button></span></div>
       <% if (!seoType && !collection) { %>
       <fieldset><legend><%= t.type %></legend>
         <div class="checks-grid"><% for (const k of TYPES) { %><label class="ck"><input type="checkbox" name="type" value="<%= k %>" <%= has('type',k)?'checked':'' %>><span><%= d('type', k) %></span></label><% } %></div>
@@ -27,7 +27,7 @@
       <fieldset><legend><%= t.area %></legend>
         <select name="area"><option value=""><%= t.any %></option><% for (const a of areas) { %><option value="<%= a.slug %>" <%= query.area===a.slug?'selected':'' %>><%= loc(a,'name') %> (<%= a.n %>)</option><% } %></select>
       </fieldset><% } %>
-      <fieldset><legend><%= t.price %>, ฿</legend>
+      <fieldset><legend><%= t.price %>, <%= CURRENCIES[cur] %></legend>
         <div class="row2">
           <select name="pmin"><option value=""><%= t.min %></option><% for (const p of priceSteps) { %><option value="<%= p %>" <%= query.pmin==p?'selected':'' %>><%= money(p,{short:true}) %></option><% } %></select>
           <select name="pmax"><option value=""><%= t.max %></option><% for (const p of priceSteps) { %><option value="<%= p %>" <%= query.pmax==p?'selected':'' %>><%= money(p,{short:true}) %></option><% } %></select>
@@ -62,7 +62,7 @@
         </select>
       </div>
     </div>
-    <div id="map" class="map" hidden data-api="/api/map<%= qs({deal, type: seoType || query.type, area: area ? area.slug : query.area, collection, lang}) %>" data-prefix="<%= u('/property/') %>"></div>
+    <div id="map" class="map" hidden data-api="/api/map<%= qs({deal, type: seoType || query.type, area: area ? area.slug : query.area, collection, lang, page: '', sort: ''}) %>" data-prefix="<%= u('/property/') %>"></div>
     <% if (result.rows.length) { %>
     <div class="grid g3" id="list"><%- include('partials/cards', { rows: result.rows }) %></div>
     <% } else { %>

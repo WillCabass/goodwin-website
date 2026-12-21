@@ -2,7 +2,7 @@
 <section class="hero">
   <div class="hero-bg"></div>
   <div class="wrap hero-in">
-    <h1><%= t.hero_title %></h1>
+    <h1><%= seo.h1 || (t.hero_title) %></h1>
     <p class="lead"><%= t.hero_sub %></p>
     <%- include('partials/searchbar', { sbOpts: { areas } }) %>
     <div class="hero-trust">
@@ -16,7 +16,7 @@
 
 <section class="wrap quick">
   <% for (const k of ['condo','house','villa','land']) { %><a class="qtile" href="<%= u('/buy/' + k) %>"><span class="qi qi-<%= k %>"></span><%= d('type', k, true) %></a><% } %>
-  <% for (const k of ['hot','price-drop','high-yield']) { %><a class="qtile alt" href="<%= u('/collections/' + k) %>"><%= d('collections', k) %></a><% } %>
+  <% for (const k of liveCollections.slice(0, 3)) { %><a class="qtile alt" href="<%= u('/collections/' + k) %>"><%= d('collections', k) %></a><% } %>
 </section>
 
 <% if (featured.length) { %>
