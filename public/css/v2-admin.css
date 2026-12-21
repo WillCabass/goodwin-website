@@ -38,7 +38,7 @@ html[data-theme=dark] .tb .brand img{filter:invert(1) hue-rotate(180deg)}
 .ava{width:34px;height:34px;border-radius:50%;background:var(--ink);color:var(--card);display:grid;place-items:center;font-weight:700;font-size:13px;flex:none}
 .me form{margin:0}
 .tb nav a svg{display:none}
-@media(max-width:1380px){.tb{gap:16px;padding:0 20px}.tb nav a svg{display:block}.tb nav a span.t{display:none}.kbd span{display:none}}
+@media(max-width:1520px){.tb{gap:16px;padding:0 20px}.tb nav a svg{display:block}.tb nav a span.t{display:none}.kbd span{display:none}}
 @media(max-width:700px){.tb .brand small,.me .nm{display:none}
 .tb nav{position:fixed;left:0;right:0;bottom:0;height:62px;padding-bottom:env(safe-area-inset-bottom);background:var(--card);border-top:1px solid var(--line);justify-content:space-around;z-index:60}
 .tb nav a{flex:1;justify-content:center;padding:0}
