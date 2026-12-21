@@ -25,7 +25,7 @@
   <section class="blk" id="twofa"><div class="blk-h"><h2>Two-step sign-in</h2><span class="st <%= u.totp_secret ? 'st-published' : 'st-draft' %>"><%= u.totp_secret ? 'On' : 'Off' %></span></div>
   <% if (u.totp_secret) { %>
     <p>After your password (or Google / LINE / Microsoft) the CMS asks for a 6-digit code from the app on your phone. Even if someone learns your password, they cannot get in without your phone.</p>
-    <p class="muted small">Turned on <%= (u.totp_enabled_at || '').slice(0, 10) %> · backup codes left: <b><%= backupLeft %></b><%= backupLeft <= 2 ? ' — create new ones' : '' %></p>
+    <p class="muted small">Turned on <%= u.totp_enabled_at ? fmtDate(u.totp_enabled_at, 'date') : '' %> · backup codes left: <b><%= backupLeft %></b><%= backupLeft <= 2 ? ' — create new ones' : '' %></p>
     <form method="post" action="/admin/security/2fa/backup" class="f" style="margin-top:22px">
       <label><span class="lb">Code from the app</span><input name="confirm_code" inputmode="numeric" autocomplete="one-time-code" required placeholder="123 456"></label>
       <p><button class="btn ghost">New backup codes</button>
@@ -52,7 +52,7 @@
 
   <section class="blk"><div class="blk-h"><h2>Linked accounts</h2></div>
     <% if (identities.length) { %><div class="rows">
-      <% for (const i of identities) { %><div class="row"><span class="ava"><%= prov(i.provider).slice(0, 1) %></span><div class="tt"><h3><%= prov(i.provider) %></h3><div class="meta"><span><%= i.email %></span><span>linked <%= (i.created_at || '').slice(0, 10) %></span></div></div>
+      <% for (const i of identities) { %><div class="row"><span class="ava"><%= prov(i.provider).slice(0, 1) %></span><div class="tt"><h3><%= prov(i.provider) %></h3><div class="meta"><span><%= i.email %></span><span>linked <%= i.created_at ? fmtDate(i.created_at, 'date') : '' %></span></div></div>
         <form method="post" action="/admin/security/unlink" class="ra" onsubmit="return confirm('Unlink <%= prov(i.provider) %>?')"><input type="hidden" name="provider" value="<%= i.provider %>"><button class="btn ghost sm">Unlink</button></form></div><% } %>
     </div><% } else { %><p class="muted">None yet. When “Continue with Google / LINE / Microsoft” is turned on, signing in with an account that has your email links it here automatically.</p><% } %>
   </section>
