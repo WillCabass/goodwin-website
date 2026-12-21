@@ -4,9 +4,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/css/v2-admin.css"><link rel="icon" href="/img/favicon-32.png" type="image/png"></head>
 <body>
-<% const sec = typeof section !== 'undefined' ? section : (title === 'Dashboard' ? 'dash' : /listing|GW-|— edit/i.test(title) ? 'listings' : /project/i.test(title) || (typeof p !== 'undefined') ? 'projects' : title === 'Areas' ? 'areas' : title === 'SEO' ? 'seo' : title === 'Leads' ? 'leads' : title === 'Team' || /sign-in/i.test(title) ? 'team' : title === 'Analytics' ? 'analytics' : title === 'Settings' ? 'settings' : '');
+<% const sec = typeof section !== 'undefined' ? section : (title === 'Dashboard' ? 'dash' : /listing|GW-|— edit/i.test(title) ? 'listings' : /project/i.test(title) || (typeof p !== 'undefined') ? 'projects' : title === 'Areas' ? 'areas' : title === 'SEO' ? 'seo' : title === 'Leads' ? 'leads' : title === 'Team' || /sign-in/i.test(title) ? 'team' : title === 'Analytics' ? 'analytics' : title === 'Marketing' ? 'marketing' : title === 'Settings' ? 'settings' : '');
    const NAV = [['dash','/admin','grid','Dashboard'],['listings','/admin/listings','home','Listings'],['projects','/admin/projects','building','Projects'],['areas','/admin/areas','pin','Areas'],['seo','/admin/seo','search','SEO'],['leads','/admin/leads','inbox','Leads']];
-   if (me.role === 'admin') NAV.push(['team','/admin/users','users','Team'],['analytics','/admin/analytics','trend','Analytics'],['ai','/admin/ai','sparkle','AI'],['settings','/admin/settings','settings','Settings']); %>
+   if (me.role === 'admin') NAV.push(['team','/admin/users','users','Team'],['analytics','/admin/analytics','trend','Analytics'],['marketing','/admin/marketing','share','Marketing'],['ai','/admin/ai','sparkle','AI'],['settings','/admin/settings','settings','Settings']); %>
 <header class="tb">
   <a class="brand" href="/admin"><img src="/img/logo.webp" alt="Goodwin"><small>CMS</small></a>
   <nav>

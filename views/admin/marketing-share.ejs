@@ -1,0 +1,29 @@
+<%- include('_head') %>
+<%- include('_mk-tabs') %>
+<div class="cols wide2">
+<section>
+  <div class="card"><h2><span class="hl-en">Share buttons on the site</span><span class="hl-ru">Кнопки «Поделиться» на сайте</span></h2>
+    <p class="small"><span class="hl-en">Every listing and project page has buttons: WhatsApp, LINE, Telegram, Facebook, copy link, and on phones the system “Share” menu. Each shared link gets <code>utm_source=whatsapp</code> (line, telegram…) and <code>utm_medium=share</code>, so in <a href="/admin/leads">Leads</a> you see which messenger brought the client.</span><span class="hl-ru">На каждой странице объекта и проекта есть кнопки: WhatsApp, LINE, Telegram, Facebook, копировать ссылку, а на телефоне — системное меню «Поделиться». К каждой ссылке добавляется <code>utm_source=whatsapp</code> (line, telegram…) и <code>utm_medium=share</code>, поэтому в <a href="/admin/leads">Leads</a> видно, из какого мессенджера пришёл клиент.</span></p>
+    <p class="small"><span class="hl-en">Agents can use the same buttons to send a property to a client in one tap.</span><span class="hl-ru">Агенты могут теми же кнопками отправить объект клиенту в одно касание.</span></p>
+  </div>
+  <div class="card"><h2><span class="hl-en">Link previews</span><span class="hl-ru">Превью ссылок</span></h2>
+    <p class="small"><span class="hl-en">When a link is sent in WhatsApp, LINE, Telegram or Facebook, the preview is a branded picture made automatically from the first photo: title, size, area, price and your logo. It updates by itself when the price or the photo changes.</span><span class="hl-ru">Когда ссылку отправляют в WhatsApp, LINE, Telegram или Facebook, в превью показывается фирменная картинка, собранная из первого фото: заголовок, площадь, район, цена и ваш логотип. Она обновляется сама, когда меняются цена или фото.</span></p>
+    <% if (sample) { %><p class="small muted">Example — <%= sample.ref %>:</p>
+      <img src="/media/og/listing/<%= sample.id %>.jpg" alt="" style="width:100%;border-radius:10px;border:1px solid var(--line)">
+      <p class="small"><a href="/media/og/listing/<%= sample.id %>-ru.jpg" target="_blank">Russian version ↗</a></p><% } %>
+    <% if (project) { %><p class="small muted">Project — <%= project.name %>:</p><img src="/media/og/project/<%= project.id %>.jpg" alt="" style="width:100%;border-radius:10px;border:1px solid var(--line)"><% } %>
+    <p class="hint"><span class="hl-en">Want your own picture for one listing? Open the listing → SEO → <b>OG image</b>. Your picture wins over the automatic one.</span><span class="hl-ru">Нужна своя картинка для конкретного объекта? Откройте объект → SEO → <b>OG image</b>. Ваша картинка важнее автоматической.</span></p>
+  </div>
+</section>
+<section>
+  <div class="card"><h2><span class="hl-en">The preview did not change after an edit?</span><span class="hl-ru">Превью не обновилось после правки?</span></h2>
+    <p class="small"><span class="hl-en">Messengers remember a preview for some days. To refresh it:</span><span class="hl-ru">Мессенджеры запоминают превью на несколько дней. Чтобы обновить:</span></p>
+    <ul class="small">
+      <li><b>Facebook / WhatsApp / Instagram</b>: <span class="hl-en">open the <a href="https://developers.facebook.com/tools/debug/" target="_blank">Sharing Debugger</a>, paste the page link, press <b>Debug</b> → <b>Scrape again</b>.</span><span class="hl-ru">откройте <a href="https://developers.facebook.com/tools/debug/" target="_blank">Sharing Debugger</a>, вставьте ссылку на страницу, нажмите <b>Debug</b> → <b>Scrape again</b>.</span></li>
+      <li><b>Telegram</b>: <span class="hl-en">send the link to <a href="https://t.me/WebpageBot" target="_blank">@WebpageBot</a>.</span><span class="hl-ru">отправьте ссылку боту <a href="https://t.me/WebpageBot" target="_blank">@WebpageBot</a>.</span></li>
+      <li><b>LINE</b>: <span class="hl-en">LINE refreshes previews by itself within about a day.</span><span class="hl-ru">LINE обновляет превью сам примерно в течение суток.</span></li>
+    </ul>
+  </div>
+</section>
+</div>
+<%- include('_foot') %>

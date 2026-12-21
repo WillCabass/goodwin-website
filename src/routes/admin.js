@@ -345,6 +345,7 @@ router.post('/leads/:id', (req, res) => {
 
 // ---------- Analytics (GA4, Google Ads, GTM, Yandex Metrika, Meta Pixel) ----------
 router.use('/analytics', adminOnly, require('./admin-analytics'));
+router.use('/marketing', adminOnly, require('./admin-marketing'));
 router.get('/leads.csv', (req, res) => {
   const rows = db.prepare(`SELECT ld.id, ld.created_at, ld.kind, ld.status, ld.name, ld.phone, ld.email, ld.messenger, l.ref, ld.message, ld.utm_source, ld.utm_medium, ld.utm_campaign, ld.utm_term, ld.utm_content, ld.gclid, ld.fbclid, ld.page_url FROM leads ld LEFT JOIN listings l ON l.id=ld.listing_id ORDER BY ld.id DESC`).all();
   const cols = rows[0] ? Object.keys(rows[0]) : ['id'];

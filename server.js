@@ -58,6 +58,7 @@ app.use((req, res, next) => {
   next();
 });
 
+app.use(require('./src/routes/feeds')); // Admin → Marketing: /feeds/<key>/… (Meta, Google, portals) and /media/… JPEG + share previews
 app.use('/api', require('./src/routes/api'));
 app.use('/admin', require('./src/routes/admin'));
 app.use('/', require('./src/routes/seo'));
@@ -96,3 +97,4 @@ app.use((err, req, res, next) => {
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => console.log(`Goodwin site on http://localhost:${PORT}  (admin: /admin)`));
+require('./src/lib/autopost').start(); // Admin → Marketing → Autoposting (checks every minute)

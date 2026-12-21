@@ -133,7 +133,7 @@ router.get('/property/:slug', (req, res, next) => {
     },
     ld: [SEO.breadcrumbs(crumbs, res.locals.baseUrl)],
     ogType: 'product',
-    ogImage: photos[0] ? res.locals.img(photos[0].file, 'lg') : null,
+    ogImage: `/media/og/listing/${l.id}${lang === 'en' ? '' : '-' + lang}.jpg`, // branded preview, src/lib/media.js
     l, photos, agent, project, similar, projectUnits, amenities: json(l.amenities),
   });
 });
@@ -168,7 +168,7 @@ router.get('/projects/:slug', (req, res, next) => {
     title: SEO.fill(SEO.template('project_title', lang, S), vars) || p.name,
     metaDescription: SEO.fill(SEO.template('project_description', lang, S), vars),
     entitySeo: { title: p['meta_title_' + lang], description: p['meta_description_' + lang], h1: p['h1_' + lang], canonical: p.canonical, og_image: p.og_image, schema_json: p.schema_json, noindex: !!p.noindex },
-    ld, p, units: units.rows, facilities: json(p.facilities), ogImage: p.cover ? res.locals.img(p.cover, 'lg') : null });
+    ld, p, units: units.rows, facilities: json(p.facilities), ogImage: `/media/og/project/${p.id}${res.locals.lang === 'en' ? '' : '-' + res.locals.lang}.jpg` });
 });
 
 // ---------- Static-ish pages ----------
