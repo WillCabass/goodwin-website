@@ -130,4 +130,15 @@ function seedOnce() {
   setSetting('redirects_seeded', '1');
 }
 
-module.exports = { middleware, save, remove, moved, importCsv, exportCsv, seedOnce, resolve, invalidate, normTarget };
+// Thai site (/th/) is live since Dec 2026: old realgoodwin.com Thai URLs now go to the Thai pages, not to English (once)
+function thaiOnce() {
+  if (getSettings().redirects_th_v1 === '1') return;
+  const r = db.prepare(`UPDATE redirects SET to_path = CASE WHEN to_path = '/' THEN '/th' ELSE '/th' || to_path END
+    WHERE (from_path = '/th' OR from_path LIKE '/th/%') AND to_path NOT LIKE '/th/%' AND to_path != '/th' AND to_path LIKE '/%'`).run();
+  const d = db.prepare('DELETE FROM redirects WHERE from_path = to_path').run();
+  if (r.changes) console.log(`redirects: ${r.changes} old Thai URLs now point to /th/ pages (${d.changes} self-redirects removed)`);
+  setSetting('redirects_th_v1', '1');
+  invalidate();
+}
+
+module.exports = { middleware, save, remove, moved, importCsv, exportCsv, seedOnce, thaiOnce, resolve, invalidate, normTarget };

@@ -1,7 +1,8 @@
 <% /* v2 version of admin/_seo-fields: same field names and data hooks (admin.js handles counters, SERP preview and AI). */ %>
-<div class="lt" data-tabs><button type="button" data-tab="seo-en" class="on">English</button><button type="button" data-tab="seo-ru">Русский</button></div>
-<% for (const l of ['en','ru']) { const F = fields[l]; %>
-<div data-pane="seo-<%= l %>" <%= l==='ru'?'hidden':'' %> data-serp-scope>
+<% const SL = Object.keys(fields); %>
+<div class="lt" data-tabs><% for (const l of SL) { %><button type="button" data-tab="seo-<%= l %>" class="<%= l === 'en' ? 'on' : '' %>" translate="no"><%= LANG_META[l].native %></button><% } %></div>
+<% for (const l of SL) { const F = fields[l]; %>
+<div data-pane="seo-<%= l %>" <%= l !== 'en' ? 'hidden' : '' %> data-serp-scope data-seo-lang="<%= l %>">
   <span class="lb">Google preview</span>
   <div class="serp" data-serp-live><div class="u"><%= urls[l] %></div><div class="t" data-serp-t><%= o[F.title] || '(automatic title from template)' %></div><div class="d" data-serp-d><%= o[F.description] || '' %></div></div>
   <label><span class="lb">Meta title <span class="cnt"></span></span><input name="<%= F.title %>" value="<%= o[F.title] || '' %>" maxlength="120" placeholder="auto from template (SEO → Templates)" data-count="60" data-serp-src="t"></label>

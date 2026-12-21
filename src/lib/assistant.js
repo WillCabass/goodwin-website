@@ -458,7 +458,7 @@ function copilotConfig(user) {
 // POST /api/assistant  { cid, message, lang, page_url, listing_id, utm… } → SSE
 async function handleSite(req, res) {
   const s = getSettings(), c = cfg(s), b = req.body || {};
-  const lang = ['en', 'ru'].includes(b.lang) ? b.lang : 'en';
+  const lang = ['en', 'ru', 'th'].includes(b.lang) ? b.lang : 'en';
   const cid = String(b.cid || '').replace(/[^\w-]/g, '').slice(0, 40);
   const message = String(b.message || '').trim().slice(0, 2000);
   if (!cid || !message) return res.status(400).json({ ok: false, error: 'cid and message are required' });

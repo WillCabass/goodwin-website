@@ -29,7 +29,7 @@ const DEVICES = { all: 'Desktop and mobile', desktop: 'Desktop only', mobile: 'M
 
 function clean(b, i = 0) {
   const pick = (v, list, d) => (Object.prototype.hasOwnProperty.call(list, v) ? v : d);
-  const langs = (Array.isArray(b.langs) ? b.langs : String(b.langs || 'en,ru').split(',')).map(x => String(x).trim()).filter(x => ['en', 'ru'].includes(x));
+  const langs = (Array.isArray(b.langs) ? b.langs : String(b.langs || 'en,ru').split(',')).map(x => String(x).trim()).filter(x => ['en', 'ru', 'th'].includes(x));
   return {
     id: String(b.id || '').match(/^[a-z0-9]{6,20}$/) ? b.id : crypto.randomBytes(5).toString('hex'),
     name: String(b.name || 'Chat bot ' + (i + 1)).slice(0, 80),

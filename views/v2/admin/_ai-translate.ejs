@@ -1,0 +1,16 @@
+<% /* AI translation suggestion for one language tab (listing / project form). public/js/ai-translate.js fills the fields
+      with the AI translation of the English text and shows this bar; OK accepts it, ↻ asks again, ✕ restores the old text. */ %>
+<div class="tr-bar" data-tr-bar="<%= x %>" hidden>
+  <span class="tr-i"><%- icon('sparkle') %></span>
+  <div class="tr-t"><b data-tr-msg>AI translation from English</b><small data-tr-sub>Check the text below and press OK. You can edit it first.</small></div>
+  <span hidden data-tr-s="busy">Translating from English…</span><span hidden data-tr-s="busy2">It takes a few seconds.</span><span hidden data-tr-s="err2">Try again, or type the text yourself.</span><span hidden data-tr-s="ok2">Check the text below and press OK. You can edit it first, then Save the listing.</span>
+  <div class="tr-a">
+    <button type="button" class="btn acc sm" data-tr-ok><%- icon('check') %> OK</button>
+    <button type="button" class="btn ghost sm" data-tr-again title="Translate again">↻</button>
+    <button type="button" class="btn ghost sm" data-tr-undo title="Discard the AI text"><%- icon('x') %></button>
+  </div>
+</div>
+<p class="hint tr-hint" data-tr-hint="<%= x %>">
+  <% if (aiOn) { %><button type="button" class="lnk" data-tr-run="<%= x %>"><%- icon('sparkle') %> Translate from English with AI</button> · empty fields are translated automatically when you open this tab.
+  <% } else { %>Empty fields show the English text on the site. To get automatic translations, add a Claude key in <a href="/admin/ai">AI</a>.<% } %>
+</p>

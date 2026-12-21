@@ -7,7 +7,7 @@ const cookieParser = require('cookie-parser');
 
 const { getSettings, db: DB, DATA_DIR } = require('./src/db');
 const security = require('./src/lib/security');
-const { T, LANGS, CURRENCIES, DICT, d, loc } = require('./src/i18n');
+const { T, LANGS, LANG_META, siteLangs, tr, CURRENCIES, DICT, d, loc } = require('./src/i18n');
 const { money, esc, json } = require('./src/lib/util');
 const { src, srcset: imgSet } = require('./src/lib/images');
 const { asset, fontsHead } = require('./src/lib/assets');
@@ -33,6 +33,7 @@ app.get('/healthz', (req, res) => {
   catch (e) { console.error('[healthz]', e.message); res.status(503).type('text/plain').send('database unavailable'); }
 });
 redirects.seedOnce();
+redirects.thaiOnce(); // old realgoodwin.com Thai URLs → /th/ pages
 require('./src/lib/listing-extras'); // price history trigger + verified column, before anything writes listings
 app.use(require('./src/lib/domain').middleware); // Admin → SEO → Domain & SSL: main host, https, HSTS
 app.use(redirects.middleware); // Admin → SEO → Redirects, plus trailing-slash cleanup
@@ -43,6 +44,7 @@ app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 const jsonBody = express.json({ limit: '1mb' });
 app.use((req, res, next) => (req.path === '/admin/ai/autofill' ? next() : jsonBody(req, res, next))); // autofill carries photos, parses its own body (12 MB)
 app.use(cookieParser());
+app.use(require('./src/lib/ui-i18n').middleware); // translates interface text of HTML pages when res.locals.uiLang ≠ en (site /th/, CMS in RU/TH)
 app.use(require('./src/lib/insights').middleware); // dashboard: first-party visitor id, visits (hot leads, traffic anomalies)
 // Redesign preview (views/v2): ?design=new / ?design=old
 app.use(require('./src/lib/design').designSwitch);
@@ -59,7 +61,7 @@ app.use('/vendor/leaflet', express.static(path.join(__dirname, 'node_modules', '
 app.use(session({
   secret: security.sessionSecret(DATA_DIR),
   store: new security.SqliteStore(DB), // survives restarts and deploys
-  resave: false, saveUninitialized: false,
+  resave: false, saveUninitialized: false, rolling: true, // rolling: admin idle timeout / 'Keep me signed in' are re-sent each request
   cookie: { httpOnly: true, sameSite: 'lax', secure: 'auto', maxAge: 1000 * 60 * 60 * 12 },
 }));
 
@@ -98,12 +100,20 @@ app.use(require('./src/routes/feeds')); // Admin → Marketing: /feeds/<key>/…
 app.use('/api', require('./src/routes/api'));
 app.use('/admin', require('./src/routes/admin'));
 app.use('/', require('./src/routes/seo'));
-// Public site: English at "/", Russian at "/ru/"
+// Public site: English at "/", Russian at "/ru/", Thai at "/th/" (Admin → Settings → Languages switches them on/off)
+function langLocals(res, lang) {
+  res.locals.lang = lang;
+  res.locals.t = T[lang];
+  res.locals.tr = (en, ru, th) => tr(lang, en, ru, th);
+  res.locals.LANG_META = LANG_META;
+  res.locals.LANGS = siteLangs(res.locals.settings); // switcher, hreflang
+  res.locals.uiLang = lang; // ui-i18n: interface strings without a translation in the template
+}
 for (const lang of LANGS.slice().reverse()) {
   const prefix = lang === 'en' ? '' : '/' + lang;
   app.use(prefix || '/', (req, res, next) => {
-    res.locals.lang = lang;
-    res.locals.t = T[lang];
+    if (!siteLangs(res.locals.settings).includes(lang)) return res.redirect(302, (req.originalUrl.slice(prefix.length) || '/'));
+    langLocals(res, lang);
     res.locals.d = (g, k, plural) => d(g, k, lang, plural);
     res.locals.loc = (o, f) => loc(o, f, lang);
     res.locals.u = (p = '/') => (prefix + p).replace(/\/+$/, '') || '/';
@@ -117,14 +127,15 @@ for (const lang of LANGS.slice().reverse()) {
 
 app.use((req, res) => {
   res.status(404);
-  const sp = splitLang(req.path, LANGS);
+  const sp = splitLang(req.path, siteLangs(res.locals.settings));
   if (!res.locals.t || res.locals.lang !== sp.lang) {
     const lang = sp.lang, prefix = lang === 'en' ? '' : '/' + lang;
-    Object.assign(res.locals, { lang, t: T[lang], d: (g, k, p) => d(g, k, lang, p), loc: (o, f) => loc(o, f, lang), u: (p = '/') => (prefix + p).replace(/\/+$/, '') || '/', altUrl: l => (l === 'en' ? '/' : '/' + l) });
+    langLocals(res, lang);
+    Object.assign(res.locals, { d: (g, k, p) => d(g, k, lang, p), loc: (o, f) => loc(o, f, lang), u: (p = '/') => (prefix + p).replace(/\/+$/, '') || '/', altUrl: l => (l === 'en' ? '/' : '/' + l) });
   }
   req.seoPath = sp.path;
   attachSeo(req, res);
-  res.render('404', { title: res.locals.lang === 'ru' ? 'Страница не найдена' : 'Page not found', robots: 'noindex, follow' });
+  res.render('404', { title: tr(res.locals.lang, 'Page not found', 'Страница не найдена', 'ไม่พบหน้านี้'), robots: 'noindex, follow' });
 });
 app.use(security.errorHandler); // 400/413 for bad bodies, 500 with a ref id (also in the log)
 process.on('unhandledRejection', e => console.error('[unhandledRejection]', e));

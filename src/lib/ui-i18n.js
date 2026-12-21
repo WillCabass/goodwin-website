@@ -1,0 +1,172 @@
+// Interface translation for the CMS and the public site (EN → RU / TH / any added language).
+//
+// How it works: templates are written in English (admin) or EN/RU (site). When a page is rendered for
+// another language, translateHtml() swaps every interface text that exactly matches a known English
+// string (text between tags + placeholder / title / aria-label / data-tip / alt) for its translation.
+// Listing/project texts are NOT touched: they have their own _ru/_th columns.
+//
+// Dictionaries: src/locales/<lang>.json (shipped) + table ui_translations (AI or manual, wins).
+// Admin → Settings → Languages shows how much is translated and fills the rest with Claude in one click.
+const fs = require('fs');
+const path = require('path');
+const { db } = require('../db');
+
+db.exec(`CREATE TABLE IF NOT EXISTS ui_translations (
+  lang TEXT NOT NULL, src TEXT NOT NULL, dst TEXT NOT NULL,
+  source TEXT DEFAULT 'ai',            -- ai | manual
+  updated_at TEXT DEFAULT (datetime('now')),
+  PRIMARY KEY (lang, src)
+)`);
+
+const LOCALES = path.join(__dirname, '..', 'locales');
+const VIEWS = path.join(__dirname, '..', '..', 'views');
+
+const ENT = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&#34;': '"', '&nbsp;': '\u00a0' };
+const decode = s => s.replace(/&(amp|lt|gt|quot|nbsp|#39|#34);/g, m => ENT[m]);
+const encText = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const encAttr = s => encText(s).replace(/"/g, '&#34;');
+const norm = s => decode(s).replace(/\s+/g, ' ').trim();
+
+// ---------- dictionaries ----------
+const cache = new Map();
+function seed(lang) {
+  try { return JSON.parse(fs.readFileSync(path.join(LOCALES, lang + '.json'), 'utf8')); } catch { return {}; }
+}
+function dict(lang) {
+  if (cache.has(lang)) return cache.get(lang);
+  const m = new Map();
+  for (const [k, v] of Object.entries(seed(lang))) if (v) m.set(norm(k), v);
+  for (const r of db.prepare('SELECT src, dst FROM ui_translations WHERE lang=?').all(lang)) if (r.dst) m.set(r.src, r.dst);
+  cache.set(lang, m);
+  return m;
+}
+function save(lang, pairs, source = 'ai') {
+  const st = db.prepare(`INSERT INTO ui_translations (lang, src, dst, source, updated_at) VALUES (?,?,?,?,datetime('now'))
+    ON CONFLICT(lang, src) DO UPDATE SET dst=excluded.dst, source=excluded.source, updated_at=excluded.updated_at`);
+  db.transaction(() => { for (const [k, v] of pairs) if (k && v) st.run(lang, norm(k), String(v).trim(), source); })();
+  cache.delete(lang);
+}
+function clear(lang, source) {
+  db.prepare('DELETE FROM ui_translations WHERE lang=?' + (source ? ' AND source=?' : '')).run(...(source ? [lang, source] : [lang]));
+  cache.delete(lang);
+}
+
+// ---------- HTML translation ----------
+const SKIP = new Set(['script', 'style', 'textarea', 'pre', 'code', 'svg']);
+const ATTRS = /\s(placeholder|title|aria-label|data-tip|alt|data-confirm)="([^"]*)"/g;
+function lookup(m, raw) {
+  const k = norm(raw);
+  if (!k || !/\p{L}/u.test(k)) return null;
+  return m.get(k) || null;
+}
+function translateHtml(html, lang) {
+  if (!lang || lang === 'en' || typeof html !== 'string') return html;
+  const m = dict(lang);
+  if (!m.size) return html;
+  let skip = null, skipDepth = 0, no = null, noDepth = 0, lastTag = '';
+  const out = html.replace(/<!--[\s\S]*?-->|<\/?([a-zA-Z][\w-]*)[^>]*>|[^<]+/g, (tok, name) => {
+    if (tok.startsWith('<!--')) return tok;
+    if (tok[0] === '<') {
+      const n = (name || '').toLowerCase(), closing = tok[1] === '/', selfClose = /\/>$/.test(tok);
+      if (skip) { if (n === skip) { if (closing) { if (--skipDepth === 0) skip = null; } else if (!selfClose) skipDepth++; } return tok; }
+      if (no) { if (n === no) { if (closing) { if (--noDepth === 0) no = null; } else if (!selfClose) noDepth++; } return tok; }
+      if (!closing && SKIP.has(n) && !selfClose) { skip = n; skipDepth = 1; return tok; }
+      if (!closing && /\stranslate="no"/.test(tok) && !selfClose && !/^(input|img|br|hr|meta|link)$/.test(n)) { no = n; noDepth = 1; return tok; }
+      lastTag = closing ? '' : tok;
+      if (closing || !tok.includes('="')) return tok;
+      if (n === 'html') tok = tok.replace(/\slang="[^"]*"/, ` lang="${lang}"`);
+      return tok.replace(ATTRS, (a, attr, val) => {
+        const tr = lookup(m, val);
+        return tr ? ` ${attr}="${encAttr(tr)}"` : a;
+      });
+    }
+    if (skip || no) return tok;
+    if (/^<option\b/i.test(lastTag) && !/\svalue=/.test(lastTag)) return tok; // option text is its value
+    const tr = lookup(m, tok);
+    if (!tr) return tok;
+    const lead = tok.match(/^\s*/)[0], trail = tok.match(/\s*$/)[0];
+    return lead + encText(tr) + trail;
+  });
+  return out;
+}
+
+// Express middleware: translate HTML responses when res.locals.uiLang is not English.
+function middleware(req, res, next) {
+  const send = res.send;
+  res.send = function (body) {
+    const lang = res.locals.uiLang;
+    if (lang && lang !== 'en' && typeof body === 'string' && /^\s*</.test(body) && /html/.test(res.get('Content-Type') || 'text/html')) {
+      try { body = translateHtml(body, lang); } catch (e) { console.error('ui-i18n', e.message); }
+    }
+    return send.call(this, body);
+  };
+  next();
+}
+
+// ---------- collecting the interface strings (for "translate the rest with AI") ----------
+function walk(dir, out = []) {
+  for (const f of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, f.name);
+    if (f.isDirectory()) walk(p, out); else if (f.name.endsWith('.ejs')) out.push(p);
+  }
+  return out;
+}
+const UI_LIT = /^[A-Z¿←→✓✨·•][^<>{}\\]*[\p{L}.!?)…:]$/u;
+function collect(scope = 'all') {
+  const set = new Set();
+  const add = s => { const k = norm(s); if (k.length > 1 && k.length < 1200 && /\p{L}{2}/u.test(k) && !/^[a-z0-9_.\-/:#?=&]+$/.test(k) && !/[<>{};=]|<%/.test(k) && !/[\u0400-\u04ff\u0e01-\u0e3a\u0e40-\u0e5b\u3040-\u9fff]/.test(k)) set.add(k); };
+  const dirs = scope === 'site' ? ['v2', 'partials'] : scope === 'admin' ? ['v2/admin', 'admin'] : ['v2', 'admin', 'partials'];
+  for (const d of dirs) {
+    const files = walk(path.join(VIEWS, d)).filter(f => scope !== 'site' || !f.includes(path.join('v2', 'admin')));
+    for (const f of files) {
+      const src = fs.readFileSync(f, 'utf8');
+      const isAdmin = f.includes(path.sep + 'admin');
+      const html = src.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, '').replace(/<%[\s\S]*?%>/g, '\u0000');
+      for (const x of html.matchAll(/>([^<>\u0000]+)</g)) add(x[1]);
+      for (const x of html.split(/<[^>]*>/)) for (const part of x.split('\u0000')) if (/\p{L}{3}/u.test(part) && part.trim().length < 300) add(part);
+      for (const x of html.matchAll(/\s(?:placeholder|title|aria-label|data-tip|alt|data-confirm)="([^"\u0000]+)"/g)) add(x[1]);
+      // string literals inside EJS code: ternaries "R ? 'ru' : 'en'" (EN side) and, in admin views, label-like literals
+      for (const code of src.matchAll(/<%[=-]?([\s\S]*?)%>/g)) {
+        const c = code[1];
+        for (const x of c.matchAll(/\?\s*(['"`])((?:\\.|(?!\1).)*?)\1\s*:\s*(['"`])((?:\\.|(?!\3).)*?)\3/g)) { if (!x[4].includes('${')) add(x[4].replace(/\\(.)/g, '$1')); }
+        if (isAdmin) for (const x of c.matchAll(/(['"])((?:\\.|(?!\1).){2,200}?)\1/g)) { const s = x[2].replace(/\\(.)/g, '$1'); if (UI_LIT.test(s) && /[a-z]/.test(s) && !s.includes('${')) add(s); }
+      }
+    }
+  }
+  if (scope !== 'site') {
+    for (const h of Object.values(require('./admin-help'))) { add(h.title); for (const s of h.steps || []) add(s); for (const s of h.tips || []) add(s); }
+  }
+  return [...set];
+}
+// RU pages of the site carry their own Russian in the templates, so for RU only the CMS phrases count
+const collected = {};
+function strings(lang) { const sc = lang === 'ru' ? 'admin' : 'all'; return collected[sc] || (collected[sc] = collect(sc)); }
+function stats(lang) {
+  const all = strings(lang), m = dict(lang);
+  const done = all.filter(s => m.has(s)).length;
+  const ai = db.prepare("SELECT COUNT(*) n FROM ui_translations WHERE lang=? AND source='ai'").get(lang).n;
+  return { total: all.length, done, missing: all.length - done, ai, pct: all.length ? Math.round(done / all.length * 100) : 100 };
+}
+const missing = lang => { const m = dict(lang); return strings(lang).filter(s => !m.has(s)); };
+
+// Background AI job: translate missing interface strings for one language
+const job = { running: false, lang: null, done: 0, total: 0, errors: 0, last: '', stop: false };
+async function aiFill(lang, ai) {
+  if (job.running) return job;
+  const list = missing(lang);
+  Object.assign(job, { running: true, lang, done: 0, total: list.length, errors: 0, last: '', stop: false });
+  (async () => {
+    for (let i = 0; i < list.length && !job.stop; i += 80) {
+      const batch = list.slice(i, i + 80);
+      try {
+        const out = await ai.translateUi(batch, lang);
+        save(lang, batch.map((s, j) => [s, out[j]]).filter(([, v]) => v), 'ai');
+      } catch (e) { job.errors++; job.last = e.message; if (e.status === 400) break; }
+      job.done = Math.min(list.length, i + batch.length);
+    }
+    job.running = false;
+  })();
+  return job;
+}
+
+module.exports = { translateHtml, middleware, dict, save, clear, collect, strings, stats, missing, aiFill, job, norm };

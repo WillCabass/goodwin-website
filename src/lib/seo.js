@@ -12,31 +12,37 @@ const TEMPLATES = {
   listing_title: {
     en: '{title} — {ref}',
     ru: '{title} — {ref}',
+    th: '{title} — {ref}',
     help: '{title} {ref} {type} {deal} {beds} {area} {price} {size} {project}',
   },
   listing_description: {
     en: '{type} for {deal} in {area}: {beds}, {size}, {price}. Ref {ref}. Photos, location and details from {company}, Pattaya.',
     ru: '{type} {deal} — {area}: {beds}, {size}, {price}. Объект {ref}. Фото, расположение и детали от {company}, Паттайя.',
+    th: '{type}{deal} {area}: {beds}, {size}, {price} รหัส {ref} ภาพ ทำเล และรายละเอียดจาก {company} พัทยา',
     help: '{title} {ref} {type} {deal} {beds} {area} {price} {size} {project} {excerpt} {company}',
   },
   project_title: {
     en: '{name} — condo project in {area}, Pattaya',
     ru: '{name} — жилой комплекс, {area}, Паттайя',
+    th: '{name} — โครงการคอนโดใน{area} พัทยา',
     help: '{name} {area} {developer} {year} {price_from} {units_for_sale}',
   },
   project_description: {
     en: '{name} in {area}, Pattaya: units for sale and rent{price_from_text}. Developer, facilities, location and current prices.',
     ru: '{name} — {area}, Паттайя: квартиры на продажу и в аренду{price_from_text}. Застройщик, инфраструктура, расположение и цены.',
+    th: '{name} {area} พัทยา: ยูนิตขายและให้เช่า{price_from_text} ผู้พัฒนาโครงการ สิ่งอำนวยความสะดวก ทำเล และราคาล่าสุด',
     help: '{name} {area} {developer} {year} {price_from} {price_from_text} {units_for_sale} {excerpt}',
   },
   search_title: {
     en: '{h1}',
     ru: '{h1}',
+    th: '{h1}',
     help: '{h1} {type} {area} {deal} {count}',
   },
   search_description: {
     en: '{h1}: {count} verified listings with photos and prices. {company} — real estate agency in Pattaya.',
     ru: '{h1}: {count} проверенных объектов с фото и ценами. {company} — агентство недвижимости в Паттайе.',
+    th: '{h1}: {count} ประกาศที่ตรวจสอบแล้ว พร้อมภาพและราคา {company} เอเจนซีอสังหาริมทรัพย์ในพัทยา',
     help: '{h1} {type} {area} {deal} {count}',
   },
 };
@@ -74,7 +80,7 @@ function normPath(p) {
   return s || '/';
 }
 // "/ru/buy/condo" → { lang: 'ru', path: '/buy/condo' }
-function splitLang(p, langs = ['en', 'ru']) {
+function splitLang(p, langs = require('../i18n').LANGS) {
   const s = normPath(p);
   for (const l of langs) {
     if (l === 'en') continue;

@@ -59,6 +59,8 @@ const info = {
       <% if (savedSecret) { %><label class="ck small"><input type="checkbox" name="clear_secret" value="<%= f.client_secret[0] %>"> Turn <%= p.label %> sign-in off (removes the saved secret)</label><% } %>
     </div>
   <% } %>
+    <label>Buttons on the login page<select name="auth_login_buttons" <%= pol.fromEnv.auth_login_buttons ? 'disabled' : '' %>><option value="all" <%= pol.loginButtons==='all'?'selected':'' %>>Show all methods (ones not set up yet are greyed out)</option><option value="set" <%= pol.loginButtons==='set'?'selected':'' %>>Only methods that are switched on</option></select></label>
+    <p class="muted small" style="margin-top:-6px">Pick “Only methods that are switched on” once you know which ones your team uses.</p>
     <p class="muted small">If you open the CMS on another address too (for example a test copy), add that address's links in the same places. Fields that are greyed out are set by the server administrator.</p>
   </section>
   <section class="card"><h2>Who can sign in</h2>

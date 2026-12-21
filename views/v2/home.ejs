@@ -8,8 +8,8 @@
   <div class="w">
     <div class="hero-g">
       <div>
-        <h1 class="h1"><% if (seo.h1) { %><%= seo.h1 %><% } else { %><%- R ? 'Купить или снять жильё <em>в Паттайе</em>' : 'Buy or rent a home <em>in Pattaya</em>' %><% } %></h1>
-        <p class="lead"><%= R ? (total + ' кондо, домов и вилл. Покажем, проверим документы, оформим сделку.') : (total + ' condos, houses and villas. We show, check the papers and close the deal.') %></p>
+        <h1 class="h1"><% if (seo.h1) { %><%= seo.h1 %><% } else { %><%- tr('Buy or rent a home <em>in Pattaya</em>', 'Купить или снять жильё <em>в Паттайе</em>', 'ซื้อหรือเช่าบ้าน <em>ในพัทยา</em>') %><% } %></h1>
+        <p class="lead"><%= tr(total + ' condos, houses and villas. We show, check the papers and close the deal.', total + ' кондо, домов и вилл. Покажем, проверим документы, оформим сделку.', 'คอนโด บ้าน และวิลล่า ' + total + ' รายการ เราพาชม ตรวจเอกสาร และดูแลจนปิดการขาย') %></p>
         <%- include('partials/searchbar', { sbOpts: { areas } }) %>
         <%- include('partials/ai-search', { aiqDark: true }) %>
         <div class="sbar-x" style="max-width:760px">
@@ -75,8 +75,8 @@
       <% for (const p of projects) { %>
       <a class="pc r" href="<%= u('/projects/' + p.slug) %>">
         <div class="pc-img"><img src="<%= img(p.cover) %>" alt="<%= p.name %>" loading="lazy"><span class="bdg"><%= t['stage_' + p.stage] %><%= p.completion_year ? ' · ' + p.completion_year : '' %></span></div>
-        <div class="pc-b"><h3><%= p.name %></h3><span class="muted small"><%- icon('pin') %> <%= R ? (p.area_name_ru||p.area_name_en) : p.area_name_en %></span>
-          <div class="pc-meta"><span><%= p.price_from ? t.from + ' ' : '' %><b><%= p.price_from ? money(p.price_from, {short:true}) : '' %></b></span><span class="muted"><%= p.n ? p.n + (R ? ' объектов' : ' units') : '' %></span></div></div>
+        <div class="pc-b"><h3><%= p.name %></h3><span class="muted small"><%- icon('pin') %> <%= (p['area_name_' + lang] || p.area_name_en) %></span>
+          <div class="pc-meta"><span><%= p.price_from ? t.from + ' ' : '' %><b><%= p.price_from ? money(p.price_from, {short:true}) : '' %></b></span><span class="muted"><%= p.n ? p.n + tr(' units', ' объектов', ' ยูนิต') : '' %></span></div></div>
       </a>
       <% } %>
     </div>

@@ -2,6 +2,17 @@
 // Keyed by the view name passed to res.render. Written for a first-time user of the CMS:
 // short steps, no jargon, what happens on the website after each action.
 module.exports = {
+  'admin/languages': {
+    title: 'How languages work',
+    steps: [
+      'Website languages: tick Русский and ไทย to give the site /ru/ and /th/ pages. English is the main language and is always on. Press Save.',
+      'Every listing has English, Русский and ไทย tabs. Write the English text; when you open another tab, the AI translation is already filled in. Read it and press OK.',
+      'Listings without a text in a language show the English text there, so nothing breaks while you translate.',
+      'Admin panel language: choose the default for the team. Each person can switch their own language in the account menu (round button top right → Language).',
+      'Interface translation: the buttons, menus and hints are translated for Russian and Thai. “Translate the rest with AI” fills the remaining phrases with Claude (needs a Claude key in AI). Any phrase can be corrected by hand in the Phrases table.',
+    ],
+    tips: ['Google sees each language as a separate page: hreflang tags and sitemap.xml are updated automatically when you switch a language on or off.'],
+  },
   'admin/dashboard': {
     title: 'How the dashboard works',
     steps: [
@@ -327,6 +338,8 @@ module.exports = {
       'Let your team log in with their work Google, LINE or Microsoft account instead of a password.',
       'Follow the guide for one provider: create the app there, copy the two keys here and press Save.',
       'Choose who may log in: only people you added, anyone with your company email, or anyone after your approval.',
+      'Buttons on the login page: while you are setting things up, all methods are shown and the ones not switched on yet are grey. When you are done, pick “Only methods that are switched on”.',
+      'Forgot password on the login page sends a reset link by email. It needs the email server from Buyers → Channels → Email; without it the page tells people to ask an admin for a new invitation link.',
     ],
   },
   'admin/security': {

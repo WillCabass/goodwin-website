@@ -27,6 +27,7 @@
 <div class="set">
   <nav class="set-nav">
     <% for (const [k, lbl, ic, ok] of TABS) { %><a href="#<%= k %>" data-set-tab="<%= k %>"><%- icon(ic) %><%= lbl %><span class="dot <%= ok ? '' : 'off' %>" title="<%= ok ? 'Configured' : 'Not configured' %>"></span></a><% } %>
+    <a href="/admin/languages"><%- icon('globe') %>Languages<span class="dot"></span></a>
   </nav>
   <div>
     <section class="set-pane" data-set-pane="general">

@@ -3,7 +3,7 @@
   <tr><th><%= t.price %></th><% for (const l of rows) { %><td><b style="font-size:19px"><%= l.price_sale ? money(l.price_sale) : money(l.price_rent) + t.per_month %></b></td><% } %></tr>
   <tr><th><%= t.price_per_sqm %></th><% for (const l of rows) { %><td><%= l.price_sale && l.area_sqm ? money(Math.round(l.price_sale/l.area_sqm)) : '—' %></td><% } %></tr>
   <tr><th><%= t.type %></th><% for (const l of rows) { %><td><%= d('type', l.type) %></td><% } %></tr>
-  <tr><th><%= t.area %></th><% for (const l of rows) { %><td><%= lang==='ru' ? (l.area_name_ru||l.area_name_en) : l.area_name_en %></td><% } %></tr>
+  <tr><th><%= t.area %></th><% for (const l of rows) { %><td><%= (l['area_name_' + lang] || l.area_name_en) %></td><% } %></tr>
   <tr><th><%= t.beds %></th><% for (const l of rows) { %><td><%= l.bedrooms === 0 ? t.studio : l.bedrooms %></td><% } %></tr>
   <tr><th><%= t.baths %></th><% for (const l of rows) { %><td><%= l.bathrooms %></td><% } %></tr>
   <tr><th><%= t.sqm %></th><% for (const l of rows) { %><td><%= l.area_sqm || '—' %></td><% } %></tr>

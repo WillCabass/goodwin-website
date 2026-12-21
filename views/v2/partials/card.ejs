@@ -1,4 +1,4 @@
-<% const title = loc(l, 'title'); const areaName = lang === 'ru' ? (l.area_name_ru || l.area_name_en) : l.area_name_en;
+<% const title = loc(l, 'title'); const areaName = (l['area_name_' + lang] || l.area_name_en);
    const isNew = l.published_at && (Date.now() - new Date(l.published_at).getTime()) < 7*864e5;
    const drop = l.price_old && l.price_sale && l.price_old > l.price_sale;
    const gone = ['sold','rented'].includes(l.status); %>
@@ -33,12 +33,12 @@
     <% if (l.ownership || l.view || l.rental_yield) { %><div class="lc-tags">
       <% if (l.ownership) { %><span><%= d('ownership', l.ownership) %></span><% } %>
       <% if (l.view) { %><span><%= d('view', l.view) %></span><% } %>
-      <% if (l.rental_yield) { %><span class="y"><%= l.rental_yield %>% <%= lang === 'ru' ? 'доходность' : 'yield' %></span><% } %>
+      <% if (l.rental_yield) { %><span class="y"><%= l.rental_yield %>% <%= tr('yield', 'доходность', 'ผลตอบแทน') %></span><% } %>
     </div><% } %>
     <div class="lc-f">
       <span class="ref"><%= l.ref %></span>
       <label class="cmp"><input type="checkbox" data-compare="<%= l.id %>" data-ref="<%= l.ref %>"> <%= t.compare %></label>
-      <a class="wa-mini" href="https://wa.me/<%= settings.whatsapp %>?text=<%= encodeURIComponent((lang==='ru'?'Здравствуйте! Интересует объект ':'Hi! I am interested in ') + l.ref + ' ' + baseUrl + u('/property/' + l.slug)) %>" target="_blank" rel="noopener" data-track="whatsapp" aria-label="WhatsApp"><%- icon('chat') %></a>
+      <a class="wa-mini" href="https://wa.me/<%= settings.whatsapp %>?text=<%= encodeURIComponent(tr('Hi! I am interested in ', 'Здравствуйте! Интересует объект ', 'สวัสดีครับ/ค่ะ สนใจทรัพย์รหัส ') + l.ref + ' ' + baseUrl + u('/property/' + l.slug)) %>" target="_blank" rel="noopener" data-track="whatsapp" aria-label="WhatsApp"><%- icon('chat') %></a>
     </div>
   </div>
 </article>

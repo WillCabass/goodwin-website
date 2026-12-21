@@ -129,6 +129,22 @@ addColumn('listings', 'noindex', 'INTEGER DEFAULT 0');
 addColumn('listings', 'title_th', 'TEXT');
 addColumn('listings', 'description_th', 'TEXT');
 addColumn('projects', 'noindex', 'INTEGER DEFAULT 0');
+// Thai version of the site (/th/): texts and SEO fields per language; empty → English is shown
+for (const [t, cols] of Object.entries({
+  listings: ['meta_title_th', 'meta_description_th', 'h1_th'],
+  projects: ['description_th', 'meta_title_th', 'meta_description_th', 'h1_th'],
+  areas: ['name_th', 'intro_th', 'seo_th'],
+})) for (const c of cols) addColumn(t, c, 'TEXT');
+addColumn('areas', 'faq_th', "TEXT DEFAULT '[]'");
+addColumn('users', 'ui_lang', 'TEXT'); // CMS interface language (en | ru | th), account menu → Language
+{ // Thai names of the standard Pattaya districts (only where empty)
+  const TH = { jomtien: 'จอมเทียน', pratumnak: 'เขาพระตำหนัก', wongamat: 'วงศ์อมาตย์', 'central-pattaya': 'พัทยากลาง', 'north-pattaya': 'พัทยาเหนือ',
+    'south-pattaya': 'พัทยาใต้', 'east-pattaya': 'พัทยาตะวันออก', naklua: 'นาเกลือ', 'na-jomtien': 'นาจอมเทียน', 'bang-saray': 'บางเสร่',
+    'huay-yai': 'ห้วยใหญ่', mabprachan: 'มาบประชัน และโป่ง', banglamung: 'บางละมุง', sattahip: 'สัตหีบ', sriracha: 'ศรีราชา' };
+  const st = db.prepare("UPDATE areas SET name_th=? WHERE slug=? AND (name_th IS NULL OR name_th='')");
+  for (const [slug, name] of Object.entries(TH)) st.run(name, slug);
+}
+
 addColumn('projects', 'updated_at', 'TEXT');
 
 db.exec(`
@@ -169,6 +185,9 @@ const DEFAULT_SETTINGS = {
   company_name: 'Goodwin Properties',
   tagline_en: 'Your trusted real estate partner in Pattaya',
   tagline_ru: 'Ваш надёжный партнёр по недвижимости в Паттайе',
+  tagline_th: 'พาร์ทเนอร์อสังหาริมทรัพย์ที่คุณไว้ใจได้ในพัทยา',
+  site_langs: 'en,ru,th', // Admin → Settings → Languages
+  admin_lang: 'en',
   phone: '+66 83 633 3300',
   whatsapp: '66836333300',
   line_id: '@realgoodwin',

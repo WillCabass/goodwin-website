@@ -1,0 +1,160 @@
+/* Goodwin CMS — sign-in screens (login, two-step code, invitation / new password, forgot password).
+   Stand-alone: does not need v2-admin.css. Light and dark (follows the admin theme or the system). */
+:root{
+  --ink:#0B0908;--txt:#2a2a2a;--muted:#6f7477;--muted2:#9ba1a4;--line:#e4e6e7;--bg:#f5f6f6;--card:#fff;
+  --teal:#00A89E;--teal-d:#007B64;--bad:#d9423b;--ok:#1a9f5b;--ring:rgba(0,168,158,.22);
+  --f:'Roboto',system-ui,-apple-system,'Segoe UI',Arial,sans-serif;--ease:cubic-bezier(.22,.61,.36,1);
+}
+html[data-theme=dark]{--ink:#f4f5f5;--txt:#d9dcdd;--muted:#99a2a5;--muted2:#6d777a;--line:#2b3438;--bg:#141b1e;--card:#0f1518;--ring:rgba(0,168,158,.35)}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font:400 15px/1.5 var(--f);color:var(--txt);background:var(--card);-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
+a{color:inherit}
+button,input{font:inherit;color:inherit}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ---------- layout: photo left, form right ---------- */
+.au{min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(420px,1fr)}
+.au-art{position:relative;overflow:hidden;background:#0F1D24;color:#fff;isolation:isolate}
+.au-art .ph{position:absolute;inset:-2%;background:#0F1D24 url(/img/hero-pattaya.webp) center/cover;animation:au-zoom 32s var(--ease) infinite alternate;z-index:-2}
+.au-art:after{content:"";position:absolute;inset:0;z-index:-1;background:
+  radial-gradient(120% 80% at 0% 100%,rgba(0,123,100,.55),transparent 60%),
+  linear-gradient(180deg,rgba(11,9,8,.35) 0%,rgba(11,9,8,.05) 35%,rgba(11,9,8,.82) 100%)}
+@keyframes au-zoom{from{transform:scale(1)}to{transform:scale(1.09) translate(-1%,-1%)}}
+.au-art .lg{position:absolute;top:40px;left:48px;height:34px;width:auto}
+.au-art .cap{position:absolute;left:48px;right:48px;bottom:56px;max-width:560px}
+.au-art h2{margin:0;font-size:clamp(30px,3.2vw,46px);line-height:1.08;font-weight:500;letter-spacing:-.02em;color:#fff}
+.au-art p{margin:14px 0 0;font-size:16px;color:rgba(255,255,255,.74);max-width:440px}
+.au-art .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:26px}
+.au-art .chips span{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 13px;border-radius:16px;font-size:13px;color:#fff;
+  background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.au-art .chips svg{width:15px;height:15px;opacity:.9}
+
+.au-main{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;background:var(--card)}
+.au-box{flex:1;display:flex;flex-direction:column;justify-content:center;width:100%;max-width:440px;margin:0 auto;padding:56px 32px 40px;animation:au-in .55s var(--ease) both}
+@keyframes au-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.au-box .mlogo{display:none}
+.au-box h1{margin:0;font-size:34px;line-height:1.15;font-weight:500;letter-spacing:-.02em;color:var(--ink)}
+.au-box .sub{margin:8px 0 30px;color:var(--muted)}
+.au-box .sub b{color:var(--ink);font-weight:500}
+.au-main .nrf{margin-top:auto}
+
+/* ---------- messages ---------- */
+.au-msg{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:12px;margin:0 0 20px;font-size:14px;line-height:1.45;animation:au-shake .4s}
+.au-msg svg{width:18px;height:18px;flex:none;margin-top:1px}
+.au-msg.err{background:rgba(217,66,59,.08);color:var(--bad)}
+.au-msg.info{background:rgba(0,168,158,.09);color:var(--teal-d);animation:none}
+html[data-theme=dark] .au-msg.info{color:#4fd1c5}
+@keyframes au-shake{20%,60%{transform:translateX(-4px)}40%,80%{transform:translateX(4px)}}
+
+/* ---------- SSO buttons ---------- */
+.sso{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sso .sb{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;height:50px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);
+  color:var(--ink);font-size:14.5px;font-weight:500;text-decoration:none;cursor:pointer;transition:border-color .15s,box-shadow .15s,transform .15s,background .15s}
+.sso .sb:first-child{grid-column:1/-1}
+.sso .sb:hover{border-color:var(--ink);box-shadow:0 4px 14px rgba(0,0,0,.06)}
+.sso .sb:active{transform:scale(.98)}
+.sso .sb:focus-visible{outline:0;box-shadow:0 0 0 4px var(--ring);border-color:var(--teal)}
+.sso .sb svg{width:20px;height:20px;flex:none}
+.sso .sb.off{color:var(--muted);background:var(--bg);border-color:transparent}
+.sso .sb.off svg{filter:grayscale(1);opacity:.55}
+.sso .sb.off:hover{box-shadow:none;border-color:var(--line)}
+.sso .tag{position:absolute;top:-8px;right:10px;height:18px;padding:0 7px;border-radius:9px;font-size:10.5px;font-weight:700;letter-spacing:.03em;line-height:18px;background:var(--ink);color:var(--card)}
+.sso .sb.off .tag{background:var(--line);color:var(--muted)}
+.sso-note{margin:10px 0 0;font-size:13px;color:var(--muted)}
+.or{display:flex;align-items:center;gap:14px;color:var(--muted2);font-size:12.5px;margin:24px 0}
+.or:before,.or:after{content:"";flex:1;height:1px;background:var(--line)}
+
+/* ---------- fields with floating labels ---------- */
+.fld{position:relative;margin:0 0 14px}
+.fld input{width:100%;height:56px;padding:22px 16px 6px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:16px;color:var(--ink);outline:0;
+  transition:border-color .15s,box-shadow .15s}
+.fld input:hover{border-color:var(--muted2)}
+.fld input:focus{border-color:var(--teal);box-shadow:0 0 0 4px var(--ring)}
+.fld label{position:absolute;left:17px;top:17px;font-size:16px;color:var(--muted);pointer-events:none;transform-origin:0 0;transition:transform .18s var(--ease),color .18s}
+.fld input:focus+label,.fld input:not(:placeholder-shown)+label{transform:translateY(-10px) scale(.75)}
+.fld input:focus+label{color:var(--teal)}
+.fld.pw input{padding-right:52px}
+.fld .eye{position:absolute;right:6px;top:8px;width:40px;height:40px;border-radius:10px;border:0;background:none;display:grid;place-items:center;color:var(--muted);cursor:pointer}
+.fld .eye:hover{color:var(--ink);background:var(--bg)}
+.fld .eye svg{width:20px;height:20px}
+.fld .eye .hide,.fld.show .eye .see{display:none}.fld.show .eye .hide{display:block}
+.hint{font-size:12.5px;color:var(--muted);margin:-6px 0 14px 4px}
+.hint.warn{color:#b26b00}
+html[data-theme=dark] .hint.warn{color:#f0b04a}
+
+/* password strength */
+.meter{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:-4px 0 6px}
+.meter i{height:4px;border-radius:2px;background:var(--line);transition:background .2s}
+.meter[data-s="1"] i:nth-child(-n+1){background:var(--bad)}
+.meter[data-s="2"] i:nth-child(-n+2){background:#f0a500}
+.meter[data-s="3"] i:nth-child(-n+3){background:var(--teal)}
+.meter[data-s="4"] i{background:var(--ok)}
+
+/* ---------- row: remember + forgot ---------- */
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 22px;font-size:14px}
+.sw{display:inline-flex;align-items:center;gap:10px;cursor:pointer;user-select:none;color:var(--txt)}
+.sw input{position:absolute;opacity:0;pointer-events:none}
+.sw i{position:relative;width:38px;height:22px;border-radius:11px;background:var(--line);transition:background .2s;flex:none}
+.sw i:after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .2s var(--ease)}
+.sw input:checked+i{background:var(--teal)}
+.sw input:checked+i:after{transform:translateX(16px)}
+.sw input:focus-visible+i{box-shadow:0 0 0 4px var(--ring)}
+.lnk{color:var(--teal-d);text-decoration:none;font-weight:500}
+html[data-theme=dark] .lnk{color:#4fd1c5}
+.lnk:hover{text-decoration:underline}
+
+/* ---------- main button ---------- */
+.go{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:54px;border:0;border-radius:12px;background:var(--ink);color:var(--card);
+  font-size:15.5px;font-weight:500;cursor:pointer;transition:transform .15s,box-shadow .2s,opacity .2s;text-decoration:none}
+.go:hover{box-shadow:0 10px 24px rgba(11,9,8,.18)}
+.go:active{transform:scale(.985)}
+.go:focus-visible{outline:0;box-shadow:0 0 0 4px var(--ring)}
+.go svg{width:18px;height:18px;transition:transform .2s var(--ease)}
+.go:hover svg{transform:translateX(3px)}
+.go.ghost{background:none;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.go.ghost:hover{box-shadow:inset 0 0 0 1px var(--ink)}
+.go.busy{pointer-events:none;opacity:.85}
+.go.busy>*{visibility:hidden}
+.go.busy:after{content:"";position:absolute;width:20px;height:20px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:au-spin .7s linear infinite}
+@keyframes au-spin{to{transform:rotate(360deg)}}
+
+.foot{margin:26px 0 0;font-size:13.5px;color:var(--muted);text-align:center}
+.back{display:inline-flex;align-items:center;gap:6px;margin:0 0 26px;font-size:14px;color:var(--muted);text-decoration:none;align-self:flex-start}
+.back:hover{color:var(--ink)}
+.back svg{width:16px;height:16px}
+
+/* ---------- 6-digit code ---------- */
+.otp{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:0 0 18px}
+.otp input{width:100%;height:60px;border-radius:12px;border:1px solid var(--line);background:var(--card);text-align:center;font-size:26px;font-weight:500;color:var(--ink);outline:0;
+  transition:border-color .15s,box-shadow .15s,transform .15s;caret-color:var(--teal)}
+.otp input:focus{border-color:var(--teal);box-shadow:0 0 0 4px var(--ring)}
+.otp input.fill{border-color:var(--ink)}
+.otp input:nth-child(3){margin-right:8px}
+.otp.bad input{border-color:var(--bad)}
+.ico{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;background:rgba(0,168,158,.1);color:var(--teal);margin:0 0 22px}
+.ico svg{width:28px;height:28px}
+.ico.ok{background:rgba(26,159,91,.1);color:var(--ok)}
+.tgl{background:none;border:0;padding:0;cursor:pointer;font-size:14px}
+
+/* ---------- phones: photo becomes a header, form slides over it ---------- */
+@media(max-width:900px){
+  .au{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+  .au-art{height:230px}
+  .au-art .lg{top:24px;left:24px;height:28px}
+  .au-art .cap{left:24px;right:24px;bottom:42px}
+  .au-art h2{font-size:26px}
+  .au-art p,.au-art .chips{display:none}
+  .au-main{min-height:0;margin-top:-22px;border-radius:22px 22px 0 0;position:relative;z-index:1}
+  .au-box{justify-content:flex-start;padding:30px 22px 32px}
+  .au-box h1{font-size:28px}
+  .otp{gap:6px}.otp input{height:54px;font-size:22px}.otp input:nth-child(3){margin-right:4px}
+}
+@media(prefers-reduced-motion:reduce){.au-art .ph,.au-box,.au-msg{animation:none}}
+
+/* "Powered by Netrunners" strip under the form */
+.au-main .nrf .nrf-in{padding:18px 32px;max-width:none}
+.sso .tag{font-style:normal}
+@media(max-width:900px){.au-main .nrf .nrf-in{padding:20px 22px calc(22px + env(safe-area-inset-bottom))}}
+.au-msg .kevin{display:block;margin-top:2px;font-size:12.5px;opacity:.75}

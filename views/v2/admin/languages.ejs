@@ -1,0 +1,76 @@
+<%- include('_head', { section: 'settings' }) %>
+<% const NM = l => LANG_META[l].native + (l === 'en' ? '' : ' · ' + LANG_META[l].name); %>
+<div class="phd">
+  <div><div class="eyebrow"><a href="/admin/settings">Settings</a> / Languages</div><h1>Languages</h1>
+    <p>Which languages the website has, and the language of this admin panel.</p></div>
+</div>
+
+<div class="cols even">
+<div>
+  <form method="post" action="/admin/languages" class="f">
+  <section class="blk"><div class="blk-h"><h2>Website languages</h2></div>
+    <% for (const l of LANGS) { %>
+      <label class="sw"><input type="checkbox" name="site_langs" value="<%= l %>" <%= siteOn.includes(l) ? 'checked' : '' %> <%= l === 'en' ? 'disabled checked' : '' %>><i></i><span><%= LANG_META[l].flag %> <%= NM(l) %><small><%= l === 'en' ? 'Main language, always on · ' + baseUrl + '/' : baseUrl + '/' + l + '/' %></small></span></label>
+    <% } %>
+    <p class="hint">A language that is on gets its own pages, a switch in the site header, hreflang tags and its own URLs in sitemap.xml. Listings without a text in that language show the English text.</p>
+  </section>
+  <section class="blk"><div class="blk-h"><h2>Admin panel language</h2></div>
+    <label><span class="lb">Default for the team</span><select name="admin_lang"><% for (const l of ADMIN_LANGS) { %><option value="<%= l %>" <%= S.admin_lang === l ? 'selected' : '' %>><%= NM(l) %></option><% } %></select></label>
+    <p class="hint">Everyone can pick their own language in the account menu (round button top right → Language).</p>
+  </section>
+  <button class="btn acc">Save</button>
+  </form>
+
+  <section class="blk" style="margin-top:32px"><div class="blk-h"><h2>Listing texts</h2></div>
+    <div class="rows">
+      <% for (const l of ['ru', 'th']) { const c = content[l]; const pct = c.n ? Math.round((c.done || 0) / c.n * 100) : 100; %>
+      <div class="row"><div class="tt"><h3><%= LANG_META[l].flag %> <%= NM(l) %></h3><div class="meta"><span><%= c.done || 0 %> of <%= c.n %> listings have a title in this language (<%= pct %>%)</span></div></div>
+        <a class="btn ghost sm" href="/admin/ai/bulk">Fill with AI</a></div>
+      <% } %>
+    </div>
+    <p class="hint">In a listing, open the Русский or ไทย tab: the AI translation of the English text is already there, check it and press OK.</p>
+  </section>
+</div>
+
+<div>
+  <section class="blk"><div class="blk-h"><h2>Interface translation</h2></div>
+    <div class="rows">
+      <% for (const [l, st] of Object.entries(stats)) { %>
+      <div class="row"><div class="tt"><h3><%= LANG_META[l].flag %> <%= NM(l) %> · <%= st.pct %>%</h3>
+        <div class="meta"><span><%= st.done %> of <%= st.total %> phrases translated<%= st.ai ? ` · ${st.ai} by AI` : '' %></span></div>
+        <div class="bars" style="height:6px;background:var(--line);border-radius:3px;margin-top:8px;overflow:hidden"><i style="display:block;height:100%;width:<%= st.pct %>%;background:var(--acc)"></i></div></div>
+        <% if (st.missing) { %><form method="post" action="/admin/languages/ai"><input type="hidden" name="lang" value="<%= l %>"><button class="btn sm <%= aiOn ? 'acc' : 'ghost' %>" <%= job.running ? 'disabled' : '' %> title="<%= aiOn ? '' : 'Add a Claude API key in AI first' %>"><%- icon('sparkle') %> Translate the rest with AI</button></form><% } %>
+      </div>
+      <% } %>
+    </div>
+    <% if (job.running) { %><div class="box" data-lang-job style="margin-top:16px"><b>Translating with AI…</b> <span data-job-n><%= job.done %></span> / <%= job.total %>. You can leave this page.
+      <form method="post" action="/admin/languages/ai/stop" style="display:inline"><button class="btn ghost sm">Stop</button></form></div>
+      <script>setTimeout(function poll(){fetch('/admin/languages/status.json').then(r=>r.json()).then(j=>{if(!j.running)location.reload();else{document.querySelector('[data-job-n]').textContent=j.done;setTimeout(poll,4000)}}).catch(()=>setTimeout(poll,8000))},4000)</script>
+    <% } else if (job.errors) { %><div class="box warn" style="margin-top:16px">Last AI run: <%= job.errors %> error(s). <%= job.last %></div><% } %>
+    <% if (!aiOn) { %><p class="hint">To translate automatically, add a Claude API key in <a href="/admin/ai">AI</a>. You can also correct any phrase by hand below.</p><% } %>
+  </section>
+
+  <section class="blk" style="margin-top:32px"><div class="blk-h"><h2>Phrases</h2></div>
+    <form method="get" action="/admin/languages" class="toolbar" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+      <select name="lang" onchange="this.form.submit()"><% for (const l of ADMIN_LANGS.filter(x => x !== 'en')) { %><option value="<%= l %>" <%= lang === l ? 'selected' : '' %>><%= NM(l) %></option><% } %></select>
+      <select name="show" onchange="this.form.submit()"><% for (const [k, v] of [['missing', 'Not translated'], ['ai', 'Translated by AI'], ['all', 'All phrases']]) { %><option value="<%= k %>" <%= filter === k ? 'selected' : '' %>><%= v %></option><% } %></select>
+      <input name="q" value="<%= q %>" placeholder="Find a phrase…" style="flex:1;min-width:160px"><button class="btn ghost sm">Filter</button>
+    </form>
+    <% if (!rows.length) { %><p class="muted">Nothing here.</p><% } else { %>
+    <form method="post" action="/admin/languages/strings" class="f">
+      <input type="hidden" name="lang" value="<%= lang %>"><input type="hidden" name="back" value="<%= path ? '/admin/languages?' + new URLSearchParams(query).toString() : '' %>">
+      <table class="ltbl"><tr><th style="width:45%">English</th><th><%= NM(lang) %></th></tr>
+      <% for (const r of rows) { %><tr><td translate="no" style="font-size:13px"><%= r.src %></td><td><input type="hidden" name="src" value="<%= r.src %>"><input name="dst" value="<%= r.dst %>" translate="no" placeholder="—"><% if (r.ai) { %><small class="muted"> AI</small><% } %></td></tr><% } %>
+      </table>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;gap:12px;flex-wrap:wrap">
+        <button class="btn acc">Save phrases</button>
+        <span class="muted"><%= total %> · page <%= page %> of <%= pages %>
+          <% if (page > 1) { %><a href="?<%= new URLSearchParams({ ...query, page: page - 1 }) %>">←</a><% } %>
+          <% if (page < pages) { %><a href="?<%= new URLSearchParams({ ...query, page: page + 1 }) %>">→</a><% } %></span>
+      </div>
+    </form>
+    <% } %>
+  </section>
+</div>
+</div>
+<%- include('_foot') %>

@@ -1,0 +1,23 @@
+<%- include('_auth-top', { title: 'Reset password', artTitle: 'Happens to everyone.', artText: 'Let\'s get you back in.' }) %>
+      <a class="back" href="/admin/login"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>Back to sign in</a>
+<% if (sent) { %>
+      <div class="ico ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg></div>
+      <h1>Check your email</h1>
+      <p class="sub">If <b><%= email %></b> belongs to a team member, a link is on its way. It works for 1 hour. Don't see it? Look in Spam.</p>
+      <a class="go ghost" href="/admin/login"><span>Back to sign in</span></a>
+<% } else if (!canMail) { %>
+      <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a7 7 0 0 1 14 0v1"/><path d="M19 3v4M21 5h-4"/></svg></div>
+      <h1>Ask your admin</h1>
+      <p class="sub">This CMS can't send emails yet, so an admin resets passwords: <b>Users</b> → your name → <b>New invitation link</b>. Open the link and choose a new password.</p>
+      <p class="sub" style="margin-top:-14px">You can also sign in with Google, LINE or Microsoft if it's switched on and uses the same email.</p>
+      <a class="go ghost" href="/admin/login"><span>Back to sign in</span></a>
+<% } else { %>
+      <h1>Reset password</h1>
+      <p class="sub">Enter the email you sign in with.</p>
+      <% if (error) { %><div class="au-msg err" role="alert"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg><span><%= error %></span></div><% } %>
+      <form method="post" action="/admin/login/forgot" data-busy>
+        <div class="fld"><input id="em" name="email" type="email" required autofocus autocomplete="username" placeholder=" " value="<%= email %>"><label for="em">Email</label></div>
+        <button class="go" type="submit" style="margin-top:8px"><span>Send me a link</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      </form>
+<% } %>
+<%- include('_auth-bottom') %>
