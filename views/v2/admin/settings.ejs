@@ -2,7 +2,7 @@
 <%
   const KNOWN = ['company_name','tagline_en','tagline_ru','founded','years','google_rating','google_reviews','phone','whatsapp','line_id','telegram','email','address','facebook','instagram','youtube','kommo_webhook','telegram_bot_token','telegram_chat_id','gtm_id','meta_pixel_id','head_code','rate_USD','rate_EUR','rate_RUB','rate_CNY','timezone','date_format','time_format','default_currency','session_hours','admin_per_page','listing_default_status','listing_default_deal','listing_default_type'];
   const sel = (name, label, opts, o = {}) => `<label><span class="lb">${label}</span><select name="${name}">${opts.map(([v, t]) => `<option value="${esc(v)}"${String(s[name]) === String(v) ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>${o.help ? `<span class="help">${o.help}</span>` : ''}</label>`;
-  const extra = Object.keys(s).filter(k => !KNOWN.includes(k));
+  const extra = Object.keys(s).filter(k => !KNOWN.includes(k) && !/^crm_|token|secret|api_key|_config$|_cache$/.test(k));
   const on = v => v && String(v).trim() !== '';
   const fld = (name, label, o = {}) => `<label><span class="lb">${label}${o.hint ? ` <small>· ${o.hint}</small>` : ''}</span>${o.area ? `<textarea name="${name}" rows="${o.rows || 4}" class="${o.code ? 'code' : ''}" placeholder="${esc(o.ph || '')}">${esc(s[name] ?? '')}</textarea>` : `<input name="${name}" value="${esc(s[name] ?? '')}" placeholder="${esc(o.ph || '')}"${o.type ? ` type="${o.type}"` : ''}>`}${o.help ? `<span class="help">${o.help}</span>` : ''}</label>`;
   const TABS = [
@@ -75,12 +75,12 @@
     <section class="set-pane" data-set-pane="forms" hidden>
       <h2>Forms & leads</h2><p class="sub">Where leads from all site forms go. Every lead is always saved in Leads; the services below get a copy instantly.</p>
       <div class="svc-list">
-        <a class="svc" href="#kommo" data-jump><span class="lg" style="background:#4C8BF5">K</span><span><b>Kommo / webhook</b><small class="<%= on(s.kommo_webhook) ? 'on' : 'off' %>"><%= on(s.kommo_webhook) ? '● Connected' : 'Not connected' %></small></span></a>
+        <a class="svc" href="/admin/crm/integrations"><span class="lg" style="background:#4C8BF5">K</span><span><b>Kommo / webhook</b><small class="off"><%= 'CRM → Integrations' %></small></span></a>
         <a class="svc" href="#tg" data-jump><span class="lg" style="background:#2AABEE">T</span><span><b>Telegram bot</b><small class="<%= on(s.telegram_bot_token) && on(s.telegram_chat_id) ? 'on' : 'off' %>"><%= on(s.telegram_bot_token) && on(s.telegram_chat_id) ? '● Connected' : 'Not connected' %></small></span></a>
         <a class="svc" href="/admin/leads"><span class="lg" style="background:#111">G</span><span><b>Goodwin CMS</b><small class="on">● Always on</small></span></a>
       </div>
-      <div class="set-sec" id="kommo"><h3>Webhook · Kommo, Make, Zapier, n8n</h3><p>Every lead is POSTed as JSON: name, phone, email, messenger, message, listing_ref, price, page_url, utm_*, gclid, fbclid.</p>
-        <%- fld('kommo_webhook', 'Webhook URL', { ph: 'https://…' }) %>
+      <div class="set-sec" id="kommo"><h3>Kommo, Bitrix24, webhooks and API</h3><p>CRM connections moved to their own page with step-by-step guides: Kommo in both directions, webhooks for Make / Zapier / n8n / Bitrix24, an API for any CRM and Google Ads offline conversions.</p>
+        <a class="btn ghost" href="/admin/crm/integrations">Open CRM → Integrations</a>
       </div>
       <div class="set-sec" id="tg"><h3>Telegram notifications</h3><p>Create a bot with @BotFather, add it to your team chat and paste the token and chat ID.</p>
         <div class="g2"><%- fld('telegram_bot_token', 'Bot token') %><%- fld('telegram_chat_id', 'Chat ID', { ph: '-100…' }) %></div>
