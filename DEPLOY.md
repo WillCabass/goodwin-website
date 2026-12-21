@@ -36,9 +36,15 @@ docker compose exec app npm run redirects:realgoodwin
 
 Бэкап: `docker compose exec app sh -c 'tar czf - /data' > backup-$(date +%F).tgz`
 
-## Вариант B: Render.com (без сервера)
-New → Blueprint → выбрать репозиторий (используется `render.yaml`). План Starter + диск 2 GB, около $8–9 в месяц.
-Потом в Settings → Custom Domain добавить `dev.realgoodwin.com` и CNAME у регистратора.
+## Вариант B: Render.com (бесплатно, для показа)
+1. https://dashboard.render.com → войти через GitHub → New → Blueprint → репозиторий `goodwin-website`, ветка `main`.
+   Render возьмёт `render.yaml` (план Free, регион Singapore). В ADMIN_PASSWORD задать пароль админки.
+2. Через ~5 минут сайт откроется на `https://goodwin-website-xxxx.onrender.com`.
+   На старте база заполняется снимком realgoodwin.com из `seed-data/` (фото по ссылкам на старый CDN).
+3. Свой домен: Settings → Custom Domains → `dev.realgoodwin.com`, в Cloudflare `CNAME dev → <имя>.onrender.com`, DNS only.
+
+Ограничения Free: засыпает после 15 минут без посещений (первое открытие ~1 минута),
+диска нет, поэтому правки в админке и заявки пропадают при перезапуске. Для постоянного стенда нужен VPS (вариант A).
 
 ## Локально
 ```bash
