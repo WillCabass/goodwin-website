@@ -178,6 +178,20 @@ module.exports = {
       steps: ['Нажмите <b>＋ Add a bot</b>, выберите сервис и вставьте его код установки. Подсказка покажет, где взять код в этом сервисе.', 'Выберите, где показывать: страницы, язык сайта, устройства, задержку. Отметьте <b>Show on the site</b> и нажмите <b>Save</b>.', 'Чтобы заявки из бота попадали в <a href="/admin/leads">Leads</a> (и в Kommo/Telegram), создайте токен в блоке <b>Leads from bots</b> и добавьте в бота шаг JSON API / External Request — инструкция справа.'],
       tips: ['Бота можно выключить и включить одним кликом в списке — код удалять не нужно.', 'Переезжаете на другой сайт? <b>Download JSON</b> здесь и <b>Import</b> там.'] },
   },
+  'ai-assistants': {
+    en: { what: 'Two built-in AI bots on Claude: a chat assistant for site visitors (finds properties, exchange rates, calculators, collects leads) and a helper for your team inside the CMS.',
+      steps: ['Make sure the Claude API key is added in <b>AI buttons (Claude API)</b>.', 'Site assistant: tick <b>On the site</b>, check the greeting and quick buttons, press <b>Save</b>. The ✨ Ask AI button appears on the site at once.', 'Write your own answers in <b>FAQ</b> (commission, working hours, viewings) — the bot uses them word for word.', 'Set the monthly budget and limits — when they are reached the bot offers WhatsApp/LINE instead.', 'CMS assistant: the ✨ AI button in the corner of every CMS page (Ctrl+J). Ask “how do I add a listing?” or “show new leads for this week”.'],
+      tips: ['Read real conversations in <b>Bot conversations</b> once a week and add missing answers to the FAQ.', 'Leads from the bot have the form <b>ai_bot</b> in Leads and go to Kommo/Telegram like any other lead.'] },
+    ru: { what: 'Два встроенных AI-бота на Claude: чат-помощник для посетителей сайта (подбор объектов, курс валют, калькуляторы, заявки) и помощник для команды внутри админки.',
+      steps: ['Проверьте, что API-ключ Claude добавлен в <b>AI buttons (Claude API)</b>.', 'Помощник для сайта: отметьте <b>Включён на сайте</b>, проверьте приветствие и быстрые кнопки, нажмите <b>Save</b>. Кнопка ✨ Спросить AI сразу появится на сайте.', 'Впишите свои ответы в <b>FAQ</b> (комиссия, часы работы, просмотры) — бот использует их дословно.', 'Задайте бюджет в месяц и лимиты — когда они исчерпаны, бот предлагает написать в WhatsApp/LINE.', 'Помощник в админке: кнопка ✨ AI в углу каждой страницы CMS (Ctrl+J). Спросите «как добавить объект?» или «покажи новые заявки за неделю».'],
+      tips: ['Раз в неделю читайте реальные диалоги в <b>Bot conversations</b> и дописывайте в FAQ то, чего не хватило.', 'Заявки из бота в Leads имеют форму <b>ai_bot</b> и уходят в Kommo/Telegram, как любые другие.'] },
+  },
+  'ai-chats': {
+    en: { what: 'All conversations of the AI bots: what visitors asked, what the bot answered, which properties it showed and what each conversation cost.',
+      steps: ['Choose <b>Site visitors</b> or <b>CMS team</b>.', 'Click a conversation to read it. Tick <b>With a lead</b> to see only conversations that ended with a request.', 'Found a weak answer? Add the right one to the FAQ in <b>AI bots</b>.'] },
+    ru: { what: 'Все диалоги AI-ботов: что спрашивали посетители, что ответил бот, какие объекты показал и сколько стоил каждый диалог.',
+      steps: ['Выберите <b>Site visitors</b> (посетители) или <b>CMS team</b> (команда).', 'Нажмите на диалог, чтобы прочитать. Отметьте <b>With a lead</b>, чтобы видеть только диалоги, закончившиеся заявкой.', 'Нашли слабый ответ? Допишите правильный в FAQ в <b>AI bots</b>.'] },
+  },
   'ai-bulk': {
     en: { what: 'AI writes titles and descriptions in English, Russian and Thai for many listings at once, in the background.',
       steps: ['Choose what to do: add missing Russian/Thai texts or rewrite short English descriptions.', 'Start with 10–20 listings, then open a few and check them.', 'Run the rest. You can close the page — the work continues on the server.'],

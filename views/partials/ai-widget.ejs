@@ -1,0 +1,7 @@
+<%# Built-in AI assistant for visitors (Admin → AI → AI bots). Rendered only when it is switched on and a Claude key is set. %>
+<% const aiw = typeof aiWidget === 'function' && typeof lang !== 'undefined' ? aiWidget(lang, path) : null;
+   if (aiw) { aiw.mode = 'site'; aiw.endpoint = '/api/assistant'; aiw.whatsapp = settings.whatsapp || ''; if (typeof l !== 'undefined' && l && l.id && l.ref) aiw.listingId = l.id; %>
+<link rel="stylesheet" href="/css/assistant.css">
+<script>window.GW_AI = <%- JSON.stringify(aiw).replace(/</g, '\\u003c') %>;</script>
+<script src="/js/assistant.js" defer></script>
+<% } %>
