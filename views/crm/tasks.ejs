@@ -1,0 +1,28 @@
+<%- include('_top', { mainCls: 'cm-board' }) %>
+<div class="bar">
+  <div class="seg"><a href="/crm/tasks" class="<%= when === 'open' ? 'on' : '' %>"><span>To do</span></a><a href="/crm/tasks?when=done" class="<%= when === 'done' ? 'on' : '' %>"><span>Done</span></a></div>
+  <% if (perms.leads === 'all') { %><form class="filters" method="get" data-autosubmit><input type="hidden" name="when" value="<%= when %>"><select name="agent" aria-label="Agent"><option value="">All agents</option><option value="me" <%= f.agent === 'me' ? 'selected' : '' %>>My tasks</option><% for (const a of agents) { %><option value="<%= a.id %>" <%= String(f.agent) === String(a.id) ? 'selected' : '' %>><%= a.name %></option><% } %></select></form><% } %>
+  <p class="muted small bar-sum">Tasks are added in the lead card. Follow-up plans add them automatically when a lead changes stage.</p>
+</div>
+<div class="kb tk-board">
+  <% for (const c of cols) { %>
+  <section class="kc tkc tkc-<%= c.key %>">
+    <header class="kc-h"><b><%= c.label %></b><span class="kc-n"><%= c.items.length %></span></header>
+    <div class="kc-list">
+      <% for (const t of c.items) { %>
+      <article class="tcard <%= t.done_at ? 'done' : '' %>">
+        <form method="post" action="/crm/tasks/<%= t.id %>/done" data-task-done><input type="hidden" name="back" value="/crm/tasks<%= when === 'done' ? '?when=done' : '' %>"><% if (t.done_at) { %><input type="hidden" name="undo" value="1"><% } %><button class="chk <%= t.done_at ? 'on' : '' %>" title="<%= t.done_at ? 'Mark as not done' : 'Mark as done' %>" aria-label="<%= t.done_at ? 'Mark as not done' : 'Mark as done' %>"><%- icon('check') %></button></form>
+        <div class="tcard-b">
+          <div class="tcard-t"><%= t.title %></div>
+          <a class="kn small" href="/crm/leads/<%= t.lead_id %>"><%= t.lead_name || t.lead_phone || 'Lead #' + t.lead_id %></a>
+          <div class="muted small"><time><%= fmtDate(t.done_at || t.due_at, c.key === 'today' || c.key === 'late' ? 'datetime' : 'short') %></time><%= t.agent ? ' · ' + t.agent : '' %></div>
+        </div>
+        <% if (t.kind === 'email') { %><span class="chip">E-mail</span><% } %>
+      </article>
+      <% } %>
+      <% if (!c.items.length) { %><p class="kc-empty">Nothing here</p><% } %>
+    </div>
+  </section>
+  <% } %>
+</div>
+<%- include('_bottom') %>

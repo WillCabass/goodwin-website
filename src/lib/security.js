@@ -19,7 +19,7 @@ function headers(req, res, next) {
     'Cross-Origin-Opener-Policy': 'same-origin-allow-popups',
   });
   // admin and buyer account pages hold private data: never keep them in shared/back-forward caches
-  if (/^\/(admin|account|ru\/account|api\/account)(\/|$)/.test(req.path)) res.set('Cache-Control', 'no-store');
+  if (/^\/(admin|crm|account|ru\/account|api\/account)(\/|$)/.test(req.path)) res.set('Cache-Control', 'no-store');
   next();
 }
 
@@ -28,7 +28,7 @@ function headers(req, res, next) {
 // admin and buyer account must come from our own pages. Browsers always send Origin on POST
 // (or at least Referer); requests with neither are non-browser clients, which carry no cookies
 // of a victim. Token APIs (CRM, bots, MCP, Telegram/LINE webhooks) are outside these paths.
-const GUARDED = /^\/(admin|account|ru\/account|api\/account)(\/|$)/;
+const GUARDED = /^\/(admin|crm|account|ru\/account|api\/account)(\/|$)/;
 function sameOrigin(req, res, next) {
   if (['GET', 'HEAD', 'OPTIONS'].includes(req.method) || !GUARDED.test(req.path)) return next();
   const src = req.get('origin') || req.get('referer');

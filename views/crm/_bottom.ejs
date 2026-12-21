@@ -1,0 +1,18 @@
+</main>
+<nav class="cs-tabs" aria-label="CRM menu">
+  <% for (const [k, href, ic, label, n, cls] of [['pipeline','/crm','board','Leads', counters.fresh, ''],['chats','/crm/chats','chat','Chats', counters.unread, ''],['tasks','/crm/tasks','check','Tasks', counters.late, 'late'],['contacts','/crm/contacts','users','Contacts', 0, ''],['stats','/crm/stats','trend','Stats', 0, '']]) { %><a href="<%= href %>" class="<%= section === k ? 'on' : '' %>"><%- icon(ic) %><span><%= label %></span><% if (n) { %><i class="cnt <%= cls %>"><%= n %></i><% } %></a><% } %>
+</nav>
+<dialog class="dlg" id="new-lead" aria-labelledby="nl-h">
+  <form method="post" action="/crm/leads" class="dlg-f">
+    <div class="dlg-h"><h2 id="nl-h">New lead</h2><button type="button" class="x" data-close aria-label="Close"><%- icon('x') %></button></div>
+    <label>Name<input name="name" autocomplete="off"></label>
+    <div class="row2"><label>Phone<input name="phone" inputmode="tel" autocomplete="off"></label><label>E-mail<input name="email" type="email" autocomplete="off"></label></div>
+    <div class="row2"><label>Looking to<select name="want"><option value="">—</option><% for (const w of A.WANT) { %><option value="<%= w.key %>"><%= w.label %></option><% } %></select></label><label>Budget, ฿<input name="deal_value" inputmode="numeric" placeholder="5,000,000"></label></div>
+    <div class="row2"><label>Where from<select name="source"><option value="">—</option><option value="phone">Phone call</option><option value="walk-in">Walk-in</option><option value="whatsapp">WhatsApp chat</option><option value="line">LINE chat</option><option value="facebook">Facebook / Instagram (manual)</option><option value="referral">Recommendation</option><option value="ddproperty">Property portal</option><option value="signboard">Sign on the building</option></select></label><label>Stage<select name="status"><% for (const k of A.OPEN) { %><option value="<%= k %>"><%= SL(k) %></option><% } %></select></label></div>
+    <label>Comment<textarea name="message" rows="2" placeholder="What the client asked"></textarea></label>
+    <div class="dlg-a"><button type="button" class="b" data-close>Cancel</button><button class="b b-acc">Add lead</button></div>
+  </form>
+</dialog>
+<% if (flash) { %><div class="toast" role="status"><%- icon('check') %><span><%= flash %></span></div><% } %>
+<script src="<%= asset('/js/crm-app.js') %>" defer></script>
+</body></html>

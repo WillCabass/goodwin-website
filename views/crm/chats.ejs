@@ -1,0 +1,24 @@
+<%- include('_top', { mainCls: 'cm-chats' }) %>
+<div class="chats <%= sel ? 'has-sel' : '' %>">
+  <aside class="th-list">
+    <% for (const t of threads) { %>
+    <a href="/crm/chats?c=<%= encodeURIComponent(t.channel + ':' + t.peer) %>" class="th <%= sel && sel.channel === t.channel && sel.peer === t.peer ? 'on' : '' %>">
+      <span class="ava"><%= initials(t.name) %></span>
+      <span class="th-b"><b><%= t.name %></b><span class="muted small"><%= (t.last.dir === 'out' ? '→ ' : '') + String(t.last.text || '').slice(0, 70) %></span></span>
+      <span class="th-r"><time class="muted small"><%= fmtDate(t.last.created_at, 'short') %></time><span class="chip"><%= CH[t.channel] %></span><% if (t.unread) { %><i class="cnt"><%= t.unread %></i><% } %></span>
+    </a>
+    <% } %>
+    <% if (!threads.length) { %><div class="empty"><%- icon('chat') %><p>No chats yet. When clients write to your Telegram bot or LINE account, the conversations appear here.</p><% if (canSettings) { %><a class="lnk" href="/admin/crm/inbox">Set up in the site admin</a><% } %></div><% } %>
+  </aside>
+  <section class="th-view">
+    <% if (sel) { %>
+    <header class="th-h"><a class="lnk th-back" href="/crm/chats"><%- icon('left') %></a><b><%= sel.name %></b><span class="chip"><%= CH[sel.channel] %></span><% if (sel.lead) { %><a class="b sm" href="/crm/leads/<%= sel.lead.id %>"><span>Open lead</span></a><% } %></header>
+    <div class="feed">
+      <% for (const m of sel.msgs) { %><div class="fd msg <%= m.dir %>"><div class="fd-m"><b><%= m.dir === 'in' ? (m.peer_name || sel.name) : (m.author || 'Agent') %></b><time><%= fmtDate(m.created_at, 'short') %> <%= fmtDate(m.created_at, 'time') %></time></div><div class="fd-t"><%= m.text %></div><% if (m.error) { %><div class="err small"><%= m.error %></div><% } %></div><% } %>
+      <div id="feed-end"></div>
+    </div>
+    <form method="post" action="/crm/chats/reply" class="cmp cmp-chat"><input type="hidden" name="channel" value="<%= sel.channel %>"><input type="hidden" name="peer" value="<%= sel.peer %>"><textarea name="text" rows="2" placeholder="Message to the client" required></textarea><button class="b b-acc">Send</button></form>
+    <% } else { %><div class="empty"><%- icon('chat') %><p>Choose a conversation on the left.</p></div><% } %>
+  </section>
+</div>
+<%- include('_bottom') %>

@@ -1,0 +1,38 @@
+<!DOCTYPE html><html lang="<%= locals.uiLang || 'en' %>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title><%= title %> · CRM · <%= brand.short %></title><meta name="robots" content="noindex, nofollow">
+<script>(function(){var t=localStorage.getItem('gw_theme')||'light';if(t==='auto')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;})();</script>
+<%- fontsHead('en') %>
+<link rel="stylesheet" href="<%= asset('/css/crm-app.css') %>"><%- brandCss('admin') %><link rel="icon" href="<%= brand.favicon %>" type="image/png"></head>
+<body class="crm">
+<% const NAV = [['pipeline','/crm','board','Leads', counters.fresh, ''],['chats','/crm/chats','chat','Chats', counters.unread, ''],['tasks','/crm/tasks','check','Tasks', counters.late, 'late'],['contacts','/crm/contacts','users','Contacts', 0, ''],['stats','/crm/stats','trend','Stats', 0, '']]; %>
+<aside class="cs" aria-label="CRM menu">
+  <a class="cs-logo" href="/crm" title="CRM"><img src="<%= brand.icon %>" alt="<%= brand.short %>"><span>CRM</span></a>
+  <nav>
+    <% for (const [k, href, ic, label, n, cls] of NAV) { %><a href="<%= href %>" class="<%= section === k ? 'on' : '' %>"><%- icon(ic) %><span class="t"><%= label %></span><% if (n) { %><i class="cnt <%= cls %>"><%= n %></i><% } %></a><% } %>
+  </nav>
+  <div class="cs-end">
+    <% if (canSettings) { %><a href="/admin/crm/integrations" title="CRM settings in the site admin"><%- icon('settings') %><span class="t">Settings</span></a><% } %>
+    <a class="cs-back" href="/admin" title="Back to website admin"><%- icon('left') %><span class="t">Admin</span></a>
+  </div>
+</aside>
+<header class="ch">
+  <div class="ch-title"><h1><%= title %></h1><% if (locals.sub) { %><span class="ch-sub"><%- sub %></span><% } %></div>
+  <form class="ch-search" action="/crm" method="get" role="search" data-qs>
+    <%- icon('search') %><input name="q" value="<%= locals.f && f.q || '' %>" placeholder="Search by name, phone, e-mail or ref" autocomplete="off" data-qs-input aria-label="Search leads">
+    <div class="qs-list" data-qs-list hidden></div>
+  </form>
+  <button type="button" class="b b-acc" data-open="new-lead"><%- icon('plus') %><span>New lead</span></button>
+  <div class="ch-me" data-me>
+    <button type="button" class="ava" data-me-btn title="<%= me.name %>" aria-haspopup="true"><%= initials(me.name) %></button>
+    <div class="me-menu" data-me-menu hidden>
+      <div class="me-h"><b><%= me.name %></b><span><%= roleName %></span></div>
+      <form class="me-row" method="post" action="/admin/lang"><input type="hidden" name="back" value="<%= locals.path && /^\/crm/.test(path) ? path : '/crm' %>"><span>Language</span><span class="seg"><% for (const l of (locals.ADMIN_LANGS || ['en'])) { %><button name="lang" value="<%= l %>" class="<%= locals.uiLang === l ? 'on' : '' %>" translate="no"><%= l.toUpperCase() %></button><% } %></span></form>
+      <div class="me-row"><span>Theme</span><span class="seg" data-theme-seg><button type="button" data-v="light">Light</button><button type="button" data-v="dark">Dark</button></span></div>
+      <a href="/admin/security"><%- icon('shield') %> Security</a>
+      <form method="post" action="/admin/logout"><button><%- icon('logout') %> Sign out</button></form>
+    </div>
+  </div>
+  <a class="back-admin" href="/admin" data-back-admin><%- icon('left') %><span>Back to website admin</span></a>
+</header>
+<a class="back-admin back-admin-m" href="/admin"><%- icon('left') %><span>Back to website admin</span></a>
+<main class="cm <%= locals.mainCls || '' %>">

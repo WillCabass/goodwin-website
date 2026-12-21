@@ -2,4 +2,4 @@
    CT.push(['telegram', '/admin/crm/telegram', 'Telegram']);
    if (can('crm')) CT.push(['sequences', '/admin/crm/sequences', 'Follow-up plans'], ['integrations', '/admin/crm/integrations', 'Integrations']); %>
 <link rel="stylesheet" href="<%= asset('/css/crm.css') %>">
-<nav class="tabs-u crm-tabs"><% for (const [k, href, lbl] of CT) { %><a href="<%= href %>" class="<%= tab === k ? 'on' : '' %>"><%= lbl %></a><% } %></nav>
+<nav class="tabs-u crm-tabs"><% for (const [k, href, lbl] of CT) { %><a href="<%= href %>" class="<%= tab === k ? 'on' : '' %>"><%= lbl %></a><% } %><a href="/crm" class="crm-app-link" title="Pipeline, lead cards, tasks and chats in a separate workspace">Open CRM app →</a></nav>
