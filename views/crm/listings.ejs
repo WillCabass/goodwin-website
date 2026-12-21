@@ -1,0 +1,35 @@
+<%- include('_top') %>
+<div class="bar">
+  <form class="filters" method="get" data-autosubmit>
+    <input name="q" value="<%= lf.q %>" placeholder="Ref, title or area" aria-label="Search listings" class="w-q">
+    <select name="deal" aria-label="Deal"><option value="">Sale and rent</option><option value="sale" <%= lf.deal === 'sale' ? 'selected' : '' %>>For sale</option><option value="rent" <%= lf.deal === 'rent' ? 'selected' : '' %>>For rent</option></select>
+    <select name="type" aria-label="Property type"><option value="">Any type</option><% for (const t of A.PROP_TYPES) { %><option value="<%= t.key %>" <%= lf.type === t.key ? 'selected' : '' %>><%= t.label %></option><% } %></select>
+    <select name="beds" aria-label="Bedrooms"><option value="">Any bedrooms</option><% for (const n of [1,2,3,4]) { %><option value="<%= n %>" <%= Number(lf.beds) === n ? 'selected' : '' %>><%= n %>+</option><% } %></select>
+    <input name="max" value="<%= lf.max ? Number(lf.max).toLocaleString('en-US') : '' %>" placeholder="Max price, ฿" inputmode="numeric" aria-label="Max price, ฿" class="w-p">
+    <select name="status" aria-label="Status"><option value="published" <%= lf.status === 'published' ? 'selected' : '' %>>On the site</option><option value="reserved" <%= lf.status === 'reserved' ? 'selected' : '' %>>Reserved</option><option value="draft" <%= lf.status === 'draft' ? 'selected' : '' %>>Drafts</option><option value="sold" <%= lf.status === 'sold' ? 'selected' : '' %>>Sold</option><option value="rented" <%= lf.status === 'rented' ? 'selected' : '' %>>Rented</option><option value="all" <%= lf.status === 'all' ? 'selected' : '' %>>All statuses</option></select>
+    <select name="sort" aria-label="Sort"><option value="demand" <%= lf.sort === 'demand' ? 'selected' : '' %>>Most demand</option><option value="views" <%= lf.sort === 'views' ? 'selected' : '' %>>Most views</option><option value="price" <%= lf.sort === 'price' ? 'selected' : '' %>>Cheapest first</option><option value="fresh" <%= lf.sort === 'fresh' ? 'selected' : '' %>>Recently updated</option></select>
+    <label class="chkl"><input type="checkbox" name="mine" value="1" <%= lf.mine ? 'checked' : '' %>><span>My listings</span></label>
+  </form>
+  <div class="bar-sum"><b><%= rows.length %></b> <span>listings</span></div>
+</div>
+<p class="muted small hint">Buyers = open leads whose wishes fit the listing (deal, type, bedrooms, budget, area). Offer the listing to them in one click.</p>
+<div class="lgrid">
+  <% for (const o of rows) { %>
+  <a class="lcard" href="/crm/listings/<%= o.id %>">
+    <span class="lcard-img"><img src="<%= img(o.cover) %>" alt="" loading="lazy"><% if (o.status !== 'published') { %><i class="st"><%= o.status %></i><% } %></span>
+    <span class="lcard-b">
+      <span class="muted small"><span translate="no"><%= o.ref %></span><%= o.area ? ' · ' + o.area : '' %></span>
+      <b class="lcard-t"><%= o.title_en %></b>
+      <span class="money"><%= o.price_sale ? baht(o.price_sale) : '' %><%= o.price_rent ? (o.price_sale ? ' · ' : '') + baht(o.price_rent) + '/mo' : '' %><% if (o.price_old && o.price_sale && o.price_old > o.price_sale) { %> <s class="muted small"><%= baht(o.price_old) %></s><% } %></span>
+      <span class="lcard-m">
+        <span class="dm <%= o.buyers ? 'hot' : '' %>" title="Buyers"><b><%= o.buyers %></b> <span>buyers</span></span>
+        <span class="dm" title="Enquiries"><b><%= o.enquiries %></b> <span>enquiries</span></span>
+        <span class="dm" title="Offered to clients"><b><%= o.offered %></b> <span>offered</span></span>
+        <span class="dm" title="Views"><b><%= o.views || 0 %></b> <span>views</span></span>
+      </span>
+    </span>
+  </a>
+  <% } %>
+  <% if (!rows.length) { %><div class="empty">No listings match the filters.</div><% } %>
+</div>
+<%- include('_bottom') %>

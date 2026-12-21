@@ -1,6 +1,6 @@
 </main>
 <nav class="cs-tabs" aria-label="CRM menu">
-  <% for (const [k, href, ic, label, n, cls] of [['pipeline','/crm','board','Leads', counters.fresh, ''],['chats','/crm/chats','chat','Chats', counters.unread, ''],['tasks','/crm/tasks','check','Tasks', counters.late, 'late'],['contacts','/crm/contacts','users','Contacts', 0, ''],['stats','/crm/stats','trend','Stats', 0, '']]) { %><a href="<%= href %>" class="<%= section === k ? 'on' : '' %>"><%- icon(ic) %><span><%= label %></span><% if (n) { %><i class="cnt <%= cls %>"><%= n %></i><% } %></a><% } %>
+  <% for (const [k, href, ic, label, n, cls] of [['pipeline','/crm','board','Leads', counters.fresh, ''],['listings','/crm/listings','nav-listings','Listings', 0, ''],['chats','/crm/chats','chat','Chats', counters.unread, ''],['tasks','/crm/tasks','check','Tasks', counters.late, 'late'],['calendar','/crm/calendar','calendar','Calendar', 0, ''],['contacts','/crm/contacts','users','Contacts', 0, ''],['stats','/crm/stats','trend','Stats', 0, '']]) { %><a href="<%= href %>" class="<%= section === k ? 'on' : '' %>"><%- icon(ic) %><span><%= label %></span><% if (n) { %><i class="cnt <%= cls %>"><%= n %></i><% } %></a><% } %>
 </nav>
 <dialog class="dlg" id="new-lead" aria-labelledby="nl-h">
   <form method="post" action="/crm/leads" class="dlg-f">

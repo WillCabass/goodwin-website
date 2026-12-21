@@ -1,0 +1,41 @@
+<%- include('_top', { sub: '<span translate="no">' + esc(l.title_en) + '</span>' }) %>
+<a class="lnk small" href="/crm/listings"><%- icon('left') %><span>Listings</span></a>
+<div class="lp">
+  <section class="lp-main">
+    <div class="lp-gal"><% photos.slice(0, 5).forEach((p, i) => { %><img src="<%= img(p, i === 0 ? 'lg' : 'sm') %>" alt="" loading="lazy" class="<%= i === 0 ? 'big' : '' %>"><% }) %><% if (!photos.length) { %><img src="<%= img(null) %>" alt="" class="big"><% } %></div>
+    <div class="card lp-facts">
+      <div class="lp-price"><b><%= l.price_sale ? baht(l.price_sale) : '' %></b><% if (l.price_rent) { %><span><%= baht(l.price_rent) %>/mo</span><% } %><span class="stg" style="--sc:<%= l.status === 'published' ? '#87f2c0' : '#d5d8db' %>"><%= l.status %></span></div>
+      <div class="facts"><span><b><%= A.labelOf(A.PROP_TYPES, l.type) || l.type %></b></span><span><b><%= l.bedrooms || 'Studio' %></b> <span>bedrooms</span></span><span><b><%= l.bathrooms || '—' %></b> <span>bathrooms</span></span><% if (l.area_sqm) { %><span><b><%= Math.round(l.area_sqm) %></b> m²</span><% } %><% if (l.area) { %><span><b><%= l.area %></b></span><% } %><% if (l.floor) { %><span><span>Floor</span> <b><%= l.floor %></b></span><% } %></div>
+      <div class="lp-acts">
+        <a class="b sm" href="/property/<%= l.slug %>" target="_blank" rel="noopener"><%- icon('external') %><span>Open on the site</span></a>
+        <% if (canEdit) { %><a class="b sm" href="/admin/listings/<%= l.id %>"><%- icon('edit') %><span>Edit in the site admin</span></a><% } %>
+        <button type="button" class="b sm" data-copy="<%= base %>/property/<%= l.slug %>"><%- icon('copy') %><span>Copy link</span></button>
+      </div>
+      <% if (canEdit && (l.owner_name || l.owner_phone || l.internal_note)) { %>
+      <div class="owner"><h3>Owner</h3><div><b><%= l.owner_name || '—' %></b><% if (l.owner_phone) { %> · <a class="lnk" href="tel:<%= String(l.owner_phone).replace(/[^\d+]/g, '') %>"><%= l.owner_phone %></a><% } %></div><% if (l.internal_note) { %><p class="muted small"><%= l.internal_note %></p><% } %></div>
+      <% } %>
+      <div class="muted small"><span>Agent</span>: <%= l.agent || '—' %> · <span>Views</span>: <%= l.views || 0 %></div>
+    </div>
+  </section>
+  <section class="lp-side">
+    <div class="card">
+      <h3><span>Clients on this listing</span> · <%= leads.length %></h3>
+      <% for (const r of leads) { %>
+      <a class="prow" href="/crm/leads/<%= r.id %>"><span class="prow-n"><b><%= r.name || r.phone || 'Lead #' + r.id %></b><span class="muted small"><%= r.agent || '' %></span></span><span class="chip"><%= r.state === 'enquiry' ? 'Enquiry' : A.labelOf(A.OBJ_STATES, r.state) %></span><span class="stg" style="--sc:<%= A.STAGE_COLOR[r.status] %>"><%= SL(r.status) %></span></a>
+      <% } %>
+      <% if (!leads.length) { %><p class="muted small">Nobody has asked about it or been offered it yet.</p><% } %>
+    </div>
+    <div class="card">
+      <h3><span>Matching buyers</span> · <%= matching.length %></h3>
+      <p class="muted small">Open leads whose wishes fit this listing and who have not seen it yet.</p>
+      <% for (const b of matching) { %>
+      <div class="prow">
+        <a class="prow-n" href="/crm/leads/<%= b.id %>"><b><%= b.name || b.phone || 'Lead #' + b.id %></b><span class="muted small"><%= A.labelOf(A.WANT, b.want) %><%= b.deal_value ? ' · ' + baht(b.deal_value) : '' %><%= b.beds ? ' · ' + b.beds + '+ BR' : '' %><%= b.area_pref ? ' · ' + b.area_pref : '' %><%= b.agent ? ' · ' + b.agent : '' %></span></a>
+        <form method="post" action="/crm/listings/<%= l.id %>/offer"><input type="hidden" name="lead_id" value="<%= b.id %>"><button class="b sm b-acc" title="Add to the client’s shortlist"><%- icon('plus') %><span>Offer</span></button></form>
+      </div>
+      <% } %>
+      <% if (!matching.length) { %><p class="muted small">No open leads fit this listing right now.</p><% } %>
+    </div>
+  </section>
+</div>
+<%- include('_bottom') %>

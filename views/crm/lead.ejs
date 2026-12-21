@@ -20,6 +20,18 @@
       <% if (closedStage) { %><form method="post" action="/crm/leads/<%= l.id %>/stage"><input type="hidden" name="status" value="in_progress"><button class="b sm">Reopen</button></form><% } %>
     </div>
 
+    <div class="vw <%= vw && vw.at ? 'on' : '' %>">
+      <% if (vw && vw.at) { %>
+        <div class="vw-h"><%- icon('calendar') %><b><span>Viewing</span>: <%= fmtDate(vw.at) %></b><% if (vw.past) { %><span class="chip">Past</span><% } %></div>
+        <% if (vw.note) { %><div class="muted small"><%= vw.note %></div><% } %>
+        <div class="vw-a"><% if (vw.gcal) { %><a class="lnk small" href="<%= vw.gcal %>" target="_blank" rel="noopener">Add to Google Calendar</a><% } %><form method="post" action="/crm/leads/<%= l.id %>/viewing"><input type="hidden" name="clear" value="1"><button class="lnk small btn-l">Cancel viewing</button></form></div>
+      <% } else { %>
+      <details><summary class="b sm"><%- icon('calendar') %><span>Book a viewing</span></summary>
+        <form method="post" action="/crm/leads/<%= l.id %>/viewing" class="vw-f"><input type="datetime-local" name="at" required aria-label="Date and time"><input name="note" placeholder="Where to meet, which units" aria-label="Note"><button class="b sm b-acc">Book</button></form>
+      </details>
+      <% } %>
+    </div>
+
     <form method="post" action="/crm/leads/<%= l.id %>" class="fields" data-dirty>
       <h3>Client</h3>
       <label class="fr"><span>Name</span><input name="name" value="<%= l.name || '' %>"></label>
@@ -45,6 +57,7 @@
       <h3>Listings</h3>
       <% for (const o of objects) { %>
       <div class="obj">
+        <input type="checkbox" name="ids" value="<%= o.id %>" form="sel-form" class="obj-c" aria-label="Send this listing" <%= ['shortlist','enquiry'].includes(o.state) ? 'checked' : '' %>>
         <a href="/property/<%= o.slug %>" target="_blank" rel="noopener"><img src="<%= img(o.cover) %>" alt="" loading="lazy"></a>
         <div class="obj-b">
           <a class="kn" href="/property/<%= o.slug %>" target="_blank" rel="noopener"><span translate="no"><%= o.ref %></span> · <%= o.title_en %></a>
@@ -56,6 +69,16 @@
         </div>
         <% if (o.state !== 'enquiry') { %><form method="post" action="/crm/leads/<%= l.id %>/objects/<%= o.id %>"><input type="hidden" name="remove" value="1"><button class="x" title="Remove from this lead" aria-label="Remove from this lead"><%- icon('x') %></button></form><% } %>
       </div>
+      <% } %>
+      <% if (objects.length) { %>
+      <form method="post" action="/crm/leads/<%= l.id %>/send" id="sel-form" class="sel-bar">
+        <span class="muted small">Send ticked:</span>
+        <% if (chat) { %><button name="via" value="chat" class="b sm b-acc"><%= chat.channel === 'line' ? 'LINE' : 'Telegram' %></button><% } %>
+        <% if (wa.length > 7) { %><button name="via" value="wa" class="b sm" formtarget="_blank">WhatsApp</button><% } %>
+        <% if (l.email) { %><button name="via" value="email" class="b sm">E-mail</button><% } %>
+        <button name="via" value="copy" class="b sm">Text to copy</button>
+      </form>
+      <% if (selText) { %><div class="sel-text"><textarea rows="7" readonly data-select><%= selText %></textarea><button type="button" class="b sm" data-copy-prev><%- icon('copy') %><span>Copy</span></button></div><% } %>
       <% } %>
       <form method="post" action="/crm/leads/<%= l.id %>/objects" class="obj-add"><input name="ref" placeholder="Listing ref, e.g. GW-1234" aria-label="Listing ref"><button class="b sm"><%- icon('plus') %><span>Add</span></button></form>
       <% if (matches.length) { %>

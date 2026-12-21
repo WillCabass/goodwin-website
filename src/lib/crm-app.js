@@ -292,8 +292,109 @@ function counters(own) {
   };
 }
 
+// ---------- listings ↔ buyers (the CRM side of the site's catalogue) ----------
+// Does a listing fit what an (open) lead wants? Same rules as matches(), in JS, for many leads at once.
+function fits(ld, l) {
+  if (!['buy', 'rent'].includes(ld.want)) return false;
+  const deal = ld.want === 'rent' ? 'rent' : 'sale';
+  if (l.deal !== deal && l.deal !== 'both') return false;
+  if (ld.prop_type && l.type !== ld.prop_type) return false;
+  if (ld.beds && (l.bedrooms || 0) < ld.beds) return false;
+  const price = deal === 'rent' ? l.price_rent : l.price_sale;
+  if (ld.deal_value && (!price || price > ld.deal_value * 1.1)) return false;
+  if (ld.area_pref) {
+    const words = String(ld.area_pref).toLowerCase().split(/[,;/]+/).map(w => w.trim()).filter(w => w.length > 2);
+    const hay = `${l.area || ''} ${l.area_ru || ''} ${l.title_en || ''}`.toLowerCase();
+    if (words.length && !words.some(w => hay.includes(w))) return false;
+  }
+  return true;
+}
+// open leads that have a buyer / tenant profile (the people listings can be offered to)
+function buyers(own) {
+  const s = scope(own);
+  return db.prepare(`SELECT ld.id, ld.name, ld.phone, ld.status, ld.want, ld.prop_type, ld.beds, ld.deal_value, ld.area_pref, ld.timeframe, ld.lang, u.name AS agent
+    FROM leads ld LEFT JOIN users u ON u.id=ld.assigned_to
+    WHERE ld.status IN (${OPEN.map(k => `'${k}'`).join(',')}) AND ld.want IN ('buy','rent')${s.sql} ORDER BY ld.id DESC LIMIT 2000`).all(s.p);
+}
+const LISTING_SQL = `SELECT l.id, l.ref, l.slug, l.title_en, l.deal, l.type, l.status, l.price_sale, l.price_rent, l.price_old, l.bedrooms, l.bathrooms, l.area_sqm,
+    l.agent_id, l.views, l.updated_at, a.name_en AS area, a.name_ru AS area_ru, u.name AS agent,
+    (SELECT file FROM listing_photos p WHERE p.listing_id=l.id ORDER BY sort, id LIMIT 1) AS cover,
+    (SELECT COUNT(*) FROM leads e WHERE e.listing_id=l.id) AS enquiries,
+    (SELECT COUNT(*) FROM lead_listings ll WHERE ll.listing_id=l.id) AS offered
+  FROM listings l LEFT JOIN areas a ON a.id=l.area_id LEFT JOIN users u ON u.id=l.agent_id`;
+function catalogue({ q, deal, type, beds, max, status = 'published', mine, sort = 'demand', own } = {}) {
+  const where = [], p = {};
+  if (status) { where.push('l.status=@status'); p.status = status; }
+  if (deal) { where.push(`l.deal IN (@deal,'both')`); p.deal = deal; }
+  if (type) { where.push('l.type=@type'); p.type = type; }
+  if (beds) { where.push('l.bedrooms>=@beds'); p.beds = Number(beds); }
+  if (max) { where.push(deal === 'rent' ? 'COALESCE(l.price_rent,0) BETWEEN 1 AND @max' : 'COALESCE(l.price_sale, l.price_rent, 0) BETWEEN 1 AND @max'); p.max = Number(max); }
+  if (mine) { where.push('l.agent_id=@mine'); p.mine = Number(mine); }
+  if (q) { where.push('(l.ref LIKE @q OR l.title_en LIKE @q OR a.name_en LIKE @q OR a.name_ru LIKE @q)'); p.q = `%${q}%`; }
+  const rows = db.prepare(`${LISTING_SQL} ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY l.updated_at DESC LIMIT 3000`).all(p);
+  const people = buyers(own);
+  for (const r of rows) r.buyers = people.filter(b => fits(b, r)).length;
+  const key = { demand: r => -(r.buyers * 3 + r.enquiries * 2 + r.offered), views: r => -(r.views || 0), price: r => (r.price_sale || r.price_rent || 0), fresh: () => 0 }[sort] || (() => 0);
+  return rows.sort((a, b) => key(a) - key(b)).slice(0, 300);
+}
+function listingCard(id, own) {
+  const l = db.prepare(`${LISTING_SQL} WHERE l.id=?`).get(id);
+  if (!l) return null;
+  const full = db.prepare('SELECT owner_name, owner_phone, internal_note, description_en, floor, ownership, furnished, view, project_id FROM listings WHERE id=?').get(id);
+  const photos = db.prepare('SELECT file FROM listing_photos WHERE listing_id=? ORDER BY sort, id LIMIT 8').all(id).map(r => r.file);
+  const s = scope(own);
+  const leads = db.prepare(`SELECT ld.id, ld.name, ld.phone, ld.status, ld.deal_value, ld.created_at AS at, u.name AS agent, 'enquiry' AS state
+      FROM leads ld LEFT JOIN users u ON u.id=ld.assigned_to WHERE ld.listing_id=@id${s.sql}
+    UNION
+    SELECT ld.id, ld.name, ld.phone, ld.status, ld.deal_value, ll.created_at AS at, u.name AS agent, ll.state
+      FROM lead_listings ll JOIN leads ld ON ld.id=ll.lead_id LEFT JOIN users u ON u.id=ld.assigned_to WHERE ll.listing_id=@id${s.sql}
+    ORDER BY at DESC`).all({ id, ...s.p });
+  const seen = new Set(), list = [];
+  for (const r of leads) if (!seen.has(r.id)) { seen.add(r.id); list.push(r); }
+  const matching = buyers(own).filter(b => !seen.has(b.id) && fits(b, l)).slice(0, 50);
+  return { l: { ...l, ...full }, photos, leads: list, matching };
+}
+// ---------- send a selection of listings to the client ----------
+function listingUrl(base, slug, lang) {
+  const pre = lang && ['ru', 'th'].includes(lang) ? '/' + lang : '';
+  return `${base}${pre}/property/${slug}`;
+}
+function selectionText(lead, items, base, agentName) {
+  const ru = lead.lang === 'ru';
+  const hi = ru ? `Здравствуйте${lead.name ? ', ' + lead.name : ''}! Подобрал для вас варианты:` : `Hello${lead.name ? ' ' + lead.name : ''}! Here are some options for you:`;
+  const lines = items.map((o, i) => {
+    const price = o.deal === 'rent' && o.price_rent ? `฿${o.price_rent.toLocaleString('en-US')}/${ru ? 'мес' : 'mo'}` : o.price_sale ? `฿${o.price_sale.toLocaleString('en-US')}` : '';
+    return `${i + 1}. ${o.title_en}${price ? ' — ' + price : ''}\n${listingUrl(base, o.slug, lead.lang)}`;
+  });
+  const bye = ru ? 'Какие из них посмотреть? Могу организовать показ или видеотур.' : 'Which ones would you like to see? I can arrange a viewing or a video tour.';
+  return [hi, '', ...lines, '', bye, agentName ? `— ${agentName}` : ''].join('\n').trim();
+}
+function markSent(leadId, ids, actor) {
+  for (const id of ids) {
+    db.prepare('INSERT OR IGNORE INTO lead_listings (lead_id, listing_id, added_by) VALUES (?,?,?)').run(leadId, id, actor);
+    db.prepare(`UPDATE lead_listings SET state='sent' WHERE lead_id=? AND listing_id=? AND state IN ('shortlist')`).run(leadId, id);
+  }
+  const refs = db.prepare(`SELECT ref FROM listings WHERE id IN (${ids.map(Number).join(',') || 0})`).all().map(r => r.ref);
+  crm.logEvent(leadId, 'object', `Selection sent: ${refs.join(', ')}`, actor);
+  db.prepare(`UPDATE leads SET updated_at=datetime('now') WHERE id=?`).run(leadId);
+}
+// ---------- calendar: viewings + tasks for the next days ----------
+function calendar({ own, days = 14 } = {}) {
+  const s = scope(own);
+  const until = `+${Number(days) || 14} days`;
+  const viewings = db.prepare(`SELECT ld.id AS lead_id, ld.name, ld.phone, ld.viewing_at AS at, ld.viewing_note AS note, l.ref, l.slug, l.title_en, u.name AS agent
+    FROM leads ld LEFT JOIN listings l ON l.id=ld.listing_id LEFT JOIN users u ON u.id=ld.assigned_to
+    WHERE ld.viewing_at >= datetime('now','-12 hours') AND ld.viewing_at <= datetime('now', @until)${s.sql} ORDER BY ld.viewing_at`).all({ until, ...s.p })
+    .map(v => ({ ...v, kind: 'viewing' }));
+  const tasks = db.prepare(`SELECT t.id, t.lead_id, t.title, t.due_at AS at, ld.name, u.name AS agent FROM lead_tasks t JOIN leads ld ON ld.id=t.lead_id LEFT JOIN users u ON u.id=t.assigned_to
+    WHERE t.done_at IS NULL AND t.due_at <= datetime('now', @until)${own ? ' AND (ld.assigned_to=@own OR t.assigned_to=@own)' : ''} ORDER BY t.due_at LIMIT 400`).all({ until, ...s.p })
+    .map(t => ({ ...t, kind: 'task' }));
+  return [...viewings, ...tasks].sort((a, b) => (a.at < b.at ? -1 : 1));
+}
+
 module.exports = {
   WANT, PROP_TYPES, TIMEFRAMES, OBJ_STATES, OPEN, STAGE_COLOR, labelOf,
   board, list, saveProfile, objects, findListing, link, unlink, setObjectState, matches, feed, chatOf,
   contacts, contactKey, sameContact, stats, counters,
+  fits, buyers, catalogue, listingCard, listingUrl, selectionText, markSent, calendar,
 };

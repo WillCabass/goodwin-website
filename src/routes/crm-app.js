@@ -111,6 +111,7 @@ router.post('/leads', (req, res) => {
 });
 
 // ---------- lead card ----------
+const popSel = req => { const t = req.session.selText; delete req.session.selText; return t || ''; };
 router.get('/leads/:id', (req, res) => {
   const l = lead(req, res); if (!l) return;
   const full = db.prepare(`SELECT ld.*, u.name AS agent FROM leads ld LEFT JOIN users u ON u.id=ld.assigned_to WHERE ld.id=?`).get(l.id);
@@ -118,7 +119,7 @@ router.get('/leads/:id', (req, res) => {
   render(req, res, 'lead', {
     title: full.name || 'Lead #' + full.id, section: 'pipeline', l: full, feed: A.feed(l.id), tasks: T.forLead(l.id).filter(t => !t.done_at),
     objects: A.objects(l.id), matches: A.matches(full), same: A.sameContact(full), chat: A.chatOf(l.id), agents: agents(),
-    tz: require('../lib/integrations'), canAssign: !!req.perms.leads_manage,
+    tz: require('../lib/integrations'), canAssign: !!req.perms.leads_manage, vw: require('../lib/integrations').viewingInfo(l.id), selText: popSel(req),
   });
 });
 router.post('/leads/:id', (req, res) => {
@@ -171,6 +172,87 @@ router.post('/leads/:id/objects/:lid', (req, res) => {
   else A.setObjectState(l.id, lid, String(req.body.state || ''), actor(req));
   if (wantsJson(req)) return res.json({ ok: true });
   res.redirect('/crm/leads/' + l.id + '#objects');
+});
+
+
+// ---------- viewing (same fields as Admin → lead → Viewing; shows in the calendar and the .ics feeds) ----------
+router.post('/leads/:id/viewing', (req, res) => {
+  const l = lead(req, res); if (!l) return;
+  const b = req.body || {};
+  require('../lib/integrations').setViewing(l.id, b.clear ? null : (b.at || null), b.clear ? null : b.note, actor(req));
+  flash(req, b.clear ? 'Viewing cancelled' : 'Viewing booked');
+  res.redirect('/crm/leads/' + l.id);
+});
+
+// ---------- send a selection of listings to the client (chat, WhatsApp, e-mail or copy) ----------
+const origin = req => (process.env.BASE_URL || crm.baseUrl() || `${req.protocol}://${req.get('host')}`).replace(/\/+$/, '');
+router.post('/leads/:id/send', async (req, res) => {
+  const l = lead(req, res); if (!l) return;
+  const b = req.body || {};
+  const ids = [].concat(b.ids || []).map(Number).filter(Boolean).slice(0, 12);
+  const items = ids.length ? db.prepare(`SELECT id, slug, title_en, deal, price_sale, price_rent FROM listings WHERE id IN (${ids.join(',')})`).all() : [];
+  if (!items.length) { flash(req, 'Tick the listings to send'); return res.redirect('/crm/leads/' + l.id + '#objects'); }
+  const text = A.selectionText(l, items, origin(req), req.me.name);
+  const via = String(b.via || 'copy');
+  if (via === 'chat') {
+    const chat = A.chatOf(l.id);
+    if (!chat) { flash(req, 'This client has no Telegram or LINE chat yet'); return res.redirect('/crm/leads/' + l.id + '#objects'); }
+    try { await require('../lib/inbox').reply(chat.channel, chat.peer, text, req.me); } catch (e) { flash(req, 'Not sent: ' + e.message); return res.redirect('/crm/leads/' + l.id + '#objects'); }
+    A.markSent(l.id, items.map(i => i.id), actor(req));
+    flash(req, 'Selection sent');
+    return res.redirect('/crm/leads/' + l.id + '#feed-end');
+  }
+  A.markSent(l.id, items.map(i => i.id), actor(req));
+  const phone = String(l.phone || '').replace(/\D/g, '');
+  if (via === 'wa' && phone.length > 7) return res.redirect('https://wa.me/' + phone + '?text=' + encodeURIComponent(text));
+  if (via === 'email' && l.email) return res.redirect('mailto:' + encodeURIComponent(l.email) + '?subject=' + encodeURIComponent(l.lang === 'ru' ? 'Подборка объектов' : 'Property selection') + '&body=' + encodeURIComponent(text));
+  if (wantsJson(req)) return res.json({ ok: true, text });
+  req.session.selText = text;
+  res.redirect('/crm/leads/' + l.id + '#objects');
+});
+
+// ---------- listings: the site's catalogue seen from the sales side (demand, enquiries, matching buyers) ----------
+router.get('/listings', (req, res) => {
+  const q = req.query;
+  const f = {
+    q: String(q.q || '').trim().slice(0, 100), deal: ['sale', 'rent'].includes(q.deal) ? q.deal : '', type: A.PROP_TYPES.some(t => t.key === q.type) ? q.type : '',
+    beds: toInt(q.beds) || '', max: toInt(String(q.max || '').replace(/\D/g, '')) || '', status: ['published', 'reserved', 'draft', 'sold', 'rented', 'all'].includes(q.status) ? q.status : 'published',
+    mine: q.mine === '1' ? '1' : '', sort: ['demand', 'views', 'price', 'fresh'].includes(q.sort) ? q.sort : 'demand',
+  };
+  if (req.perms.listings === 'none') { res.status(403); return render(req, res, 'no-access', { title: 'No access' }); }
+  const rows = A.catalogue({ ...f, status: f.status === 'all' ? '' : f.status, mine: f.mine || (req.perms.listings === 'own' ? req.me.id : ''), own: req.own });
+  render(req, res, 'listings', { title: 'Listings', section: 'listings', rows, lf: f });
+});
+router.get('/listings/:id', (req, res) => {
+  const L = db.prepare('SELECT id, agent_id FROM listings WHERE id=?').get(toInt(req.params.id));
+  if (!L || !perms.canSeeListing(req.perms, req.me, L)) { res.status(404); return render(req, res, 'not-found', { title: 'Not found' }); }
+  const card = A.listingCard(L.id, req.own);
+  render(req, res, 'listing', { title: card.l.ref, section: 'listings', ...card, canEdit: perms.canEditListing(req.perms, req.me, L), base: origin(req) });
+});
+// offer a listing to a buyer from the listing page (adds it to the lead's shortlist)
+router.post('/listings/:id/offer', (req, res) => {
+  const lid = toInt(req.params.id), leadId = toInt(req.body.lead_id);
+  const ld = leadId && crm.getLead(leadId);
+  if (ld && perms.canSeeLead(req.perms, req.me, ld)) { A.link(ld.id, lid, actor(req)); flash(req, 'Added to the client’s shortlist'); }
+  if (wantsJson(req)) return res.json({ ok: !!ld });
+  res.redirect('/crm/listings/' + lid);
+});
+
+// ---------- calendar: viewings and tasks by day ----------
+router.get('/calendar', (req, res) => {
+  const days = [7, 14, 30].includes(Number(req.query.days)) ? Number(req.query.days) : 14;
+  const items = A.calendar({ own: req.own, days });
+  const I = require('../lib/integrations');
+  const groups = [];
+  for (const it of items) {
+    const day = I.utcToLocal(it.at).slice(0, 10);
+    let g = groups[groups.length - 1];
+    if (!g || g.day !== day) groups.push(g = { day, at: it.at, items: [] });
+    g.items.push(it);
+  }
+  let feed = '';
+  try { feed = origin(req) + '/cal/' + I.userCalToken(req.me.id) + '.ics'; } catch {}
+  render(req, res, 'calendar', { title: 'Calendar', section: 'calendar', groups, days, feed });
 });
 
 // ---------- tasks ----------

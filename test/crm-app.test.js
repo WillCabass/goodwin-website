@@ -111,3 +111,28 @@ test('CRM interface follows the chosen language', async () => {
   assert.match(html, /Вернуться в админку сайта/);
   assert.match(html, /Воронка/);
 });
+
+test('listings in the CRM: demand, matching buyers, offer, send a selection, viewing, calendar', async () => {
+  const c = new Client(srv.base);
+  await c.login();
+  const d = db();
+  const l = d.prepare(`SELECT l.id, l.ref, l.deal, l.type, l.bedrooms, COALESCE(l.price_sale, l.price_rent) price FROM listings l WHERE status='published' AND deal IN ('sale','both') AND price_sale > 0 LIMIT 1`).get();
+  const add = await c.post('/crm/leads', { form: { name: 'Match Buyer', phone: '+66 89 111 2233', want: 'buy', deal_value: String(l.price) }, headers: json });
+  const { id } = await add.json();
+  await c.post(`/crm/leads/${id}`, { form: { prop_type: l.type } });
+  const page = await c.get(`/crm/listings/${l.id}`);
+  assert.equal(page.status, 200);
+  assert.match(await page.text(), new RegExp(`/crm/leads/${id}"`), 'the buyer is listed as matching');
+  assert.equal((await c.get('/crm/listings')).status, 200);
+  await c.post(`/crm/listings/${l.id}/offer`, { form: { lead_id: String(id) } });
+  assert.equal(d.prepare('SELECT state FROM lead_listings WHERE lead_id=? AND listing_id=?').get(id, l.id).state, 'shortlist');
+  const sent = await c.post(`/crm/leads/${id}/send`, { form: { ids: String(l.id), via: 'wa' } });
+  assert.match(sent.headers.get('location'), /^https:\/\/wa\.me\/66891112233\?text=/);
+  assert.equal(d.prepare('SELECT state FROM lead_listings WHERE lead_id=? AND listing_id=?').get(id, l.id).state, 'sent');
+  await c.post(`/crm/leads/${id}/viewing`, { form: { at: '2030-01-10T11:00', note: 'Lobby' } });
+  assert.ok(d.prepare('SELECT viewing_at FROM leads WHERE id=?').get(id).viewing_at);
+  assert.equal(d.prepare('SELECT status FROM leads WHERE id=?').get(id).status, 'viewing');
+  assert.equal((await c.get('/crm/calendar?days=30')).status, 200);
+  const adm = await (await c.get(`/admin/listings/${l.id}`)).text();
+  assert.match(adm, new RegExp(`/crm/listings/${l.id}`), 'listing form links to the CRM');
+});
