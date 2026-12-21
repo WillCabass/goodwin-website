@@ -71,6 +71,9 @@ router.all('/bot-lead', async (req, res) => {
   res.json({ ok: true, lead_id: lead.id, message: 'Thank you! Our agent will contact you shortly.' });
 });
 
+// Built-in AI assistant for visitors (Admin → AI → AI bots). Streams the answer as Server-Sent Events.
+router.post('/assistant', (req, res) => require('../lib/assistant').handleSite(req, res).catch(e => { console.error(e); if (!res.headersSent) res.status(500).json({ ok: false }); else res.end(); }));
+
 // Site-side counters of tracked events (Admin → Analytics shows them to verify tracking)
 const evHits = new Map();
 router.post('/ev', (req, res) => {

@@ -8,7 +8,7 @@
 </div>
 <form class="toolbar" method="get" data-autosubmit>
   <label class="search"><%- icon('search') %><input placeholder="Filter by name, phone, message…" data-filter-rows></label>
-  <select class="fsel <%= f.kind ? 'set' : '' %>" name="kind"><option value="">Any form</option><% for (const s of ['enquiry','viewing','request','valuation','list_property','callback']) { %><option <%= f.kind===s?'selected':'' %>><%= s %></option><% } %></select>
+  <select class="fsel <%= f.kind ? 'set' : '' %>" name="kind"><option value="">Any form</option><% for (const s of ['enquiry','viewing','request','valuation','list_property','callback','ai_bot','chatbot']) { %><option <%= f.kind===s?'selected':'' %>><%= s %></option><% } %></select>
   <select class="fsel <%= f.status ? 'set' : '' %>" name="status"><option value="">Any status</option><% for (const [s, lbl] of STS) { %><option value="<%= s %>" <%= f.status===s?'selected':'' %>><%= lbl %></option><% } %></select>
   <div class="vt" data-view-toggle data-key="gw_leads_view"><button type="button" class="on" data-v="board" title="Board"><%- icon('board') %></button><button type="button" data-v="table" title="Table"><%- icon('table') %></button></div>
 </form>

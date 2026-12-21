@@ -2,6 +2,7 @@
 <% if (flash) { %><div class="toast"><%- icon('check') %><%= flash %></div><% } %>
 <div class="pal" hidden data-pal-box><div class="pal-in"><input placeholder="Search listings by ref or title, or jump to a page…" data-pal-input><div class="pal-list" data-pal-list></div></div></div>
 <% if (!designDefault) { %><div class="dsw">New CMS design · preview <a href="?design=old">Old</a></div><% } %>
+<%- include('../../admin/_ai-copilot') %>
 <script src="/js/admin.js" defer></script>
 <script src="/js/v2-admin.js" defer></script>
 </body></html>

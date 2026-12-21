@@ -53,7 +53,8 @@ app.use((req, res, next) => {
     path: req.path, query: req.query,
     liveCollections: liveCollections(),
     analytics: require('./src/lib/analytics').publicConfig(), // Admin → Analytics (tags + conversions)
-    chatBots: require('./src/lib/bots').html, // Admin → AI → Chat bots (widgets injected before </body>)
+    chatBots: require('./src/lib/bots').html,
+    aiWidget: require('./src/lib/assistant').widgetConfig, // Admin → AI → AI bots (built-in Claude assistant) // Admin → AI → Chat bots (widgets injected before </body>)
   });
   next();
 });

@@ -108,3 +108,9 @@ Blog/articles section, Thai/Chinese languages, XML feed for portals (DDproperty,
 - District landing pages `/buy/<area>` get a long SEO text and FAQ (FAQPage JSON-LD) from `src/content/areas.js`; editable in Admin → Areas (FAQ as `Question :: Answer` per line).
 - `npm run content` applies bundled texts and brand settings to an existing DB without touching listings (fills only empty/demo fields; `-- --force` overwrites).
 blog/articles section, Thai/Chinese languages, XML feed for portals (DDproperty, FazWaz), Kommo API (two-way), image CDN, backups.
+
+## AI bots (Admin → AI → AI bots)
+- **Site assistant** — floating “✨ Ask AI” chat for visitors (`public/js/assistant.js`, `public/css/assistant.css`, endpoint `POST /api/assistant`, SSE). Claude with tools: property search (cards in chat), listing details, areas/market stats, live exchange rates (open.er-api.com, 1 h cache, fallback to Settings rates), mortgage/yield calculators, `create_lead` → Leads with form `ai_bot` (+ Kommo/Telegram forwarding, visitor UTMs kept).
+- **CMS copilot** — “✨ AI” button on every CMS page (Ctrl+J), endpoint `POST /admin/ai/chat`. Tools: built-in help (`cms_help`), leads report, dashboard stats + all MCP tools (`src/mcp.js` via in-process client). Admins can allow edits (confirmed in chat, logged as `ai-admin`); agents are read-only.
+- Settings: on/off, name, avatar, greetings/quick buttons EN/RU, FAQ, instructions, model/effort, monthly $ budget, per-visitor and per-day limits. Conversations with cost: Admin → AI → Bot conversations (table `ai_chats`).
+- Code: `src/lib/assistant.js`.
