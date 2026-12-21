@@ -53,7 +53,7 @@
     <div>
       <div class="l-actions">
         <button type="button" class="btn btn-s sm" data-fav="<%= l.id %>"><%- icon('heart') %> <%= t.save %></button>
-        <button type="button" class="btn btn-s sm" data-share data-url="<%= pageUrl %>" data-title="<%= title %>"><%- icon('share') %> <%= t.share %></button>
+        <%- include('partials/share', { shareUrl: pageUrl, shareTitle: title + (l.price_sale || l.price_rent ? ' — ' + (l.deal !== 'rent' && l.price_sale ? money(l.price_sale) : money(l.price_rent) + t.per_month) : ''), shareId: l.ref, shareKind: 'listing' }) %>
         <label class="btn btn-s sm"><input type="checkbox" data-compare="<%= l.id %>"> <%= t.compare %></label>
         <a class="btn btn-s sm" href="<%= u('/property/' + l.slug + '/pdf') %>" target="_blank" rel="noopener nofollow" data-track="pdf"><%- icon('download') %> PDF</a>
       </div>

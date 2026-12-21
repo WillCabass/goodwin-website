@@ -21,7 +21,7 @@
 
   function gaParams(e, p) {
     switch (e) {
-      case 'view_item': return { currency: cur, value: p.price || undefined, items: [{ item_id: p.id, item_name: p.name, item_category: p.type, item_category2: p.deal, item_category3: p.area || undefined, price: p.price || undefined }] };
+      case 'view_item': return { currency: cur, value: p.price || undefined, items: [{ item_id: p.id, item_name: p.name, item_category: p.type, item_category2: p.deal, item_category3: p.area || undefined, price: p.price || undefined, google_business_vertical: 'real_estate' }] };
       case 'view_project': return { item_list_id: p.id, item_list_name: p.name, items: (p.ids || []).map(id => ({ item_id: id })) };
       case 'search': return { search_term: p.term, results: p.results };
       case 'add_to_wishlist': case 'add_to_compare': return { currency: cur, items: [{ item_id: p.id }] };

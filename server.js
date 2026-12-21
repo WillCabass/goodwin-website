@@ -65,6 +65,7 @@ app.use((req, res, next) => {
   res.locals.moneyIn = (v, c, o) => money(v, c, res.locals.settings, o);
   next();
 });
+app.use(require('./src/routes/feeds')); // Admin → Marketing: /feeds/<key>/… (Meta, Google, portals) and /media/… JPEG + share previews
 app.use('/api', require('./src/routes/api'));
 app.use('/admin', require('./src/routes/admin'));
 app.use('/', require('./src/routes/seo'));
@@ -106,3 +107,4 @@ app.listen(PORT, () => console.log(`Goodwin site on http://localhost:${PORT}  (a
 // background jobs: daily currency rates, saved-search alerts every 15 minutes (Admin → Buyer tools)
 require('./src/lib/fx').start();
 require('./src/lib/alerts').start();
+require('./src/lib/autopost').start(); // Admin → Marketing → Autoposting (checks every minute)
