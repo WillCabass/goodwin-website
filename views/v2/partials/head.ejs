@@ -53,8 +53,8 @@
       <div class="dd"><button type="button"><%= brand.short %> <%- icon('chev') %></button>
         <div class="dd-menu">
           <a href="<%= u('/about') %>"><%- icon('shield') %><%= t.about %></a>
-          <a href="<%= u('/agents') %>"><%- icon('users') %><%= lang === 'ru' ? 'Агенты' : 'Agents' %></a>
-          <a href="<%= u('/sold') %>"><%- icon('check') %><%= lang === 'ru' ? 'Продано и сдано' : 'Sold & rented' %></a>
+          <a href="<%= u('/agents') %>"><%- icon('users') %><%= tr('Agents', 'Агенты', 'เอเจนต์') %></a>
+          <a href="<%= u('/sold') %>"><%- icon('check') %><%= tr('Sold & rented', 'Продано и сдано', 'ขายและเช่าแล้ว') %></a>
           <a href="<%= u('/guide') %>"><%- icon('key') %><%= t.guide %></a>
           <a href="<%= u('/list-your-property') %>"><%- icon('home') %><%= t.list_property %></a>
           <a href="<%= u('/contact') %>"><%- icon('chat') %><%= t.contact %></a>

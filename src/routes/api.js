@@ -28,7 +28,7 @@ router.post('/track', require('../lib/insights').beacon);
 const aiHits = new Map();
 router.post('/ai-search', async (req, res) => {
   const now = Date.now(), hits = (aiHits.get(req.ip) || []).filter(t => now - t < 10 * 60e3);
-  const b = req.body || {}, lang = ['en', 'ru'].includes(b.lang) ? b.lang : 'en';
+  const b = req.body || {}, lang = ['en', 'ru', 'th'].includes(b.lang) ? b.lang : 'en';
   const AS = require('../lib/ai-search');
   if (hits.length >= 20) { const f = AS.rules(b.q); return res.json({ ok: true, url: AS.toUrl(f, lang), how: 'rules' }); } // over the limit: no Claude call
   hits.push(now); aiHits.set(req.ip, hits);

@@ -291,19 +291,19 @@
 (function () {
   const f = document.querySelector('[data-newsletter]');
   if (!f) return;
-  const ru = document.documentElement.lang === 'ru', msg = f.querySelector('.ft-nl-msg');
+  const L = document.documentElement.lang, ru = L === 'ru', th = L === 'th', msg = f.querySelector('.ft-nl-msg');
   f.addEventListener('submit', async e => {
     e.preventDefault();
     const email = f.email.value.trim();
     const show = (t) => { msg.textContent = t; msg.hidden = false; };
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return show(ru ? 'Проверьте email' : 'Please check the email');
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return show(ru ? 'Проверьте email' : th ? 'กรุณาตรวจสอบอีเมล' : 'Please check the email');
     const btn = f.querySelector('button'); btn.disabled = true;
     try {
-      const r = await fetch('/api/alerts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ channel: 'email', email, frequency: 'weekly', path: ru ? '/ru/buy' : '/buy', search: '', lang: ru ? 'ru' : 'en', website: f.website.value }) });
+      const r = await fetch('/api/alerts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ channel: 'email', email, frequency: 'weekly', path: (ru || th ? '/' + L : '') + '/buy', search: '', lang: ru || th ? L : 'en', website: f.website.value }) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok || !j.ok) throw new Error(j.error || 'Error');
       f.email.value = '';
-      show(ru ? 'Почти готово: подтвердите подписку в письме.' : 'Almost done: confirm in the email we just sent.');
+      show(ru ? 'Почти готово: подтвердите подписку в письме.' : th ? 'เกือบเสร็จแล้ว: กรุณายืนยันในอีเมลที่เราส่งไป' : 'Almost done: confirm in the email we just sent.');
     } catch (err) { show(err.message); } finally { btn.disabled = false; }
   });
 })();

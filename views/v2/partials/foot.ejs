@@ -49,8 +49,8 @@
       <a href="<%= u('/areas') %>"><%= t.area_guides %></a>
       <a href="<%= u('/projects') %>"><%= t.projects %></a>
       <a href="<%= u('/list-your-property') %>"><%= t.list_property %></a>
-      <a href="<%= u('/agents') %>"><%= lang === 'ru' ? 'Агенты' : 'Agents' %></a>
-      <a href="<%= u('/sold') %>"><%= lang === 'ru' ? 'Продано и сдано' : 'Sold & rented' %></a>
+      <a href="<%= u('/agents') %>"><%= tr('Agents', 'Агенты', 'เอเจนต์') %></a>
+      <a href="<%= u('/sold') %>"><%= tr('Sold & rented', 'Продано и сдано', 'ขายและเช่าแล้ว') %></a>
     </div>
     <div>
       <h3><%= t.contact %></h3>
@@ -63,16 +63,16 @@
   </div>
   <% if (alertChannels && alertChannels.email && settings.newsletter_on !== '0') { %>
   <form class="w ft-nl" data-newsletter novalidate>
-    <div><b><%= lang === 'ru' ? 'Новые объекты раз в неделю' : 'New listings once a week' %></b><small><%= lang === 'ru' ? 'Одно письмо в неделю, отписка в один клик.' : 'One email a week, unsubscribe in one click.' %></small></div>
+    <div><b><%= tr('New listings once a week', 'Новые объекты раз в неделю', 'ประกาศใหม่สัปดาห์ละครั้ง') %></b><small><%= tr('One email a week, unsubscribe in one click.', 'Одно письмо в неделю, отписка в один клик.', 'อีเมลสัปดาห์ละฉบับ ยกเลิกได้ในคลิกเดียว') %></small></div>
     <input type="email" name="email" required placeholder="Email" autocomplete="email" inputmode="email" aria-label="Email">
     <input type="text" name="website" tabindex="-1" autocomplete="off" hidden>
-    <button class="btn btn-c"><%= lang === 'ru' ? 'Подписаться' : 'Subscribe' %></button>
+    <button class="btn btn-c"><%= tr('Subscribe', 'Подписаться', 'สมัครรับข่าวสาร') %></button>
     <p class="ft-nl-msg" hidden></p>
   </form>
   <% } %>
   <div class="w ft-big" aria-hidden="true" data-t="<%= String(brand.short).toUpperCase() %>"></div>
 </footer>
-<%- include('../../partials/nrf', { nrfVariant: 'dark', nrfSource: 'goodwin-listings-site', nrfLines: ['© ' + new Date().getFullYear() + ' <b>' + esc(settings.company_name) + '</b>. ' + esc(t.all_rights), '<a href="' + u('/privacy') + '">' + esc(t.privacy) + '</a> <button type="button" class="ft-cc" data-cc-open hidden>' + (lang === 'ru' ? 'Настройки cookie' : 'Cookie settings') + '</button>'] }) %>
+<%- include('../../partials/nrf', { nrfVariant: 'dark', nrfSource: 'goodwin-listings-site', nrfLines: ['© ' + new Date().getFullYear() + ' <b>' + esc(settings.company_name) + '</b>. ' + esc(t.all_rights), '<a href="' + u('/privacy') + '">' + esc(t.privacy) + '</a> <button type="button" class="ft-cc" data-cc-open hidden>' + (tr('Cookie settings', 'Настройки cookie', 'ตั้งค่าคุกกี้')) + '</button>'] }) %>
 
 <% const sheetLead = (typeof l !== 'undefined' && l && l.ref) ? { kind: 'enquiry', listingId: l.id, message: tr('I am interested in ', 'Интересует объект ', 'สนใจทรัพย์รหัส ') + l.ref } : { kind: 'enquiry' }; %>
 <div class="mbar">

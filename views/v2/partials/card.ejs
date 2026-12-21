@@ -11,7 +11,7 @@
       <% if (drop) { %><span class="bdg drop">↓ <%= Math.round((1 - l.price_sale / l.price_old) * 100) %>%</span><% } %>
       <% if (l.exclusive) { %><span class="bdg ex"><%= t.exclusive %></span><% } %>
       <% if (isNew) { %><span class="bdg new"><%= t.new_badge %></span><% } %>
-      <% if (typeof lx !== 'undefined') { if (!drop && l.status === 'published' && lx.goodPrice(l)) { %><span class="bdg good"><%= lang === 'ru' ? 'Хорошая цена' : 'Good price' %></span><% } if (lx.verified(l)) { %><span class="bdg ok" title="<%= lang === 'ru' ? 'Проверено агентом' : 'Checked by an agent' %>"><%- icon('shield') %><%= lang === 'ru' ? 'Проверено' : 'Verified' %></span><% } } %>
+      <% if (typeof lx !== 'undefined') { if (!drop && l.status === 'published' && lx.goodPrice(l)) { %><span class="bdg good"><%= tr('Good price', 'Хорошая цена', 'ราคาดี') %></span><% } if (lx.verified(l)) { %><span class="bdg ok" title="<%= tr('Checked by an agent', 'Проверено агентом', 'ตรวจสอบโดยเอเจนต์') %>"><%- icon('shield') %><%= tr('Verified', 'Проверено', 'ตรวจสอบแล้ว') %></span><% } } %>
     </div>
     <% if (l.photo_count) { %><span class="lc-pc"><%- icon('camera') %> <%= l.photo_count %></span><% } %>
   </a>
