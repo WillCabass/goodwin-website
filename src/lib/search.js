@@ -24,6 +24,7 @@ const PUBLIC_STATUSES = ['published', 'reserved'];
 
 const SORTS = {
   new: 'COALESCE(l.published_at, l.created_at) DESC',
+  closed: 'COALESCE(l.updated_at, l.created_at) DESC',
   price_asc: 'price_main ASC',
   price_desc: 'price_main DESC',
   size: 'l.area_sqm DESC',
@@ -33,7 +34,8 @@ const SORTS = {
 function buildWhere(f, opts = {}) {
   const where = [];
   const p = {};
-  if (!opts.admin) where.push(`l.status IN (${PUBLIC_STATUSES.map(s => `'${s}'`).join(',')})`);
+  if (opts.gone) where.push(`l.status IN ('sold','rented')`); // /sold archive
+  else if (!opts.admin) where.push(`l.status IN (${PUBLIC_STATUSES.map(s => `'${s}'`).join(',')})`);
   else if (f.status) { where.push('l.status = @status'); p.status = f.status; }
 
   if (f.deal === 'sale') where.push(`l.deal IN ('sale','both')`);

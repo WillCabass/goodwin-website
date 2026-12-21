@@ -19,6 +19,7 @@
       <div class="l-price"><div class="big" data-count="<%= result.total %>"><%= result.total %></div><div class="sub"><%= R ? 'объектов найдено' : 'properties found' %></div></div>
     </div>
     <% if (!collection) { %>
+    <%- include('partials/ai-search', { aiqDark: true }) %>
     <div class="tabs-row">
       <a class="<%= !seoType ? 'on' : '' %>" href="<%= u((deal==='rent'?'/rent':'/buy') + (area ? '/' + area.slug : '')) %>"><%= t.any %></a>
       <% for (const k of TYPES) { %><a class="<%= seoType===k?'on':'' %>" href="<%= u((deal==='rent'?'/rent/':'/buy/') + k + (area ? '/' + area.slug : '')) %>"><%= d('type', k, true) %></a><% } %>
@@ -113,6 +114,8 @@
       <% if (result.page < result.pages) { %><a href="<%= qs({page: result.page + 1}) %>" rel="next" aria-label="<%= t.next %>"><%- icon('right') %></a><% } %>
     </nav>
     <% } %>
+
+    <%- include('partials/market') %>
 
     <div class="req r">
       <span class="glow a"></span>

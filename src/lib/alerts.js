@@ -40,7 +40,7 @@ CREATE TABLE IF NOT EXISTS saved_search_sent (
 for (const [k, v] of Object.entries({
   smtp_host: '', smtp_port: '587', smtp_user: '', smtp_pass: '', smtp_from: '',
   alerts_tg_token: '', alerts_tg_username: '', alerts_tg_secret: '', alerts_tg_ready: '0',
-  alerts_line_token: '', alerts_line_secret: '', alerts_line_id: '',
+  alerts_line_token: '', alerts_line_secret: '', alerts_line_id: '', newsletter_on: '1',
 })) db.prepare('INSERT OR IGNORE INTO settings(key,value) VALUES (?,?)').run(k, v);
 
 const FILTER_KEYS = ['deal', 'type', 'area', 'pmin', 'pmax', 'beds', 'ownership', 'view', 'smin', 'pet', 'q', 'collection', 'project', 'poly', 'watch', 'watch_price'];
@@ -162,7 +162,7 @@ function create({ filters, channel, email, name, lang, cur, frequency, baseUrl }
   const f = {};
   for (const k of FILTER_KEYS) if (filters[k] != null && filters[k] !== '') f[k] = filters[k];
   const row = {
-    token, code, channel, status: 'pending', frequency: frequency === 'daily' ? 'daily' : 'instant',
+    token, code, channel, status: 'pending', frequency: ['daily', 'weekly'].includes(frequency) ? frequency : 'instant',
     name: String(name || '').slice(0, 120) || null, email: channel === 'email' ? email : null,
     lang, cur: cur || 'THB', filters: JSON.stringify(f), label: label(f, lang, cur || 'THB', s), url: urlFor(f, lang), base_url: String(baseUrl || '').replace(/\/$/, ''),
   };
@@ -254,7 +254,8 @@ async function runOnce({ force = false } = {}) {
     const list = db.prepare(`SELECT * FROM saved_searches WHERE status='active'`).all();
     for (const row of list) {
       if (!ch[row.channel]) continue;
-      if (!force && row.frequency === 'daily' && row.last_checked_at && Date.now() - Date.parse(row.last_checked_at + (row.last_checked_at.includes('Z') ? '' : 'Z')) < 23.5 * 3600 * 1000) continue;
+      const gap = { daily: 23.5, weekly: 7 * 24 - 0.5 }[row.frequency];
+      if (!force && gap && row.last_checked_at && Date.now() - Date.parse(row.last_checked_at + (row.last_checked_at.includes('Z') ? '' : 'Z')) < gap * 3600 * 1000) continue;
       stats.checked++;
       const isWatch = !!JSON.parse(row.filters || '{}').watch;
       const drop = isWatch ? watchDrop(row) : null;
@@ -315,7 +316,7 @@ function texts(row, { welcome, total, more, drop } = {}) {
   return {
     subject: welcome ? (R ? `Подписка оформлена: ${row.label}` : `Alert is on: ${row.label}`) : (R ? `Новые объекты: ${row.label}` : `New listings: ${row.label}`),
     intro: welcome
-      ? (R ? `Готово! Будем присылать новые объекты по запросу «${row.label}» ${row.frequency === 'daily' ? 'раз в день' : 'сразу после публикации'}.` : `Done! We will send new listings for “${row.label}” ${row.frequency === 'daily' ? 'once a day' : 'as soon as they are published'}.`)
+      ? (R ? `Готово! Будем присылать новые объекты по запросу «${row.label}» ${({ daily: 'раз в день', weekly: 'раз в неделю' })[row.frequency] || 'сразу после публикации'}.` : `Done! We will send new listings for “${row.label}” ${({ daily: 'once a day', weekly: 'once a week' })[row.frequency] || 'as soon as they are published'}.`)
       : (R ? `Новые объекты по вашему запросу «${row.label}»:` : `New listings for your search “${row.label}”:`),
     now: welcome && total ? (R ? `Сейчас по запросу ${total} объектов. Вот самые свежие:` : `There are ${total} listings for this search now. The newest:`) : '',
     all: R ? 'Смотреть все объекты' : 'See all listings',
@@ -349,7 +350,7 @@ function emailShell(row, body, s) {
   return `<!DOCTYPE html><html><body style="margin:0;background:#F4F6F5;font-family:Arial,Helvetica,sans-serif;color:#0F1D24">
 <table width="100%" cellpadding="0" cellspacing="0" style="background:#F4F6F5;padding:24px 0"><tr><td align="center">
 <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#fff;border-radius:16px;overflow:hidden">
-<tr><td style="background:#0F1D24;padding:18px 24px"><img src="${esc(row.base_url)}/img/logo-white.png" alt="${esc(s.company_name)}" height="32" style="height:32px"></td></tr>
+<tr><td style="background:#0F1D24;padding:18px 24px"><img src="${esc(row.base_url)}${esc(s.brand_logo && !String(s.brand_logo).startsWith('/img/') ? s.brand_logo : '/img/logo-white.png')}" alt="${esc(s.company_name)}" height="32" style="height:32px"></td></tr>
 <tr><td style="padding:24px">${body}</td></tr>
 <tr><td style="padding:16px 24px;background:#F4F6F5;font-size:12px;color:#5B6B70">${esc(s.company_name)} · ${esc(s.phone || '')} · ${esc(s.email || '')}<br>${esc(s.address || '')}<br><br>
 <a href="${esc(unsub)}" style="color:#5B6B70">${row.lang === 'ru' ? 'Отписаться от этой рассылки' : 'Unsubscribe from this alert'}</a></td></tr>
@@ -437,6 +438,10 @@ async function onTelegramUpdate(u) {
   if (/^\/(list|start)/.test(text)) {
     const rows = db.prepare(`SELECT label FROM saved_searches WHERE tg_chat_id=? AND status='active'`).all(chat_id);
     return tg('sendMessage', { chat_id, text: rows.length ? (ru ? 'Ваши подписки:\n' : 'Your alerts:\n') + rows.map(r => '• ' + r.label).join('\n') + '\n\n/stop' : (ru ? 'Здесь будут приходить новые объекты. Подпишитесь на поиск на сайте — кнопка «Получать новые объекты».' : 'New listings will arrive here. Subscribe on the website: “Get new listings” button on any search.') });
+  }  // anything else a client writes in a private chat → CRM → Inbox (not team chats connected for notifications)
+  if (m.chat.type === 'private' && !text.startsWith('/') && !require('./tg-notify').conf().chats.some(c => c.chat_id === chat_id)) {
+    const name = [m.from?.first_name, m.from?.last_name].filter(Boolean).join(' ') || null;
+    await require('./inbox').incoming({ channel: 'telegram', peer: chat_id, name, username: m.from?.username || null, text, lang: ru ? 'ru' : 'en' });
   }
 }
 async function connectTelegram(baseUrl) {
@@ -485,6 +490,10 @@ async function onLineEvents(events) {
       } else if (/^(stop|стоп|unsubscribe|отписаться)$/i.test(ev.message.text.trim())) {
         const n = db.prepare(`UPDATE saved_searches SET status='unsubscribed' WHERE line_user_id=? AND status='active'`).run(userId).changes;
         await reply(n ? 'Unsubscribed. / Вы отписались.' : 'No active alerts. / Активных подписок нет.');
+      } else {
+        let name = null;
+        try { const r = await fetch('https://api.line.me/v2/bot/profile/' + encodeURIComponent(userId), { headers: { Authorization: 'Bearer ' + getSettings().alerts_line_token }, signal: AbortSignal.timeout(5000) }); if (r.ok) name = (await r.json()).displayName || null; } catch {}
+        await require('./inbox').incoming({ channel: 'line', peer: userId, name, text: ev.message.text, lang: /[а-яё]/i.test(ev.message.text) ? 'ru' : 'en' });
       }
     }
   }

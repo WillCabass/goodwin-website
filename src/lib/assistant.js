@@ -290,6 +290,7 @@ function siteTools(ctx) {
       messenger: z.enum(['whatsapp', 'line', 'telegram', 'phone', 'email', 'other']).optional().describe('preferred way to contact'),
       request: z.string().max(2000).describe('what the visitor needs: deal, type, area, budget, dates, bedrooms, purpose — in their words, plus your short summary'),
       listing_ref: z.string().optional(), kind: z.enum(['enquiry', 'viewing', 'valuation', 'list_property', 'callback']).optional(),
+      viewing_time: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/).optional().describe(`kind=viewing only: the date and time the visitor chose, Pattaya time, format YYYY-MM-DDTHH:MM. Now in Pattaya: ${nowLocal()}. Viewings run every day 09:00–19:00; ask the visitor for a day and time if they want a viewing, never invent one.`),
     }),
     run: async (a, emit) => {
       if (!a.phone && !a.email) return 'Ask the visitor for a phone number, messenger or email first.';
@@ -305,16 +306,24 @@ function siteTools(ctx) {
       const info = db.prepare(`INSERT INTO leads (kind,name,phone,email,messenger,message,listing_id,page_url,lang,${UTM_KEYS.join(',')})
         VALUES (@kind,@name,@phone,@email,@messenger,@message,@listing_id,@page_url,@lang,${UTM_KEYS.map(k => '@' + k).join(',')})`).run(lead);
       lead.id = Number(info.lastInsertRowid); ctx.leadId = lead.id;
+      // the visitor picked a time: put it on the lead as a booked viewing (agent calendar, CRM stage "Viewing")
+      let booked = null;
+      if (a.kind === 'viewing' && a.viewing_time) {
+        const t = a.viewing_time, hh = Number(t.slice(11, 13));
+        if (t > nowLocal() && hh >= 8 && hh <= 20) booked = t;
+      }
       // CRM: channel, timeline, agent, webhooks and Kommo; then Telegram (same as site forms)
       let crm = null; try { crm = require('./crm'); } catch {}
       (crm ? crm.onCreated(lead.id, 'AI bot').catch(e => console.error('crm:', e.message)) : Promise.resolve()).then(() => require('./notify').forwardLead(lead)).catch(() => {});
       try { require('./analytics').onLeadCreated(lead, ctx.req); } catch {}
       emit('lead', { id: lead.id });
-      return { ok: true, lead_id: lead.id, note: 'Request sent. Tell the visitor an agent will contact them soon (usually within 15 minutes in working hours).' };
+      if (booked) setTimeout(() => { try { require('./integrations').setViewing(lead.id, booked, 'Booked by the AI assistant — confirm with the client', 'AI bot'); } catch (e) { console.warn('[assistant] viewing: ' + e.message); } }, 1500);
+      return { ok: true, lead_id: lead.id, note: booked ? `Request sent and the viewing is pencilled in for ${booked.replace('T', ' ')} (Pattaya time). Tell the visitor the agent will confirm the time and the meeting point shortly.` : 'Request sent. Tell the visitor an agent will contact them soon (usually within 15 minutes in working hours).' };
     } });
   return t;
 }
 
+function nowLocal() { try { return require('./integrations').utcToLocal(new Date().toISOString().replace('T', ' ').slice(0, 19)); } catch { return new Date().toISOString().slice(0, 16); } }
 const UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'gclid', 'fbclid', 'yclid', 'ttclid', 'msclkid', 'referrer', 'landing_url', 'agent_ref'];
 
 // ---------- admin tools ----------

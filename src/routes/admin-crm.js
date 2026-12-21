@@ -25,7 +25,136 @@ const D = { STATUSES: crm.STATUSES, QUALITY: crm.QUALITY, LOST_REASONS: crm.LOST
 function page(res, name, data) { res.render('v2/admin/' + name, { ...D, ...data, view: 'admin/' + name, design: 'v2' }); }
 const origin = req => (process.env.BASE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/+$/, '');
 const agents = () => db.prepare('SELECT id, name, email, role, ref_code, gets_leads, active FROM users WHERE active=1 ORDER BY name').all();
+const leadsScope = perms.needScope('leads', 'all', 'own');
 const aiReady = () => { try { return require('../lib/ai').enabled(); } catch { return false; } };
+
+
+// ---------- Deals (src/lib/deals.js) ----------
+const Deals = require('../lib/deals');
+router.get('/crm/deals', leadsScope, (req, res) => {
+  const own = req.perms.leads === 'own' ? req.me.id : null;
+  const agent = own ? '' : (req.query.agent === 'me' ? req.me.id : toInt(req.query.agent) || '');
+  const years = db.prepare(`SELECT DISTINCT strftime('%Y', COALESCE(deal_paid_at, deal_updated_at, created_at)) y FROM leads WHERE deal_stage IS NOT NULL ORDER BY y DESC`).all().map(r => r.y);
+  const year = years.includes(String(req.query.year)) ? String(req.query.year) : '';
+  page(res, 'crm-deals', { title: 'Deals', section: 'leads', ...Deals.board({ own, agent, year }), own, agents: agents(), years, f: { agent: req.query.agent || '', year } });
+});
+router.post('/leads/:id/deal', ownLead, (req, res) => {
+  const l = Deals.save(Number(req.params.id), req.body || {}, actor(req));
+  if (!l) return res.status(404).send('Lead not found');
+  flash(req, 'Deal saved');
+  res.redirect('/admin/leads/' + l.id + '#deal');
+});
+
+// ---------- Inbox: Telegram bot + LINE messages (src/lib/inbox.js) ----------
+const Inbox = require('../lib/inbox');
+const ownPeer = (req, channel, peer) => {
+  if (req.perms.leads !== 'own') return true;
+  const m = db.prepare('SELECT ld.assigned_to FROM inbox_messages m LEFT JOIN leads ld ON ld.id=m.lead_id WHERE m.channel=? AND m.peer=? ORDER BY m.id DESC LIMIT 1').get(channel, peer);
+  return m && m.assigned_to === req.me.id;
+};
+router.get('/crm/inbox', leadsScope, (req, res) => {
+  const own = req.perms.leads === 'own' ? req.me.id : null;
+  const threads = Inbox.threads({ own });
+  let sel = null;
+  const [channel, ...rest] = String(req.query.c || '').split(':'), peer = rest.join(':');
+  if (Inbox.CH[channel] && peer && ownPeer(req, channel, peer)) {
+    const msgs = Inbox.messages(channel, peer);
+    if (msgs.length) {
+      Inbox.markRead(channel, peer);
+      const t = threads.find(x => x.channel === channel && x.peer === peer);
+      if (t) t.unread = 0;
+      sel = { channel, peer, msgs, name: t ? t.name : peer, lead: msgs[msgs.length - 1].lead_id ? crm.getLead(msgs[msgs.length - 1].lead_id) : null };
+    }
+  }
+  const S = getSettings();
+  page(res, 'crm-inbox', { title: 'Inbox', section: 'leads', threads, sel, ai: Inbox.aiChats(own, 15), CH: Inbox.CH,
+    ready: { telegram: !!require('../lib/alerts').tgToken(S), line: !!S.alerts_line_token }, s: S });
+});
+router.post('/crm/inbox/reply', leadsScope, async (req, res) => {
+  const { channel, peer, text } = req.body || {};
+  const back = '/admin/crm/inbox?c=' + encodeURIComponent(channel + ':' + peer);
+  if (!Inbox.CH[channel] || !ownPeer(req, channel, peer)) return perms.deny(req, res);
+  try { await Inbox.reply(channel, String(peer), text, req.me); } catch (e) { flash(req, 'Not sent: ' + e.message); }
+  res.redirect(back);
+});
+router.post('/crm/inbox/settings', crmOnly, (req, res) => {
+  for (const k of ['inbox_on', 'inbox_autoreply_en', 'inbox_autoreply_ru']) if (req.body[k] !== undefined) setSetting(k, String(req.body[k]).slice(0, 500));
+  flash(req, 'Saved');
+  res.redirect('/admin/crm/inbox');
+});
+
+// ---------- Tasks & follow-up plans (src/lib/crm-tasks.js) ----------
+const T = require('../lib/crm-tasks');
+const ownTask = (req, res, next) => {
+  const t = db.prepare('SELECT t.id, t.assigned_to AS ta, ld.assigned_to FROM lead_tasks t JOIN leads ld ON ld.id=t.lead_id WHERE t.id=?').get(Number(req.params.id));
+  if (!t) return res.status(404).send('Task not found');
+  if (!perms.canSeeLead(req.perms, req.me, t) && t.ta !== req.me.id) return perms.deny(req, res);
+  next();
+};
+// due: '1h' | 'today' | 'tomorrow' | '3d' | '7d' | 'custom' (+ due_local in the site time zone)
+function dueFrom(b) {
+  const I = require('../lib/integrations');
+  const add = m => new Date(Date.now() + m * 60e3).toISOString().replace('T', ' ').slice(0, 19);
+  const localDay = (days, hh) => { const now = I.utcToLocal(add(days * 1440)); return I.localToUtc(now.slice(0, 10) + `T${hh}:00`); };
+  switch (b.due) {
+    case '1h': return add(60);
+    case 'today': { const t = localDay(0, '18:00'); return t > add(0) ? t : add(60); }
+    case 'tomorrow': return localDay(1, '10:00');
+    case '3d': return localDay(3, '10:00');
+    case '7d': return localDay(7, '10:00');
+    default: return I.localToUtc(b.due_local) || add(60);
+  }
+}
+router.get('/crm/tasks', leadsScope, (req, res) => {
+  const own = req.perms.leads === 'own' ? req.me.id : null;
+  const when = req.query.when === 'done' ? 'done' : 'open';
+  const agent = own ? '' : (req.query.agent === 'me' ? req.me.id : toInt(req.query.agent) || '');
+  const rows = T.list({ own, agent, when });
+  const now = new Date().toISOString().replace('T', ' ').slice(0, 19);
+  const I = require('../lib/integrations');
+  const todayEnd = I.localToUtc(I.utcToLocal(now).slice(0, 10) + 'T23:59');
+  const groups = when === 'done' ? [['Done in the last 14 days', rows]] : [
+    ['Overdue', rows.filter(t => t.due_at < now)],
+    ['Today', rows.filter(t => t.due_at >= now && t.due_at <= todayEnd)],
+    ['Later', rows.filter(t => t.due_at > todayEnd)],
+  ];
+  page(res, 'crm-tasks', { title: 'Tasks', section: 'leads', groups, when, f: req.query, own, agents: agents(), seq: T.sequences() });
+});
+router.post('/leads/:id/tasks', ownLead, (req, res) => {
+  const id = Number(req.params.id), b = req.body || {};
+  const to = req.perms.leads_manage && b.assigned_to !== undefined && b.assigned_to !== '' ? toInt(b.assigned_to) : undefined;
+  if (String(b.title || '').trim()) { T.add(id, { title: b.title, due_at: dueFrom(b), assigned_to: to }, actor(req)); flash(req, 'Task added'); }
+  res.redirect('/admin/leads/' + id + '#tasks');
+});
+router.post('/crm/tasks/:id/done', ownTask, (req, res) => {
+  const t = T.complete(Number(req.params.id), actor(req), !!req.body.undo);
+  if (req.get('accept')?.includes('application/json')) return res.json({ ok: !!t });
+  res.redirect(req.get('referer') || '/admin/crm/tasks');
+});
+router.post('/crm/tasks/:id/delete', ownTask, (req, res) => {
+  T.remove(Number(req.params.id));
+  res.redirect(req.get('referer') || '/admin/crm/tasks');
+});
+router.get('/crm/sequences', crmOnly, (req, res) => page(res, 'crm-sequences', { title: 'Follow-up plans', section: 'leads', seq: T.sequences(), s: getSettings() }));
+router.post('/crm/sequences', crmOnly, (req, res) => {
+  const b = req.body || {};
+  if (b.reset) { setSetting('crm_sequences', ''); flash(req, 'Default plans restored'); return res.redirect('/admin/crm/sequences'); }
+  const seq = { on: b.on === '1', stages: {} };
+  const arr = v => [].concat(v === undefined ? [] : v);
+  const stg = arr(b.stage), kind = arr(b.kind), after = arr(b.after), unit = arr(b.unit), title = arr(b.title), body = arr(b.body);
+  stg.forEach((st, i) => {
+    if (!crm.STATUSES.some(s => s.key === st) || !String(title[i] || '').trim()) return;
+    const mult = { m: 1, h: 60, d: 1440 }[unit[i]] || 1440;
+    const step = { after: Math.max(0, Math.round(Number(after[i]) || 0) * mult), kind: kind[i] === 'email' ? 'email' : 'task', title: String(title[i]).trim().slice(0, 300) };
+    if (step.kind === 'email') { step.subject = step.title; step.body = String(body[i] || '').slice(0, 5000); }
+    (seq.stages[st] = seq.stages[st] || []).push(step);
+  });
+  for (const k of Object.keys(seq.stages)) seq.stages[k].sort((a, c) => a.after - c.after);
+  T.saveSequences(seq);
+  setSetting('crm_back_signal', b.back_signal === '0' ? '0' : '1');
+  flash(req, 'Saved. New plans apply to leads that change stage from now on.');
+  res.redirect('/admin/crm/sequences');
+});
 
 // ---------- Leads: board + table ----------
 function leadFilters(q, me, rights) {
@@ -95,7 +224,7 @@ router.get('/leads/:id', ownLead, (req, res, next) => {
   const hookNames = Object.fromEntries(db.prepare('SELECT id, name FROM crm_hooks').all().map(h => ['hook:' + h.id, h.name]));
   const digits = String(l.phone || '').replace(/\D/g, '');
   const related = digits.length > 6 || l.email ? db.prepare(`SELECT id, created_at, kind, status, name FROM leads WHERE id != @id AND ((length(@d) > 6 AND replace(replace(replace(phone,' ',''),'-',''),'+','') LIKE '%' || substr(@d, -9)) OR (@e != '' AND email=@e)) ORDER BY id DESC LIMIT 10`).all({ id, d: digits, e: l.email || '' }) : [];
-  page(res, 'crm-lead', { title: 'Leads', section: 'leads', l, events, deliveries, hookNames, related, agents: agents(), aiReady: aiReady(), kommoDomain: crm.kommoConf().domain, vw: require('../lib/integrations').viewingInfo(id) });
+  page(res, 'crm-lead', { title: 'Leads', section: 'leads', l, events, tasks: require('../lib/crm-tasks').forLead(id), tz: require('../lib/integrations'), deliveries, hookNames, related, agents: agents(), aiReady: aiReady(), kommoDomain: crm.kommoConf().domain, vw: require('../lib/integrations').viewingInfo(id), DEAL_STAGES: Deals.STAGES, dealCommission: Deals.commission(l), dealPct: Deals.defaultPct() });
 });
 
 // Update (board drag, drawer, lead page). JSON for fetch(), redirect for plain forms.

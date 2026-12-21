@@ -1,8 +1,8 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title><%= title %> · Goodwin CMS</title><meta name="robots" content="noindex">
+<title><%= title %> · <%= brand.cms %></title><meta name="robots" content="noindex">
 <script>(function(){var t=localStorage.getItem('gw_theme')||'light';if(t==='auto')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;})();</script>
 <%- fontsHead('en') %>
-<link rel="stylesheet" href="<%= asset('/css/v2-admin.css') %>"><link rel="stylesheet" href="<%= asset('/css/nrf.css') %>"><link rel="icon" href="/img/favicon-32.png" type="image/png"></head>
+<link rel="stylesheet" href="<%= asset('/css/v2-admin.css') %>"><link rel="stylesheet" href="<%= asset('/css/nrf.css') %>"><%- brandCss('admin') %><link rel="icon" href="<%= brand.favicon %>" type="image/png"></head>
 <body>
 <% const sec = typeof section !== 'undefined' ? section : (title === 'Dashboard' ? 'dash' : /listing|GW-|— edit/i.test(title) ? 'listings' : /project/i.test(title) || (typeof p !== 'undefined') ? 'projects' : title === 'Areas' ? 'areas' : title === 'SEO' ? 'seo' : title === 'Leads' ? 'leads' : /^(Team|Users|Roles)/.test(title) || /sign-in/i.test(title) ? 'team' : title === 'Analytics' ? 'analytics' : title === 'Marketing' ? 'marketing' : title === 'Integrations' ? 'integrations' : title === 'Settings' ? 'settings' : '');
    const CAN = k => k === 'buyers' ? (typeof perms === 'undefined' || perms.leads === 'all') : typeof can === 'function' ? can(k) : me.role === 'admin';
@@ -10,13 +10,13 @@
    const NAV = [['dash','/admin','nav-dash','Dashboard'],['listings','/admin/listings','nav-listings','Listings','listings'],['projects','/admin/projects','nav-projects','Projects','catalog'],['areas','/admin/areas','nav-areas','Areas','catalog'],['seo','/admin/seo','nav-seo','SEO','seo'],['leads','/admin/leads','nav-crm','CRM','leads'],['buyers','/admin/buyers','nav-buyers','Buyers','buyers'],
      ['team','/admin/users','nav-users','Users','team'],['analytics','/admin/analytics','nav-analytics','Analytics','analytics'],['marketing','/admin/marketing','nav-marketing','Marketing','marketing'],['ai','/admin/ai','nav-ai','AI','ai'],['integrations','/admin/integrations','nav-integrations','Integrations'],['settings','/admin/settings','nav-settings','Settings','settings']].filter(n => !n[4] || CAN(n[4])); %>
 <aside class="sb" aria-label="Main menu">
-  <a class="sb-logo" href="/admin" title="Dashboard"><img src="/img/icon-512.png" alt="Goodwin"></a>
+  <a class="sb-logo" href="/admin" title="Dashboard"><img src="<%= brand.icon %>" alt="<%= brand.short %>"></a>
   <nav>
     <% for (const [k, href, ic, label] of NAV) { %><a href="<%= href %>" class="<%= sec === k ? 'on' : '' %><%= k === 'settings' ? ' sb-end' : '' %>" title="<%= label %>"><%- icon(ic) %><span class="t"><%= label %></span><% if (k === 'leads' && newLeads) { %><span class="badge"><%= newLeads %></span><% } %></a><% } %>
   </nav>
 </aside>
 <header class="tb">
-  <a class="brand" href="/admin"><img src="/img/logo.webp" alt="Goodwin"><small>CMS</small></a>
+  <a class="brand" href="/admin"><img src="<%= brand.logoDark %>" alt="<%= brand.short %>"><small>CMS</small></a>
   <div class="tb-r">
     <button type="button" class="kbd" data-pal><%- icon('search') %><span>Search</span><kbd>⌘K</kbd></button>
     <a class="btn acc sm" href="/admin/listings/new"><%- icon('plus') %><span class="t">Listing</span></a>

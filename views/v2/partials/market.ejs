@@ -1,0 +1,22 @@
+<%# Market block: mk = market.stats(), city = market.cityStats(), mkName = "Jomtien" / project name %>
+<% if (typeof mk !== 'undefined' && mk && settings.market_on !== '0') {
+   const R = lang === 'ru';
+   const vs = city && city !== mk && city.ppsqm && mk.ppsqm ? Math.round((mk.ppsqm / city.ppsqm - 1) * 100) : null;
+   const pts = market.spark(mk.series.map(x => x.ppsqm), 560, 90); %>
+<section class="mk r">
+  <div class="mk-h"><h2><%= R ? `Цены: ${mkName}` : `Prices in ${mkName}` %></h2><small><%= R ? 'По объектам на нашем сайте, обновляется каждый день' : 'From listings on our site, updated daily' %></small></div>
+  <div class="mk-g">
+    <% if (mk.ppsqm) { %><div><span><%= R ? 'Средняя цена за м²' : 'Median price per m²' %></span><b><%= money(mk.ppsqm) %></b><% if (vs !== null && vs !== 0) { %><small class="<%= vs < 0 ? 'lo' : 'hi' %>"><%= vs > 0 ? '+' : '' %><%= vs %>% <%= R ? 'к средней по Паттайе' : 'vs Pattaya' %></small><% } %></div><% } %>
+    <% if (mk.rent) { %><div><span><%= R ? 'Типичная аренда' : 'Typical rent' %></span><b><%= money(mk.rent) %><i><%= t.per_month %></i></b></div><% } %>
+    <% if (mk.yield) { %><div><span><%= R ? 'Доходность от аренды' : 'Gross rental yield' %></span><b><%= mk.yield %>%</b><small><%= R ? 'годовая аренда ÷ цена' : 'yearly rent ÷ price' %></small></div><% } %>
+    <div><span><%= R ? 'Объектов' : 'Listings' %></span><b><%= mk.n_sale %><i> <%= R ? 'продажа' : 'sale' %></i> · <%= mk.n_rent %><i> <%= R ? 'аренда' : 'rent' %></i></b></div>
+  </div>
+  <% if (pts) { const s0 = mk.series[0], s1 = mk.series[mk.series.length - 1]; %>
+  <div class="mk-ch">
+    <div class="mk-ch-h"><span><%= R ? 'Цена за м², по месяцам' : 'Price per m², by month' %></span><% if (mk.change) { %><b class="<%= mk.change.pct < 0 ? 'lo' : 'hi' %>"><%= mk.change.pct > 0 ? '+' : '' %><%= mk.change.pct %>%</b><% } %></div>
+    <svg viewBox="0 0 560 90" preserveAspectRatio="none" aria-hidden="true"><polyline points="<%= pts %>" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>
+    <div class="mk-ch-x"><span><%= s0.m %></span><span><%= s1.m %></span></div>
+  </div>
+  <% } %>
+</section>
+<% } %>

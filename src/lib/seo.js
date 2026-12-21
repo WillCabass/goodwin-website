@@ -16,10 +16,10 @@ const TEMPLATES = {
     help: '{title} {ref} {type} {deal} {beds} {area} {price} {size} {project}',
   },
   listing_description: {
-    en: '{type} for {deal} in {area}: {beds}, {size}, {price}. Ref {ref}. Photos, location and details from Goodwin Properties, Pattaya.',
-    ru: '{type} {deal} — {area}: {beds}, {size}, {price}. Объект {ref}. Фото, расположение и детали от Goodwin Properties, Паттайя.',
-    th: '{type}{deal} {area}: {beds}, {size}, {price} รหัส {ref} ภาพ ทำเล และรายละเอียดจาก Goodwin Properties พัทยา',
-    help: '{title} {ref} {type} {deal} {beds} {area} {price} {size} {project} {excerpt}',
+    en: '{type} for {deal} in {area}: {beds}, {size}, {price}. Ref {ref}. Photos, location and details from {company}, Pattaya.',
+    ru: '{type} {deal} — {area}: {beds}, {size}, {price}. Объект {ref}. Фото, расположение и детали от {company}, Паттайя.',
+    th: '{type}{deal} {area}: {beds}, {size}, {price} รหัส {ref} ภาพ ทำเล และรายละเอียดจาก {company} พัทยา',
+    help: '{title} {ref} {type} {deal} {beds} {area} {price} {size} {project} {excerpt} {company}',
   },
   project_title: {
     en: '{name} — condo project in {area}, Pattaya',
@@ -40,9 +40,9 @@ const TEMPLATES = {
     help: '{h1} {type} {area} {deal} {count}',
   },
   search_description: {
-    en: '{h1}: {count} verified listings with photos and prices. Goodwin Properties — real estate agency in Pattaya since 2014.',
-    ru: '{h1}: {count} проверенных объектов с фото и ценами. Goodwin Properties — агентство недвижимости в Паттайе с 2014 года.',
-    th: '{h1}: {count} ประกาศที่ตรวจสอบแล้ว พร้อมภาพและราคา Goodwin Properties เอเจนซีอสังหาริมทรัพย์ในพัทยา ตั้งแต่ปี 2014',
+    en: '{h1}: {count} verified listings with photos and prices. {company} — real estate agency in Pattaya.',
+    ru: '{h1}: {count} проверенных объектов с фото и ценами. {company} — агентство недвижимости в Паттайе.',
+    th: '{h1}: {count} ประกาศที่ตรวจสอบแล้ว พร้อมภาพและราคา {company} เอเจนซีอสังหาริมทรัพย์ในพัทยา',
     help: '{h1} {type} {area} {deal} {count}',
   },
 };
@@ -54,6 +54,7 @@ function template(name, lang, settings = getSettings()) {
 
 // "{a} and {b}" → values; empty placeholders disappear together with doubled spaces / dangling commas
 function fill(str, vars) {
+  vars = { company: getSettings().company_name || '', ...vars };
   return String(str || '')
     .replace(/\{(\w+)\}/g, (m, k) => (vars[k] == null ? '' : String(vars[k])))
     .replace(/\s+([,.:;])/g, '$1').replace(/([,:;])(\s*[,:;])+/g, '$1').replace(/[,:;]\s*\./g, '.').replace(/\(\s*\)/g, '')

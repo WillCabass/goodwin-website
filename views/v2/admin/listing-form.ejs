@@ -19,6 +19,18 @@
   <div class="ed">
     <nav class="ed-nav" data-spy>
       <a href="#s-main">Main</a><a href="#s-price">Price</a><a href="#s-params">Parameters</a><a href="#s-amen">Amenities</a><a href="#s-photos">Photos</a><a href="#s-media">Media & map</a><a href="#s-seo">SEO</a>
+      <% if (typeof quality !== 'undefined' && quality) { %><div class="lq lq-<%= quality.level %>" title="Listing quality: how complete and trustworthy the listing looks to buyers">
+        <div class="lq-h"><span class="lq-n"><%= quality.score %></span><span>Quality<small>out of 100</small></span></div>
+        <% if (quality.missing.length) { %><ul><% for (const m of quality.missing.slice(0, 4)) { %><li><%= m.fix %> <b>+<%= m.gain %></b></li><% } %></ul><% } else { %><p>Everything is filled. 👍</p><% } %>
+      </div><% } %>
+      <% if (l.id) { const ownerUrl = l.owner_token ? baseUrl + (l.lang === 'ru' ? '/ru' : '') + '/owner/' + l.owner_token : ''; %>
+      <div class="own-box" id="owner"><b>Owner report</b>
+        <% if (ownerUrl) { %><p>Private page for the owner: views, saves, requests, viewings and the price vs the market.</p>
+          <input readonly value="<%= ownerUrl %>" data-copy onclick="this.select()">
+          <div class="own-acts"><a class="btn sm ghost" href="<%= ownerUrl %>" target="_blank" rel="noopener">Open</a><% if (l.owner_phone) { %><a class="btn sm ghost" href="https://wa.me/<%= String(l.owner_phone).replace(/\D/g, '') %>?text=<%= encodeURIComponent('Report on your property ' + l.ref + ': ' + ownerUrl) %>" target="_blank" rel="noopener">WhatsApp</a><% } %>
+            <% if (!RO) { %><button class="btn sm ghost" form="ownerf" name="action" value="reset" title="The old link stops working">New link</button><button class="btn sm ghost" form="ownerf" name="action" value="off">Turn off</button><% } %></div>
+        <% } else { %><p>Send the owner a link where they see how their listing performs.</p><% if (!RO) { %><button class="btn sm" form="ownerf" name="action" value="on">Create link</button><% } %><% } %>
+      </div><% } %>
     </nav>
     <div>
       <section class="ed-sec" id="s-main"><h2>Main</h2>
@@ -133,4 +145,5 @@
   </div>
   <div class="savebar always"><div class="in"><span data-save-state><%= l.id ? 'All changes saved' : 'New listing, not saved yet' %></span><a class="btn ghost" href="/admin/listings">Cancel</a><% if (!RO) { %><button class="btn acc"><%- icon('save') %> Save</button><% } %></div></div>
 </form>
+<% if (l.id) { %><form id="ownerf" method="post" action="/admin/listings/<%= l.id %>/owner-link" hidden></form><% } %>
 <%- include('_foot') %>

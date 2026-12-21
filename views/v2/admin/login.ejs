@@ -1,10 +1,10 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Login · Goodwin CMS</title><meta name="robots" content="noindex">
-<%- fontsHead('en') %><link rel="stylesheet" href="<%= asset('/css/v2-admin.css') %>"><link rel="stylesheet" href="<%= asset('/css/nrf.css') %>"><link rel="icon" href="/img/favicon-32.png" type="image/png"></head>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Login · <%= brand.cms %></title><meta name="robots" content="noindex">
+<%- fontsHead('en') %><link rel="stylesheet" href="<%= asset('/css/v2-admin.css') %>"><link rel="stylesheet" href="<%= asset('/css/nrf.css') %>"><%- brandCss('admin') %><link rel="icon" href="<%= brand.favicon %>" type="image/png"></head>
 <body><div class="login-pg">
-  <div class="art"><div><h2>Pattaya property,<br>managed in one place.</h2><p>Listings, projects, leads and SEO for Goodwin Properties.</p></div></div>
+  <div class="art"><div><h2>Pattaya property,<br>managed in one place.</h2><p>Listings, projects, leads and SEO for <%= brand.name %>.</p></div></div>
   <form method="post" class="login-box f">
-    <img src="/img/logo.webp" alt="Goodwin Properties" style="height:44px;width:auto;align-self:flex-start">
-    <h1>Sign in</h1><p class="muted" style="margin:0 0 30px">Goodwin CMS</p>
+    <img src="<%= brand.logoDark %>" alt="<%= brand.name %>" style="height:44px;width:auto;align-self:flex-start">
+    <h1>Sign in</h1><p class="muted" style="margin:0 0 30px"><%= brand.cms %></p>
     <% if (error) { %><div class="err"><%= error %></div><% } %>
     <% if (typeof notice !== 'undefined' && notice) { %><div class="help-tip" style="margin:0 0 20px"><%= notice %></div><% } %>
     <% const lp = typeof loginProviders !== 'undefined' ? loginProviders : []; if (lp.length) { %>

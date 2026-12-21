@@ -14,6 +14,9 @@ const EVENTS = [
   { key: 'lead.won', group: 'Leads', label: 'Deal won 🎉', def: true },
   { key: 'lead.lost', group: 'Leads', label: 'Lead lost or marked as spam', def: false },
   { key: 'lead.note', group: 'Leads', label: 'New comment on a lead', def: false },
+  { key: 'task.due', group: 'Leads', label: 'Task is due', hint: 'A task on a lead (yours or from a follow-up plan) reached its time', def: true },
+  { key: 'inbox.message', group: 'Leads', label: 'Client wrote to the bot', hint: 'A message from a client in the Telegram bot or LINE (CRM → Inbox)', def: true },
+  { key: 'lead.back', group: 'Leads', label: 'Client is back on the site', hint: 'Someone who already sent a request opens the site again after 12+ hours, with what they look at', def: true },
   { key: 'digest.daily', group: 'Reports', label: 'Daily summary', hint: 'Yesterday’s leads by channel, deals and unanswered leads, every morning', def: true },
   { key: 'autopost.sent', group: 'Marketing', label: 'Listing posted to social networks', def: false, office: true },
   { key: 'autopost.failed', group: 'Marketing', label: 'Autoposting failed', def: true, office: true },
@@ -317,6 +320,6 @@ function start() {
 }
 
 module.exports = {
-  EVENTS, EVENT_KEYS, DEFAULT_EVENTS, conf, save, setChat, api, checkBot, emit, leadNew, onLeadChange, onNote,
+  h, leadCard, leadButtons, EVENTS, EVENT_KEYS, DEFAULT_EVENTS, conf, save, setChat, api, checkBot, emit, leadNew, onLeadChange, onNote,
   integrationFailed, autopost, teamSignup, checkSla, checkDigest, digestText, newCode, onUpdate, poll, addManual, test, start, TgError, KIND,
 };

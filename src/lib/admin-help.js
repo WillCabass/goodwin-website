@@ -112,6 +112,60 @@ module.exports = {
       'Change the stage and press Save. For Lost choose the reason, for Won enter the deal value.',
       'Write a comment after every call (“no answer”, “sent 3 options”). The whole team sees the history.',
       'If the box “This client wrote before” appears, it is a repeat client: check the old request first.',
+      'Tasks: write the next step (“call back”, “send 3 options”), pick when, press “Add task”. At that time the agent gets a Telegram reminder. Tick the box when it is done.',
+    ],
+  },
+  'admin/crm-deals': {
+    title: 'Deals',
+    steps: [
+      'A deal starts when the client chooses a property. Open the lead and fill in the block “Deal”.',
+      'Pick the stage: Reserved → Deposit paid → Contract signed → Transfer / move-in → Commission paid.',
+      'Enter the deal value and the commission (amount or %). Without them the commission is value × the % from Dashboard settings (3% by default).',
+      'This page shows all deals by stage and how much commission is in progress and already received.',
+    ],
+    tips: [
+      'Contract signed moves the lead to Won automatically; Fell through moves it to Lost.',
+      'Agents see only their own deals. Filter by year for your annual results.',
+    ],
+  },
+  'admin/crm-inbox': {
+    title: 'Inbox',
+    steps: [
+      'Connect the Telegram bot or LINE in Buyers → Channels (the same bot that sends new listings).',
+      'When a client writes to the bot, the message appears here and a lead is created (source: Telegram or LINE).',
+      'Open the conversation, type the answer and press Send. The client gets it in their messenger.',
+      'The agent of the lead gets a Telegram alert about every new message (CRM → Telegram, “Client wrote to the bot”).',
+    ],
+    tips: [
+      'The first message gets an automatic “thank you, an agent will answer shortly”. Change or switch it off in Inbox settings below.',
+      'WhatsApp is not here: WhatsApp Business API is paid and needs Meta approval. Clients who write on WhatsApp go straight to the agent’s phone.',
+      'Conversations with the AI assistant on the site are listed under the messages.',
+    ],
+  },
+  'admin/crm-tasks': {
+    title: 'Tasks',
+    steps: [
+      'Here are all next steps with clients: Overdue (red), Today and Later.',
+      'Tick the box when a task is done. Click the client name to open the lead.',
+      'Add tasks on a lead page, block “Tasks”. Follow-up plans add tasks automatically when a lead changes stage.',
+    ],
+    tips: [
+      'Agents see only tasks of their own leads. Managers can filter by agent.',
+      'Telegram reminds about a task when it is due: turn on “Task is due” in CRM → Telegram.',
+    ],
+  },
+  'admin/crm-sequences': {
+    title: 'Follow-up plans',
+    steps: [
+      'Each stage has its own plan: what to do and how long after the lead enters the stage.',
+      'Press “+ Step” to add a step. “Task for agent” appears in Tasks and in Telegram. “Email to client” is sent automatically if the client left an email.',
+      'In emails you can use {name} (client first name), {agent}, {company}, {phone} and {listing}.',
+      'Press “Save plans”. They apply to leads that change stage from now on.',
+    ],
+    tips: [
+      'Emails need email sending set up in Buyers → Email. Without it the step is marked “not sent” in the lead history.',
+      'When a lead moves on, steps left from the old stage are closed automatically, so agents never see outdated tasks.',
+      '“Client is back on the site” sends Telegram when someone who already wrote to you opens the site again after 12+ hours.',
     ],
   },
   'admin/crm-new': {
@@ -212,6 +266,7 @@ module.exports = {
       'Fill these in once when the site is launched. They are used on every page.',
       'General: your time zone and date format, the default currency for visitors, what a new listing starts with and how long you stay signed in.',
       'Company: company name and slogans. Contacts: phone, WhatsApp, LINE, Telegram, email and social links.',
+      'Brand: your logos, colours, short name and CMS name, plus your own About text. Pick logo files and press “Upload logos”; colours and names are saved with the main Save button.',
       'Forms & leads: Telegram alerts about new requests. CRM connections (Kommo, webhooks, API) are in CRM → Integrations.',
       'Analytics: Google Tag Manager, Google Analytics and Meta Pixel IDs. Paste only the ID, not the whole code.',
       'Press Save at the bottom. Changes appear on the site immediately.',

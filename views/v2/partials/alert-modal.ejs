@@ -19,7 +19,7 @@
         <div class="row"><input name="name" placeholder="<%= t.name %>" autocomplete="name"><input name="email" type="email" placeholder="Email" autocomplete="email" inputmode="email"></div>
       </div>
       <label class="al-freq"><%= R ? 'Как часто' : 'How often' %>
-        <select name="frequency" class="sel"><option value="instant"><%= R ? 'Сразу, как появится' : 'As soon as published' %></option><option value="daily"><%= R ? 'Раз в день' : 'Once a day' %></option></select></label>
+        <select name="frequency" class="sel"><option value="instant"><%= R ? 'Сразу, как появится' : 'As soon as published' %></option><option value="daily"><%= R ? "Раз в день" : "Once a day" %></option><option value="weekly"><%= R ? "Раз в неделю" : "Once a week" %></option></select></label>
       <button class="btn btn-c full sheen" type="submit" data-al="submit"><%= R ? 'Подписаться' : 'Subscribe' %></button>
       <p class="form-ok" data-al="msg" hidden></p>
       <p class="fine"><%= R ? 'Отписаться можно в один клик в любом письме или сообщении. Нажимая кнопку, вы соглашаетесь с' : 'Unsubscribe in one click from any message. By subscribing you agree to our' %> <a href="<%= u('/privacy') %>"><%= R ? 'политикой конфиденциальности' : 'privacy policy' %></a>.</p>

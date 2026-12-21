@@ -642,3 +642,22 @@ details.howto>ol{margin:0;padding:4px 16px 14px 36px}
 .tr-dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-left:7px;vertical-align:middle;background:transparent}
 .tr-dot.ok{background:var(--ok)}.tr-dot.ai{background:#f2b705}.tr-dot.todo{background:var(--line);box-shadow:inset 0 0 0 1px var(--muted)}
 @media (max-width:640px){.tr-bar{flex-wrap:wrap}.tr-bar .tr-a{width:100%;justify-content:flex-end}}
+
+/* listing quality (src/lib/listing-quality.js) */
+.lq{margin-top:18px;padding:12px;border:1px solid var(--line,#e3e3e3);border-radius:12px;font-size:12.5px;background:#fff}
+.lq-h{display:flex;gap:10px;align-items:center;margin-bottom:6px}.lq-h small{display:block;color:var(--muted,#888);font-size:11px}
+.lq-n{font-size:22px;font-weight:700;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;border:3px solid currentColor;flex:none}
+.lq ul{margin:6px 0 0;padding-left:16px;display:grid;gap:4px;color:var(--muted,#666)}.lq li b{color:var(--ink,#111);font-weight:600}
+.lq p{margin:4px 0 0;color:var(--muted,#666)}
+.lq-good .lq-n,.lq-pill.lq-good{color:#0a8f5a}.lq-mid .lq-n,.lq-pill.lq-mid{color:#c07a12}.lq-low .lq-n,.lq-pill.lq-low{color:#c0392b}
+.lq-pill{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:20px;padding:0 6px;border-radius:99px;border:1.5px solid currentColor;font-size:11.5px;font-weight:700}
+/* Settings → Brand */
+.br-up{display:flex;gap:16px;align-items:center;padding:10px 0;border-bottom:1px dashed var(--line)}
+.br-up label{flex:1}
+.br-prev{width:150px;height:56px;border-radius:10px;border:1px solid var(--line);display:grid;place-items:center;background:#fff;flex:none;overflow:hidden}
+.br-prev.dk{background:#0F1D24}.br-prev img{max-width:130px;max-height:40px}
+.br-col{display:flex;gap:8px;align-items:center}.br-col input[type=color]{width:44px!important;min-width:44px;height:36px;padding:0;border:1px solid var(--line);border-radius:8px;background:none;flex:none}.br-col input:not([type=color]){width:100px!important;flex:none}
+/* owner report link in the listing form */
+.own-box{margin-top:16px;border:1px solid var(--line);border-radius:10px;padding:12px;font-size:13px}
+.own-box p{margin:4px 0 8px;color:var(--muted)}.own-box input{width:100%;font-size:12px;margin-bottom:8px}
+.own-acts{display:flex;flex-wrap:wrap;gap:6px}

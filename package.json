@@ -14,7 +14,12 @@
     "redirects:realgoodwin": "node src/importers/realgoodwin/redirects.js",
     "photos:localize": "node src/localize-photos.js",
     "sync:realgoodwin": "node src/lib/rg-sync.js",
-    "audit:ui": "node scripts/ui-audit.js"
+    "audit:ui": "node scripts/ui-audit.js",
+    "test": "node --test --test-concurrency=1 test/*.test.js",
+    "test:e2e": "node scripts/e2e.js",
+    "test:load": "node scripts/load-test.js",
+    "backup": "node src/lib/backup.js",
+    "restore": "node src/lib/backup.js restore"
   },
   "engines": {
     "node": ">=20"

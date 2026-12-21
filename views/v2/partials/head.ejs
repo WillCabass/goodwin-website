@@ -28,8 +28,8 @@
 <% } %><% if (settings.bing_verification) { %><meta name="msvalidate.01" content="<%= settings.bing_verification %>">
 <% } %><%- S.ld || '' %>
 <%- fontsHead(lang) %>
-<link rel="stylesheet" href="<%= asset('/css/v2.css') %>"><link rel="stylesheet" href="<%= asset('/css/nrf.css') %>">
-<link rel="icon" href="/img/favicon-32.png" type="image/png" sizes="32x32"><link rel="apple-touch-icon" href="/img/apple-touch-icon.png"><meta name="theme-color" content="#0F1D24">
+<link rel="stylesheet" href="<%= asset('/css/v2.css') %>"><%- brandCss('site') %><link rel="stylesheet" href="<%= asset('/css/nrf.css') %>">
+<link rel="icon" href="<%= brand.favicon %>" type="image/png" sizes="32x32"><link rel="apple-touch-icon" href="/img/apple-touch-icon.png"><meta name="theme-color" content="#0F1D24">
 <%- include('../../partials/analytics') %>
 <%- settings.head_code || '' %>
 <%- typeof headExtra !== 'undefined' ? headExtra : '' %>
@@ -38,7 +38,7 @@
 <div class="prog" aria-hidden="true"></div>
 <header class="hd">
   <div class="w">
-    <a class="logo" href="<%= u('/') %>" aria-label="<%= settings.company_name %>"><img src="/img/logo-white.webp" alt="Goodwin Properties" width="160" height="38"></a>
+    <a class="logo" href="<%= u('/') %>" aria-label="<%= settings.company_name %>"><img src="<%= brand.logo %>" alt="<%= brand.name %>" width="160" height="38"></a>
     <nav class="nav" id="nav">
       <a href="<%= u('/buy') %>" class="<%= /\/buy/.test(path) ? 'on' : '' %>"><%= t.buy %></a>
       <a href="<%= u('/rent') %>" class="<%= /\/rent/.test(path) ? 'on' : '' %>"><%= t.rent %></a>
@@ -50,9 +50,11 @@
              for (const k of Object.keys(CI).filter(k => liveCollections.includes(k))) { %><a href="<%= u('/collections/' + k) %>"><%- icon(CI[k]) %><%= d('collections', k) %></a><% } %>
         </div>
       </div>
-      <div class="dd"><button type="button">Goodwin <%- icon('chev') %></button>
+      <div class="dd"><button type="button"><%= brand.short %> <%- icon('chev') %></button>
         <div class="dd-menu">
           <a href="<%= u('/about') %>"><%- icon('shield') %><%= t.about %></a>
+          <a href="<%= u('/agents') %>"><%- icon('users') %><%= lang === 'ru' ? 'Агенты' : 'Agents' %></a>
+          <a href="<%= u('/sold') %>"><%- icon('check') %><%= lang === 'ru' ? 'Продано и сдано' : 'Sold & rented' %></a>
           <a href="<%= u('/guide') %>"><%- icon('key') %><%= t.guide %></a>
           <a href="<%= u('/list-your-property') %>"><%- icon('home') %><%= t.list_property %></a>
           <a href="<%= u('/contact') %>"><%- icon('chat') %><%= t.contact %></a>
