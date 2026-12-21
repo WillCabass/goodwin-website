@@ -20,7 +20,7 @@
   <div class="tb-r">
     <button type="button" class="kbd" data-pal><%- icon('search') %><span>Search</span><kbd>⌘K</kbd></button>
     <a class="btn acc sm" href="/admin/listings/new"><%- icon('plus') %><span class="t">Listing</span></a>
-    <% if (typeof view !== 'undefined' && adminHelp[view]) { %><button type="button" class="icb" data-help-toggle title="How this page works">?</button><% } %>
+    <% if ((typeof view !== 'undefined' && adminHelp[view]) || (typeof help !== 'undefined' && help)) { %><button type="button" class="icb hq" data-help-toggle title="How this page works" aria-label="How this page works">?</button><% } %>
     <button type="button" class="icb" data-theme-toggle title="Light / dark"><%- icon('moon') %></button>
     <a class="icb" href="/" target="_blank" title="Open website"><%- icon('external') %></a>
     <a class="icb <%= sec === 'security' ? 'on' : '' %>" href="/admin/security" title="Security: password, email, two-step sign-in"><%- icon('shield') %></a>
@@ -41,11 +41,16 @@
     </div>
   </div>
 </header>
+<% const HP = typeof view !== 'undefined' && adminHelp[view]; const LH = !HP && typeof help !== 'undefined' && help; const HKEY = HP ? view : (LH ? 'legacy-' + helpKey : ''); %>
+<% if (HP || LH) { %><div class="hdr-scrim" data-hdr-close hidden></div>
+<aside class="hdr" data-hdr="<%= HKEY %>" aria-label="How this page works" hidden>
+  <div class="hdr-h"><span class="help-i">?</span><b><%= HP ? HP.title : 'How this page works' %></b><button type="button" class="icb" data-hdr-close aria-label="Close"><%- icon('x') %></button></div>
+  <div class="hdr-b">
+  <% if (HP) { %><ol class="hdr-steps"><% for (const s of HP.steps) { %><li><%= s %></li><% } %></ol>
+  <% if (HP.tips) { for (const t of HP.tips) { %><p class="hdr-tip"><b>Tip.</b> <%= t %></p><% } } %>
+  <% } else { %><%- include('../../admin/_help', { asDrawer: true }) %><% } %>
+  </div>
+  <div class="hdr-f"><a href="/admin/support"><%- icon('chat') %> Still stuck? Write to support</a></div>
+</aside><% } %>
 <main class="pg <%= typeof wide !== 'undefined' && wide ? 'wide' : '' %><%= typeof legacy !== 'undefined' && legacy ? ' legacy' : '' %>">
-<% const HP = typeof view !== 'undefined' && adminHelp[view]; if (HP) { %>
-<section class="help" data-help="<%= view %>" hidden>
-  <div class="help-h"><span class="help-i">?</span><b><%= HP.title %></b><button type="button" class="help-x" data-help-close>Got it, hide</button></div>
-  <ol><% for (const s of HP.steps) { %><li><%= s %></li><% } %></ol>
-  <% if (HP.tips) { for (const t of HP.tips) { %><p class="help-tip"><b>Tip.</b> <%= t %></p><% } } %>
-  <p class="help-more">You can open this card again with the <b>?</b> button at the top.</p>
-</section><% } %>
+
