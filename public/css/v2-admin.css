@@ -419,19 +419,19 @@ details.adv summary{cursor:pointer;font-weight:500;margin-bottom:16px;color:var(
 .legacy .pager{margin-top:20px}
 
 /* "How this page works" card */
-.help{position:relative;background:var(--card);border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:12px;padding:20px 24px 16px;margin:0 0 32px}
+section.help{position:relative;background:var(--card);border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:12px;padding:20px 24px 16px;margin:0 0 32px}
 .help-h{display:flex;align-items:center;gap:12px;margin-bottom:10px}
 .help-h b{font-size:16px;font-weight:500;color:var(--ink)}
 .help-i{width:24px;height:24px;border-radius:50%;background:var(--acc);color:#fff;display:inline-grid;place-items:center;font-weight:700;font-size:13px;flex:none}
 .help-x{margin-left:auto;background:none;border:1px solid var(--line);border-radius:16px;padding:6px 14px;font:13px var(--f);color:var(--ink);cursor:pointer}
 .help-x:hover{border-color:var(--ink)}
-.help ol{margin:0;padding-left:20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:8px 36px;color:var(--txt);font-size:14px;line-height:1.55}
-.help ol li::marker{color:var(--acc);font-weight:700}
+section.help ol{margin:0;padding-left:20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:8px 36px;color:var(--txt);font-size:14px;line-height:1.55}
+section.help ol li::marker{color:var(--acc);font-weight:700}
 .help-tip{margin:14px 0 0;font-size:13.5px;color:var(--txt);background:var(--bg);border-radius:8px;padding:10px 14px}
 .help-more{margin:12px 0 0;font-size:12.5px;color:var(--muted2)}
 .icb[data-help-toggle]{font-weight:700;font-size:15px}
 .icb[data-help-toggle].on{background:var(--acc);color:#fff}
-@media(max-width:700px){.help{padding:16px}.help-h{flex-wrap:wrap}.help-x{margin-left:0}}
+@media(max-width:700px){section.help{padding:16px}.help-h{flex-wrap:wrap}.help-x{margin-left:0}}
 /* small inline hint next to a field label */
 .qh{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;border:1px solid var(--line);font-size:10.5px;font-weight:700;color:var(--muted);cursor:help;margin-left:4px;vertical-align:1px;position:relative}
 .qh:hover:after,.qh:focus:after{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);width:260px;background:var(--ink);color:var(--card);font:400 12.5px/1.45 var(--f);padding:9px 12px;border-radius:8px;z-index:30;text-align:left;white-space:normal;letter-spacing:0;text-transform:none}
@@ -482,3 +482,20 @@ details.setup-step .badge.ok { background: #d1fae5; color: #047857; }
 pre.codes{columns:2;font:16px/1.9 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--bg);border-radius:8px;padding:14px 18px;margin:0 0 12px;white-space:pre}
 @media print{.tb,.phd,.cols,.toast,.help{display:none!important}}
 @media (max-width:1500px){.tb{gap:14px}.tb nav a{padding:0 7px;letter-spacing:.02em}}
+
+/* account menu */
+.me{position:relative}
+.me .ava{border:0;cursor:pointer;font:inherit}
+.me-menu{position:absolute;right:0;top:calc(100% + 10px);width:280px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 20px 50px rgba(0,0,0,.14);padding:8px;z-index:90}
+.me-menu[hidden]{display:none}
+.me-h{padding:10px 12px 12px;border-bottom:1px solid var(--line);margin-bottom:6px}
+.me-h b{display:block;font-weight:500;color:var(--ink)}.me-h span{font-size:12.5px;color:var(--muted);word-break:break-all}
+.me-menu a,.me-menu button:not(.me-seg button){display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border:0;background:none;border-radius:8px;font:14px var(--f);color:var(--ink);cursor:pointer;text-align:left}
+.me-menu a:hover,.me-menu button:not(.me-seg button):hover{background:var(--bg)}
+.me-menu .i{width:16px;height:16px;color:var(--muted)}
+.me-menu form{margin:6px 0 0;border-top:1px solid var(--line);padding-top:6px}
+.me-menu .out{color:var(--bad)!important}.me-menu .out .i{color:var(--bad)}
+.me-row{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;font-size:14px;color:var(--ink)}
+.me-seg{display:inline-flex;background:var(--bg);border-radius:8px;padding:2px}
+.me-seg button{border:0;background:none;padding:5px 9px;border-radius:6px;font:12.5px var(--f);color:var(--muted);cursor:pointer}
+.me-seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
