@@ -50,6 +50,7 @@ app.use((req, res, next) => {
     baseUrl: process.env.BASE_URL || `${req.protocol}://${req.get('host')}`,
     path: req.path, query: req.query,
     liveCollections: liveCollections(),
+    analytics: require('./src/lib/analytics').publicConfig(), // Admin → Analytics (tags + conversions)
   });
   next();
 });
