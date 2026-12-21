@@ -12,7 +12,7 @@
   let cfg = null, steps = [], i = 0, root = null, typing = 0, busy = false;
 
   const lang = () => {
-    const l = localStorage.getItem('gt_lang') || localStorage.getItem('hl') || ((navigator.language || '').toLowerCase().startsWith('ru') ? 'ru' : 'en');
+    const l = localStorage.getItem('gt_lang') || (cfg && cfg.lang) || localStorage.getItem('hl') || ((navigator.language || '').toLowerCase().startsWith('ru') ? 'ru' : 'en');
     return cfg && cfg.ui[l] ? l : 'en';
   };
   const T = (obj) => (obj && (obj[lang()] || obj.en)) || ['', ''];

@@ -98,8 +98,9 @@ const isDone = uid => Number(getSettings()[key(uid)] || 0) >= VERSION;
 const markDone = (uid, done = true) => setSetting(key(uid), done ? String(VERSION) : '0');
 
 // What the page needs: steps + texts + whether to start by itself
-function clientConfig(uid, brand) {
-  return { auto: !isDone(uid), steps: STEPS, ui: UI, name: (brand && brand.cms) || 'the CMS', short: (brand && brand.short) || 'Guide' };
+// lang = the person's admin language (users.ui_lang, Admin → Languages) when it is set
+function clientConfig(uid, brand, lang) {
+  return { auto: !isDone(uid), lang: UI[lang] ? lang : null, steps: STEPS, ui: UI, name: (brand && brand.cms) || 'the CMS', short: (brand && brand.short) || 'Guide' };
 }
 
 module.exports = { STEPS, UI, VERSION, isDone, markDone, clientConfig };

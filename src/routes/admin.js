@@ -123,7 +123,7 @@ router.use((req, res, next) => {
 // Guided tour with the mascot (src/lib/admin-tour.js): config for the page + "done" flag per person
 const tour = require('../lib/admin-tour');
 router.use((req, res, next) => { res.locals.tourAuto = () => !tour.isDone(req.me.id); next(); });
-router.get('/tour.json', (req, res) => { res.set('Cache-Control', 'private, max-age=300'); res.json(tour.clientConfig(req.me.id, require('../lib/brand').get())); });
+router.get('/tour.json', (req, res) => { res.set('Cache-Control', 'private, max-age=300'); res.json(tour.clientConfig(req.me.id, require('../lib/brand').get(), req.me.ui_lang)); });
 router.post('/tour', (req, res) => { tour.markDone(req.me.id, String((req.body || {}).done) !== '0'); res.json({ ok: true }); });
 router.use('/security', security.page);
 // "How this page works" box + guide helpers for every screen
