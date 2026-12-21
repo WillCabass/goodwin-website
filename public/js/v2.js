@@ -109,6 +109,6 @@
   if (!fix || !hero || !('IntersectionObserver' in window)) return;
   new IntersectionObserver(([e]) => {
     const on = !e.isIntersecting && e.boundingClientRect.top < 0;
-    fix.classList.toggle('on', on); fix.setAttribute('aria-hidden', on ? 'false' : 'true');
+    fix.classList.toggle('on', on); fix.setAttribute('aria-hidden', on ? 'false' : 'true'); fix.inert = !on;
   }).observe(hero);
 })();

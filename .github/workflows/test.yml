@@ -1,0 +1,37 @@
+# Tests on every pull request and push to main. A red check = don't merge.
+name: Tests
+on:
+  pull_request:
+  push:
+    branches: [main]
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Known vulnerabilities in dependencies
+        run: npm audit --omit=dev --audit-level=high
+      - name: Syntax check
+        run: for f in server.js $(git ls-files 'src/*.js' 'scripts/*.js'); do node --check "$f" || exit 1; done
+      - name: Unit + security + crawl tests
+        run: npm test
+      - name: Browser tests (Playwright + axe)
+        run: |
+          npm i --no-save playwright axe-core
+          npx playwright install --with-deps chromium
+          npm run test:e2e
+      - name: Load test (local, 10 visitors × 15 s)
+        run: |
+          npm run seed
+          JOBS=0 node server.js &
+          for i in $(seq 1 50); do curl -sf localhost:3000/healthz && break; sleep 0.2; done
+          C=10 D=15 P95_MAX=2000 npm run test:load

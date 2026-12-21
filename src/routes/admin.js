@@ -57,6 +57,8 @@ router.get('/login', (req, res) => {
   delete req.session.loginError; delete req.session.loginNotice;
   res.render('admin/login', { title: 'Login', error, notice });
 });
+// brute force: 10 failed passwords or 2FA codes per IP → 15 min pause (covers /login/2fa too)
+router.use('/login', require('../lib/security').loginLimiter());
 router.post('/login', (req, res) => {
   const u = db.prepare('SELECT * FROM users WHERE email=? AND active=1').get(String(req.body.email || '').toLowerCase().trim());
   if (!u || !bcrypt.compareSync(String(req.body.password || ''), u.password_hash)) {
@@ -398,6 +400,13 @@ router.use('/marketing', need('marketing'), require('./admin-marketing'));
 router.use(require('./admin-users').router);
 // ---------- Sync with realgoodwin.com (daily, src/lib/rg-sync.js) ----------
 router.use('/sync', adminOnly, require('./admin-sync'));
+// Fresh database copy for off-site storage (src/lib/backup.js). Site settings right only.
+router.get('/backup.db', adminOnly, async (req, res, next) => {
+  try {
+    const file = await require('../lib/backup').run();
+    res.download(file, 'goodwin-' + require('path').basename(file));
+  } catch (e) { next(e); }
+});
 // ---------- Integrations: catalogue, Canva, viewings calendar, chat alerts, Sheets, buyers from abroad ----------
 router.use('/integrations', require('./admin-integrations'));
 
