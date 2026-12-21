@@ -34,14 +34,7 @@
       <label>Yandex Webmaster<input name="yandex_verification" value="<%= s.yandex_verification %>"></label>
       <label>Bing Webmaster<input name="bing_verification" value="<%= s.bing_verification %>"></label>
     </div>
-    <div class="card"><h2>✨ AI assistant (Claude)</h2>
-      <p class="muted small">Powers the “Generate with AI” and “Translate” buttons in listings, projects and SEO pages. Results go into the form; nothing is published until you press Save.</p>
-      <label>Claude API key <span class="muted small"><%= s.anthropic_api_key ? '(saved: …' + s.anthropic_api_key.slice(-4) + ')' : (process.env.ANTHROPIC_API_KEY ? '(taken from server env)' : '(not set)') %></span><input name="anthropic_api_key" type="password" autocomplete="off" placeholder="sk-ant-… (leave empty to keep the current key)"></label>
-      <% if (s.anthropic_api_key) { %><label class="ck"><input type="checkbox" name="anthropic_api_key_clear"> Remove saved key</label><% } %>
-      <div class="g2"><label>Model<select name="ai_model"><% for (const [m, n] of [['claude-opus-5-5','Claude Opus 5.5 — best quality'],['claude-sonnet-5-5','Claude Sonnet 5.5 — faster, cheaper'],['claude-haiku-5-5','Claude Haiku 5.5 — cheapest, bulk']]) { %><option value="<%= m %>" <%= s.ai_model===m?'selected':'' %>><%= n %></option><% } %></select></label>
-      <label>Effort<select name="ai_effort"><% for (const x of ['low','medium','high']) { %><option <%= s.ai_effort===x?'selected':'' %>><%= x %></option><% } %></select></label></div>
-      <p class="muted small">Get a key at platform.claude.com → API keys. Usage is billed by Anthropic per request.</p>
-    </div>
+    <div class="card"><h2>✨ AI</h2><p class="small">Claude API key and MCP settings moved to <a href="/admin/ai">✨ AI</a>.</p></div>
     <div class="card"><h2>Social sharing</h2>
       <label>Default OG image URL <span class="muted small">(1200×630)</span><input name="og_default_image" value="<%= s.og_default_image %>" placeholder="/img/og-default.jpg"></label>
       <label>X / Twitter @account<input name="twitter_site" value="<%= s.twitter_site %>"></label>

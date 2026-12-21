@@ -1,6 +1,6 @@
 // MCP server: lets Claude (claude.ai custom connector, Claude Desktop, Claude Code) or any MCP client
 // manage SEO and content of the site. Endpoint: POST /mcp (Streamable HTTP, stateless).
-// Auth: "Authorization: Bearer <token>" — token from Admin → SEO → Claude & MCP (or env MCP_TOKEN).
+// Auth: "Authorization: Bearer <token>" — token from Admin → AI → Claude chat & MCP (or env MCP_TOKEN).
 const crypto = require('crypto');
 const { McpServer } = require('@modelcontextprotocol/sdk/server/mcp.js');
 const { StreamableHTTPServerTransport } = require('@modelcontextprotocol/sdk/server/streamableHttp.js');
@@ -28,8 +28,9 @@ function token() { return (process.env.MCP_TOKEN || getSettings().mcp_token || '
 function authorized(req) {
   const t = token();
   if (!t) return false;
-  const m = String(req.get('authorization') || '').match(/^Bearer\s+(.+)$/i);
-  const got = m ? m[1].trim() : String(req.get('x-api-key') || '').trim();
+  // "Authorization: Bearer <t>", "Authorization: <t>" or "x-api-key: <t>" (claude.ai "API key" sign-in may send any of these)
+  const auth = String(req.get('authorization') || '').trim();
+  const got = (auth.replace(/^Bearer\s+/i, '') || String(req.get('x-api-key') || '')).trim();
   const a = Buffer.from(got), b = Buffer.from(t);
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }

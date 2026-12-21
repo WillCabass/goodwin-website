@@ -6,6 +6,7 @@
   <p><% if (stats.leadsNew) { %><b style="color:var(--acc)"><%= stats.leadsNew %> new <%= stats.leadsNew === 1 ? 'lead' : 'leads' %></b> waiting for a reply. <% } %><%= stats.published %> listings are live on the site.</p></div>
   <div class="acts"><a class="btn ghost" href="/admin/leads"><%- icon('inbox') %> Leads</a><a class="btn acc" href="/admin/listings/new"><%- icon('plus') %> Add listing</a></div>
 </div>
+<%- include('../../admin/_setup-banner') %>
 <div class="kpis">
   <a href="/admin/leads?status=new" class="<%= stats.leadsNew ? 'hl' : '' %>"><b><%= stats.leadsNew %></b><span>New leads</span></a>
   <a href="/admin/leads"><b><%= stats.leads7 %></b><span>Leads · 7 days</span></a>

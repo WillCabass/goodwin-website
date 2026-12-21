@@ -76,10 +76,11 @@
   </div>
 </div>
 <div class="compare-bar cbar" hidden><span><%- icon('compare') %> <b class="cmp-n">0</b> / 4</span><a class="btn btn-c xs" href="<%= u('/compare') %>"><%= t.compare %></a><button type="button" onclick="Compare.clear()" aria-label="Clear"><%- icon('x') %></button></div>
-<div class="dsw"><%= lang==='ru' ? 'Новый дизайн · превью' : 'New design · preview' %> <a href="?design=old"><%= lang==='ru' ? 'Старый' : 'Old' %></a></div>
+<% if (!designDefault) { %><div class="dsw"><%= lang==='ru' ? 'Новый дизайн · превью' : 'New design · preview' %> <a href="?design=old"><%= lang==='ru' ? 'Старый' : 'Old' %></a></div><% } %>
 <script>window.I18N = { sent_ok: <%- JSON.stringify(t.sent_ok) %>, lang: '<%= lang %>' };</script>
 <script src="/js/site.js" defer></script>
 <script src="/js/v2.js" defer></script>
 <%- typeof footExtra !== 'undefined' ? footExtra : '' %>
+<%- typeof chatBots === 'function' && typeof lang !== 'undefined' ? chatBots(path, lang) : '' %>
 </body>
 </html>

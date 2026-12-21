@@ -53,6 +53,7 @@ app.use((req, res, next) => {
     path: req.path, query: req.query,
     liveCollections: liveCollections(),
     analytics: require('./src/lib/analytics').publicConfig(), // Admin → Analytics (tags + conversions)
+    chatBots: require('./src/lib/bots').html, // Admin → AI → Chat bots (widgets injected before </body>)
   });
   next();
 });

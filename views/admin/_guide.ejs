@@ -1,0 +1,8 @@
+<%# One setup guide (from src/content/setup-guide.js) in both languages. Locals: g, open %>
+<% const steps = (list) => '<ol>' + list.map(x => '<li>' + G.render(x, gv) + '</li>').join('') + '</ol>'; %>
+<% for (const L of ['en', 'ru']) { %>
+<div class="guide hl-<%= L %>">
+  <p class="why"><%- G.render(g.why[L], gv) %></p>
+  <% if (g.parts) { for (const p of g.parts) { %><h4><%= p.title[L] %></h4><%- steps(p.steps[L]) %><% } } else { %><%- steps(g.steps[L]) %><% } %>
+</div>
+<% } %>

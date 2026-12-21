@@ -63,7 +63,7 @@
   async function aiCall(btn, body) {
     const label = btn.textContent; btn.disabled = true; btn.textContent = '✨ Writing…';
     try {
-      const r = await fetch('/admin/seo/ai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const r = await fetch('/admin/ai/generate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
       const j = await r.json().catch(() => ({ ok: false, error: 'HTTP ' + r.status }));
       if (!j.ok) throw new Error(j.error || 'AI error');
       return j;
@@ -71,6 +71,23 @@
     finally { btn.disabled = false; btn.textContent = label; }
   }
   const put = (el, v) => { if (el && v != null) { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.classList.add('ai-filled'); } };
+  // ✨ listing title + description in EN / RU / TH from the form fields and notes
+  document.addEventListener('click', async e => {
+    const b = e.target.closest('[data-ai-describe]'); if (!b) return;
+    const form = b.closest('form'); const fd = new FormData(form); const f = {};
+    for (const [k, v] of fd.entries()) { if (v instanceof File) continue; if (k in f) f[k] = [].concat(f[k], v); else f[k] = v; }
+    if (f.amenities && !Array.isArray(f.amenities)) f.amenities = [f.amenities];
+    const label = b.innerHTML; b.disabled = true; b.textContent = '✨ Writing in 3 languages… (~30 s)';
+    try {
+      const r = await fetch('/admin/ai/describe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ form: f }) });
+      const j = await r.json().catch(() => ({ ok: false, error: 'HTTP ' + r.status }));
+      if (!j.ok) throw new Error(j.error || 'AI error');
+      for (const l of ['en', 'ru', 'th']) for (const k of ['title', 'description']) put(form.querySelector(`[name="${k}_${l}"]`), j[k + '_' + l]);
+      b.innerHTML = label; b.insertAdjacentHTML('afterend', '<span class="ok small" data-ai-done> ✓ Done — check the EN, RU and TH tabs, then Save</span>');
+      setTimeout(() => form.querySelectorAll('[data-ai-done]').forEach(x => x.remove()), 8000);
+    } catch (err) { alert(err.message); b.innerHTML = label; }
+    finally { b.disabled = false; }
+  });
   document.addEventListener('click', async e => {
     const b = e.target.closest('[data-ai-seo],[data-ai-page],[data-ai-translate]'); if (!b) return;
     const lang = b.dataset.lang;
@@ -87,5 +104,38 @@
       const j = await aiCall(b, { target: b.dataset.aiTranslate, lang, mode: 'translate', title: $(`[name="title_${from}"]`).value, description: $(`[name="description_${from}"]`).value }); if (!j) return;
       put($(`[name="title_${lang}"]`), j.title); put($(`[name="description_${lang}"]`), j.description);
     }
+  });
+})();
+
+// Help language (EN/RU), "How this page works" boxes, Copy buttons
+(function () {
+  const root = document.documentElement;
+  const mark = () => document.querySelectorAll('[data-hl]').forEach(b => b.classList.toggle('on', b.dataset.hl === root.dataset.hl));
+  mark();
+  document.addEventListener('click', e => {
+    const hl = e.target.closest('button[data-hl]');
+    if (hl) { e.preventDefault(); root.dataset.hl = hl.dataset.hl; localStorage.setItem('hl', hl.dataset.hl); mark(); return; }
+    const cf = e.target.closest('[data-copy-from]');
+    if (cf) { const src = document.querySelector(cf.dataset.copyFrom); if (src) { const fb = () => { src.select(); document.execCommand('copy'); }; if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(src.value).catch(fb); else fb(); const t = cf.textContent; cf.textContent = '✓ Copied'; setTimeout(() => cf.textContent = t, 1500); } return; }
+    const sd = e.target.closest('[data-send]');
+    if (sd) {
+      const txt = (document.querySelector('#ai-reply') || {}).value || '', subj = (document.querySelector('#ai-subj') || {}).value || '';
+      sd.href = sd.dataset.send === 'wa' ? 'https://wa.me/' + sd.dataset.to + '?text=' + encodeURIComponent(txt)
+        : sd.dataset.send === 'line' ? 'https://line.me/R/msg/text/?' + encodeURIComponent(txt)
+        : 'mailto:' + sd.dataset.to + '?subject=' + encodeURIComponent(subj) + '&body=' + encodeURIComponent(txt);
+      return;
+    }
+    const c = e.target.closest('[data-copy]');
+    if (c) {
+      const done = () => { const t = c.textContent; c.textContent = '✓ Copied'; setTimeout(() => c.textContent = t, 1500); };
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(c.dataset.copy).then(done);
+      else { const ta = document.createElement('textarea'); ta.value = c.dataset.copy; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); done(); }
+    }
+  });
+  // help box: open on the first visit of each page, then remember the choice
+  document.querySelectorAll('details.help').forEach(d => {
+    const k = 'help:' + d.dataset.helpKey, v = localStorage.getItem(k);
+    d.open = v === null ? true : v === '1';
+    d.addEventListener('toggle', () => localStorage.setItem(k, d.open ? '1' : '0'));
   });
 })();

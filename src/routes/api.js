@@ -59,6 +59,27 @@ router.post('/leads', async (req, res) => {
   res.json({ ok: true, id: lead.id });
 });
 
+// Leads from chat bots (Chatfuel JSON API, ManyChat External Request, Botpress, Make/Zapier…) — Admin → AI → Chat bots.
+// Token: header "Authorization: Bearer <t>", "x-api-key: <t>", ?token=<t> or "token" in the body. JSON, form or GET query.
+const bots = require('../lib/bots');
+const botHits = [];
+router.all('/bot-lead', async (req, res) => {
+  if (!['GET', 'POST'].includes(req.method)) return res.status(405).json({ ok: false, error: 'Use POST' });
+  if (!bots.authorized(req)) return res.status(401).json({ ok: false, error: 'Wrong or missing token (Admin → AI → Chat bots)' });
+  const now = Date.now();
+  while (botHits.length && now - botHits[0] > 60000) botHits.shift();
+  if (botHits.length >= 120) return res.status(429).json({ ok: false, error: 'Too many requests' });
+  botHits.push(now);
+  const b = { ...req.query, ...(req.body && typeof req.body === 'object' ? req.body : {}) };
+  const lead = bots.toLead(b, db);
+  if (!lead.phone && !lead.email && !lead.messenger && !lead.name) return res.status(400).json({ ok: false, error: 'Send at least one of: name, phone, email, messenger' });
+  const info = db.prepare(`INSERT INTO leads (kind,name,phone,email,messenger,message,listing_id,page_url,lang,utm_source,utm_medium,utm_campaign)
+    VALUES (@kind,@name,@phone,@email,@messenger,@message,@listing_id,@page_url,@lang,@utm_source,@utm_medium,@utm_campaign)`).run(lead);
+  lead.id = Number(info.lastInsertRowid);
+  forwardLead(lead).catch(() => {});
+  res.json({ ok: true, lead_id: lead.id, message: 'Thank you! Our agent will contact you shortly.' });
+});
+
 // Site-side counters of tracked events (Admin → Analytics shows them to verify tracking)
 const evHits = new Map();
 router.post('/ev', (req, res) => {

@@ -1,8 +1,8 @@
-// Design preview switch: the redesigned templates live in views/v2/ and are shown only to visitors
-// who opt in, so the current design stays the default until the new one is approved.
-//   ?design=new  → sets a cookie and shows v2 for every page (site + admin)
-//   ?design=old  → removes the cookie
-// DESIGN=v2 in the environment makes v2 the default for everyone (after approval).
+// Design switch. The redesigned templates in views/v2/ are the default since Dec 21 2026 (approved).
+// The previous design stays available as a fallback:
+//   ?design=old  → cookie, shows the old templates for this browser
+//   ?design=new  → back to the new design
+// DESIGN=v1 in the environment makes the old design the default again (emergency rollback).
 const fs = require('fs');
 const path = require('path');
 const { icon } = require('./icons');
@@ -38,7 +38,7 @@ function leadsByDay(n = 14) {
   return out;
 }
 
-const DEFAULT_V2 = process.env.DESIGN === 'v2';
+const DEFAULT_V2 = process.env.DESIGN !== 'v1';
 const YEAR = 365 * 24 * 3600 * 1000;
 
 const ADMIN_HELP = require('./admin-help');
@@ -53,8 +53,9 @@ function designSwitch(req, res, next) {
   res.locals.typeCover = typeCover;
   res.locals.leadsByDay = leadsByDay;
   res.locals.adminHelp = ADMIN_HELP;
+  res.set('Vary', 'Cookie');
+  res.locals.designDefault = DEFAULT_V2;
   if (v2) {
-    res.set('Vary', 'Cookie');
     const render = res.render.bind(res);
     res.render = (view, ...rest) => { res.locals.view = view; return render(hasV2(view) ? 'v2/' + view : view, ...rest); };
   }
