@@ -11,6 +11,8 @@
     <% for (const [k, href, ic, label, n, cls] of NAV) { %><a href="<%= href %>" class="<%= section === k ? 'on' : '' %>"><%- icon(ic) %><span class="t"><%= label %></span><% if (n) { %><i class="cnt <%= cls %>"><%= n %></i><% } %></a><% } %>
   </nav>
   <div class="cs-end">
+    <a href="/crm/tags" class="<%= section === 'tags' ? 'on' : '' %>" title="Tags"><%- icon('tag') %><span class="t">Tags</span></a>
+    <% if (canSettings) { %><a href="/crm/channels" class="<%= section === 'channels' ? 'on' : '' %>" title="Channels: Facebook, Instagram, WhatsApp, Telegram, TikTok"><%- icon('plug') %><span class="t">Channels</span></a><% } %>
     <% if (canSettings) { %><a href="/admin/crm/integrations" title="CRM settings in the site admin"><%- icon('settings') %><span class="t">Settings</span></a><% } %>
     <a class="cs-back" href="/admin" title="Back to website admin"><%- icon('left') %><span class="t">Admin</span></a>
   </div>

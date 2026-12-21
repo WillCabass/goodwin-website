@@ -1,0 +1,100 @@
+<%- include('_top') %>
+<% const hook = base + '/api/crm-channels/meta', tt = base + '/api/crm-channels/tiktok?key=' + c.tiktokKey;
+   const on = k => st[k] ? '<span class="stg ok">Connected</span>' : '<span class="stg off">Not connected</span>'; %>
+<p class="muted small hint">Clients write to your Facebook page, Instagram, WhatsApp or Telegram bot, and every conversation appears in Chats with a lead in the pipeline. Agents answer from the CRM. These channels work only in the CRM, the website is not affected.</p>
+<% if (!https) { %><p class="warn">Webhooks only work when the site opens over https:// (they do on the live server).</p><% } %>
+
+<div class="chn">
+<section class="card chc" id="meta">
+  <div class="chc-h"><span class="chc-i meta">M</span><div><h3>Meta app</h3><span class="muted small">One app for Messenger, Instagram and WhatsApp</span></div><%- c.appSecret ? '<span class="stg ok">Ready</span>' : '<span class="stg off">Needed</span>' %></div>
+  <div class="row-kv"><span>Callback URL</span><code class="cp" data-copy="<%= hook %>"><%= hook %></code></div>
+  <div class="row-kv"><span>Verify token</span><code class="cp" data-copy="<%= c.verify %>"><%= c.verify %></code></div>
+  <form method="post" action="/crm/channels" class="chf"><input type="hidden" name="back" value="meta">
+    <label>App secret<input name="ch_meta_app_secret" type="password" autocomplete="off" placeholder="<%= mask(c.appSecret) || 'From App settings → Basic' %>"></label>
+    <button class="b sm b-acc">Save</button>
+  </form>
+  <details class="howto"><summary>How to connect</summary><ol>
+    <li>Open developers.facebook.com → My Apps → Create app → type “Business”.</li>
+    <li>App settings → Basic: copy the App secret and paste it here.</li>
+    <li>Add the products you need: Messenger, Instagram, WhatsApp.</li>
+    <li>In each product open Webhooks, paste the Callback URL and Verify token from this card and subscribe to “messages”.</li>
+    <li>To answer clients other than your own test accounts, Meta has to approve the app (App Review): pages_messaging, instagram_manage_messages, whatsapp_business_messaging.</li>
+  </ol></details>
+</section>
+
+<section class="card chc" id="facebook">
+  <div class="chc-h"><span class="chc-i fb">f</span><div><h3>Facebook Messenger</h3><span class="muted small">Messages to your Facebook page</span></div><%- on('facebook') %></div>
+  <form method="post" action="/crm/channels" class="chf"><input type="hidden" name="back" value="facebook">
+    <label>Page ID<input name="ch_fb_page_id" value="<%= c.fb.page %>" inputmode="numeric"></label>
+    <label>Page access token<input name="ch_fb_token" type="password" autocomplete="off" placeholder="<%= mask(c.fb.token) || 'EAA…' %>"></label>
+    <button class="b sm b-acc">Save</button>
+  </form>
+  <% if (c.fb.token) { %><form method="post" action="/crm/channels/check/facebook"><button class="lnk small btn-l">Check connection</button></form><% } %>
+  <details class="howto"><summary>How to connect</summary><ol>
+    <li>In the Meta app open Messenger → Settings → Access tokens and add your page.</li>
+    <li>Generate a page token (best: a never-expiring token of a system user in Business settings) and paste it here with the page ID.</li>
+    <li>Subscribe the page to the webhook field “messages”.</li>
+  </ol></details>
+  <p class="muted small">You can reply within 24 hours of the client's last message; up to 7 days with the “human agent” permission.</p>
+</section>
+
+<section class="card chc" id="instagram">
+  <div class="chc-h"><span class="chc-i ig">ig</span><div><h3>Instagram Direct</h3><span class="muted small">Direct messages to your business account</span></div><%- on('instagram') %></div>
+  <form method="post" action="/crm/channels" class="chf"><input type="hidden" name="back" value="instagram">
+    <label>Instagram account ID<input name="ch_ig_id" value="<%= c.ig.id %>" inputmode="numeric"></label>
+    <label>Instagram token<input name="ch_ig_token" type="password" autocomplete="off" placeholder="<%= mask(c.ig.token) || 'IGAA… (or leave empty to use the page token)' %>"></label>
+    <button class="b sm b-acc">Save</button>
+  </form>
+  <% if (c.ig.token || (c.fb.token && c.ig.id)) { %><form method="post" action="/crm/channels/check/instagram"><button class="lnk small btn-l">Check connection</button></form><% } %>
+  <details class="howto"><summary>How to connect</summary><ol>
+    <li>The Instagram account must be Business or Creator. In the Instagram app: Settings → Messages → Connected tools → allow access to messages.</li>
+    <li>Meta app → Instagram → API setup with Instagram login: add the account, generate a token and paste it here with the account ID.</li>
+    <li>Or, if Instagram is linked to your Facebook page, leave the token empty: the page token from the Messenger card is used.</li>
+  </ol></details>
+  <p class="muted small">Same 24-hour reply window as Messenger.</p>
+</section>
+
+<section class="card chc" id="whatsapp">
+  <div class="chc-h"><span class="chc-i wa">wa</span><div><h3>WhatsApp Business</h3><span class="muted small">WhatsApp Cloud API</span></div><%- on('whatsapp') %></div>
+  <form method="post" action="/crm/channels" class="chf"><input type="hidden" name="back" value="whatsapp">
+    <label>Phone number ID<input name="ch_wa_phone_id" value="<%= c.wa.phone %>" inputmode="numeric"></label>
+    <label>WhatsApp Business account ID<input name="ch_wa_waba_id" value="<%= c.wa.waba %>" inputmode="numeric"></label>
+    <label>Access token<input name="ch_wa_token" type="password" autocomplete="off" placeholder="<%= mask(c.wa.token) || 'EAA… (system user token)' %>"></label>
+    <button class="b sm b-acc">Save</button>
+  </form>
+  <% if (c.wa.token) { %><form method="post" action="/crm/channels/check/whatsapp"><button class="lnk small btn-l">Check connection</button></form><% } %>
+  <details class="howto"><summary>How to connect</summary><ol>
+    <li>Needs the WhatsApp Business Platform (Cloud API), not the WhatsApp Business app on a phone. A number connected to the API stops working in the phone app.</li>
+    <li>Meta app → WhatsApp → API setup: add and verify your business number, copy the Phone number ID and the WhatsApp Business account ID.</li>
+    <li>Business settings → System users: create a user, give it the app and the WhatsApp account, generate a permanent token with whatsapp_business_messaging and paste it here.</li>
+    <li>WhatsApp → Configuration: paste the Callback URL and Verify token from the Meta app card, subscribe to “messages”.</li>
+  </ol></details>
+  <p class="muted small">Replies are free within 24 hours of the client's last message. After that WhatsApp only allows paid template messages, so call the client or ask them to write again.</p>
+</section>
+
+<section class="card chc" id="telegram">
+  <div class="chc-h"><span class="chc-i tg">tg</span><div><h3>Telegram bot</h3><span class="muted small"><%= st.telegramBot ? '@' + st.telegramBot : 'Your own bot from @BotFather' %></span></div><%- on('telegram') %></div>
+  <form method="post" action="/crm/channels/telegram" class="chf">
+    <label>Bot token<input name="token" type="password" autocomplete="off" placeholder="<%= mask(tgToken) || '123456:ABC…' %>"></label>
+    <button class="b sm b-acc"><%= st.telegram ? 'Reconnect' : 'Connect' %></button>
+  </form>
+  <details class="howto"><summary>How to connect</summary><ol>
+    <li>In Telegram open @BotFather, send /newbot, choose a name and a username ending in “bot”.</li>
+    <li>Copy the token BotFather gives you, paste it here and press Connect.</li>
+    <li>Put the link t.me/<%= st.telegramBot || 'your_bot' %> on your ads and business cards. Every client who writes to the bot appears in Chats.</li>
+  </ol></details>
+  <p class="muted small">No reply window: you can answer at any time. The same bot also sends new-listing alerts to buyers.</p>
+</section>
+
+<section class="card chc" id="tiktok">
+  <div class="chc-h"><span class="chc-i tt">tt</span><div><h3>TikTok</h3><span class="muted small">Leads from TikTok lead forms</span></div><%- st.tiktok ? '<span class="stg ok">Leads received</span>' : '<span class="stg off">Waiting for the first lead</span>' %></div>
+  <div class="row-kv"><span>Webhook URL</span><code class="cp" data-copy="<%= tt %>"><%= tt %></code></div>
+  <details class="howto"><summary>How to connect</summary><ol>
+    <li>Run a TikTok Lead Generation campaign with an instant form (name, phone, e-mail, questions).</li>
+    <li>TikTok Ads Manager → Tools → Leads Center → CRM integration: choose a webhook (or a Zapier / Make scenario “New TikTok lead → Webhook POST”) and paste the Webhook URL above.</li>
+    <li>Every new form lead appears in the pipeline with source TikTok and all the answers in the request.</li>
+  </ol></details>
+  <p class="muted small">TikTok direct messages: TikTok's Business Messaging API is open only to approved partners and not in every country, so DMs cannot be connected directly yet. When TikTok opens it to your account, it can be added here.</p>
+</section>
+</div>
+<%- include('_bottom') %>

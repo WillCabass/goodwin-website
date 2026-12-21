@@ -24,10 +24,10 @@ db.prepare(`INSERT OR IGNORE INTO settings(key,value) VALUES ('inbox_on','1')`).
 db.prepare(`INSERT OR IGNORE INTO settings(key,value) VALUES ('inbox_autoreply_en','Thank you! An agent will answer you here shortly.')`).run();
 db.prepare(`INSERT OR IGNORE INTO settings(key,value) VALUES ('inbox_autoreply_ru','Спасибо! Агент ответит вам здесь в ближайшее время.')`).run();
 
-const CH = { telegram: 'Telegram', line: 'LINE' };
+const CH = { telegram: 'Telegram', line: 'LINE', facebook: 'Facebook', instagram: 'Instagram', whatsapp: 'WhatsApp' }; // last three: CRM channels (src/lib/crm-channels.js)
 
 // A client wrote to the bot. Returns the stored message.
-async function incoming({ channel, peer, name, username, text, lang }) {
+async function incoming({ channel, peer, name, username, text, lang, phone }) {
   const S = getSettings();
   if (S.inbox_on === '0' || !text) return null;
   text = String(text).slice(0, 4000);
@@ -38,8 +38,8 @@ async function incoming({ channel, peer, name, username, text, lang }) {
   const first = !db.prepare('SELECT 1 FROM inbox_messages WHERE channel=? AND peer=? LIMIT 1').get(channel, peer);
   if (!leadId) {
     const messenger = CH[channel] + (username ? ' @' + username : '');
-    const info = db.prepare(`INSERT INTO leads (kind, name, messenger, message, lang, utm_source, utm_medium) VALUES ('chatbot', ?, ?, ?, ?, ?, 'messenger')`)
-      .run(name || (username ? '@' + username : CH[channel] + ' client'), messenger, `[${CH[channel]}] ${text}`, lang === 'ru' ? 'ru' : 'en', channel);
+    const info = db.prepare(`INSERT INTO leads (kind, name, phone, messenger, message, lang, utm_source, utm_medium) VALUES ('chatbot', ?, ?, ?, ?, ?, ?, 'messenger')`)
+      .run(name || (username ? '@' + username : CH[channel] + ' client'), phone || null, messenger, `[${CH[channel]}] ${text}`, lang === 'ru' ? 'ru' : 'en', channel);
     leadId = Number(info.lastInsertRowid);
     await crm.onCreated(leadId, CH[channel]).catch(e => console.warn('[inbox] crm: ' + e.message));
     try { require('./notify').forwardLead(crm.getLead(leadId)); } catch {}
@@ -82,6 +82,8 @@ async function deliver(channel, peer, text) {
     if (!S.alerts_line_token) throw new Error('LINE is not connected');
     const r = await fetch('https://api.line.me/v2/bot/message/push', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + S.alerts_line_token }, body: JSON.stringify({ to: peer, messages: [{ type: 'text', text: text.slice(0, 4900) }] }), signal: AbortSignal.timeout(10000) });
     if (!r.ok) throw new Error('LINE ' + r.status + ' ' + (await r.text().catch(() => '')).slice(0, 200));
+  } else if (['facebook', 'instagram', 'whatsapp'].includes(channel)) {
+    await require('./crm-channels').deliver(channel, peer, text);
   } else throw new Error('Unknown channel');
 }
 

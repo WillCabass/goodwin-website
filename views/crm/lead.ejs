@@ -32,6 +32,11 @@
       <% } %>
     </div>
 
+    <div class="ltags" id="tags">
+      <% for (const t of tags) { %><form method="post" action="/crm/leads/<%= l.id %>/tags" class="tag" style="--tg:<%= t.color %>"><a href="/crm?tag=<%= t.id %>" translate="no"><%= t.name %></a><button name="remove" value="<%= t.id %>" title="Remove tag" aria-label="Remove tag">×</button></form><% } %>
+      <form method="post" action="/crm/leads/<%= l.id %>/tags" class="tag-add"><input name="name" list="lead-tag-list" placeholder="+ Tag" aria-label="Add tag" autocomplete="off"><datalist id="lead-tag-list"><% for (const t of allTags) { if (!tags.some(x => x.id === t.id)) { %><option value="<%= t.name %>"><% } } %></datalist></form>
+    </div>
+
     <form method="post" action="/crm/leads/<%= l.id %>" class="fields" data-dirty>
       <h3>Client</h3>
       <label class="fr"><span>Name</span><input name="name" value="<%= l.name || '' %>"></label>

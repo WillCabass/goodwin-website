@@ -8,11 +8,11 @@
       <span class="th-r"><time class="muted small"><%= fmtDate(t.last.created_at, 'short') %></time><span class="chip"><%= CH[t.channel] %></span><% if (t.unread) { %><i class="cnt"><%= t.unread %></i><% } %></span>
     </a>
     <% } %>
-    <% if (!threads.length) { %><div class="empty"><%- icon('chat') %><p>No chats yet. When clients write to your Telegram bot or LINE account, the conversations appear here.</p><% if (canSettings) { %><a class="lnk" href="/admin/crm/inbox">Set up in the site admin</a><% } %></div><% } %>
+    <% if (!threads.length) { %><div class="empty"><%- icon('chat') %><p>No chats yet. When clients write to your Facebook page, Instagram, WhatsApp, Telegram bot or LINE, the conversations appear here.</p><% if (canSettings) { %><a class="lnk" href="/crm/channels">Connect channels</a><% } %></div><% } %>
   </aside>
   <section class="th-view">
     <% if (sel) { %>
-    <header class="th-h"><a class="lnk th-back" href="/crm/chats"><%- icon('left') %></a><b><%= sel.name %></b><span class="chip"><%= CH[sel.channel] %></span><% if (sel.lead) { %><a class="b sm" href="/crm/leads/<%= sel.lead.id %>"><span>Open lead</span></a><% } %></header>
+    <header class="th-h"><a class="lnk th-back" href="/crm/chats"><%- icon('left') %></a><b><%= sel.name %></b><span class="chip"><%= CH[sel.channel] %></span><% if (win !== null) { %><span class="win <%= win ? '' : 'closed' %>" title="Meta lets you answer freely within 24 hours of the client's last message"><% if (win) { %><span>Reply window</span>: <b><%= win %></b> <span>h left</span><% } else { %><span>Reply window closed</span><% } %></span><% } %><% if (sel.lead) { %><a class="b sm" href="/crm/leads/<%= sel.lead.id %>"><span>Open lead</span></a><% } %></header>
     <div class="feed">
       <% for (const m of sel.msgs) { %><div class="fd msg <%= m.dir %>"><div class="fd-m"><b><%= m.dir === 'in' ? (m.peer_name || sel.name) : (m.author || 'Agent') %></b><time><%= fmtDate(m.created_at, 'short') %> <%= fmtDate(m.created_at, 'time') %></time></div><div class="fd-t"><%= m.text %></div><% if (m.error) { %><div class="err small"><%= m.error %></div><% } %></div><% } %>
       <div id="feed-end"></div>

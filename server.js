@@ -38,6 +38,7 @@ require('./src/lib/listing-extras'); // price history trigger + verified column,
 app.use(require('./src/lib/domain').middleware); // Admin → SEO → Domain & SSL: main host, https, HSTS
 app.use(redirects.middleware); // Admin → SEO → Redirects, plus trailing-slash cleanup
 app.use('/api/alerts', require('./src/routes/alerts-api')); // saved searches + Telegram/LINE webhooks (own body parsers)
+app.use('/api/crm-channels', require('./src/routes/crm-channels-api')); // CRM chats: Messenger / Instagram / WhatsApp / TikTok leads (raw body)
 
 app.use(security.sameOrigin); // CSRF: admin/account POSTs only from our own pages
 app.use(express.urlencoded({ extended: true, limit: '2mb' }));
