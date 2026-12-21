@@ -104,7 +104,8 @@ router.post('/users/save', upload.single('photo'), async (req, res) => {
   const cur = id ? getUser(id) : null;
   if (id && !cur) return res.redirect('/admin/users');
   const v = { name: String(b.name || '').trim(), email: String(b.email || '').toLowerCase().trim(), role: perms.role(b.role) ? b.role : (cur?.role || 'agent'),
-    phone: b.phone || null, whatsapp: b.whatsapp || null, line_id: b.line_id || null, languages: b.languages || null, active: b.active ? 1 : 0 };
+    phone: b.phone || null, whatsapp: b.whatsapp || null, line_id: b.line_id || null, languages: b.languages || null, active: b.active ? 1 : 0,
+    title_en: b.title_en || null, title_ru: b.title_ru || null, bio_en: b.bio_en || null, bio_ru: b.bio_ru || null, public_profile: b.public_profile ? 1 : 0 };
   const back = () => res.redirect('/admin/users' + (id ? '?edit=' + id : '?new=1'));
   if (!v.name || !validEmail(v.email)) { flash(req, 'Enter a name and a valid email.'); return back(); }
   // Never lock the agency out: keep at least one active administrator.

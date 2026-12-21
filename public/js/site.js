@@ -45,7 +45,7 @@
     e.preventDefault();
     const btn = f.querySelector('button[type=submit]');
     const data = Object.fromEntries(new FormData(f).entries());
-    Object.assign(data, attr(), { page_url: location.href, lang: LANG, agent_ref: agentRef() }, window.gwTrack ? window.gwTrack.ids() : {});
+    Object.assign(data, attr(), { page_url: location.href, lang: LANG, agent_ref: data.agent_ref_fixed || agentRef() }, window.gwTrack ? window.gwTrack.ids() : {});
     btn.disabled = true;
     try {
       const r = await fetch('/api/leads', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
@@ -82,7 +82,14 @@
     ids = ids.includes(id) ? ids.filter(x => x !== id) : [id, ...ids];
     favs.set(ids); paintFavs();
     if (ids.includes(id)) track('add_to_wishlist', { id: refOf(b, id), listing_id: id }); else beacon('unfav', id);
+    if (document.body.dataset.buyer) syncFavs({ id, on: ids.includes(id) });
   });
+  // signed-in buyer: favourites live in the account too (merge local ones once per page load)
+  function syncFavs(body) {
+    return fetch('/api/account/favs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      .then(r => r.json()).then(j => { if (j.ok && Array.isArray(j.ids)) { favs.set(j.ids); paintFavs(); } }).catch(() => {});
+  }
+  if (document.body.dataset.buyer) syncFavs({ merge: favs.get() });
   paintFavs();
 
   // ---- compare (max 4) ----

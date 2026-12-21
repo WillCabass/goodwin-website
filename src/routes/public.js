@@ -105,7 +105,7 @@ router.get('/property/:slug', (req, res, next) => {
   db.prepare('UPDATE listings SET views = views + 1 WHERE id=?').run(l.id);
   require('../lib/insights').view(req, l.id); // dashboard: who looks at what (hot leads, "viewed but nobody writes")
   const photos = db.prepare('SELECT * FROM listing_photos WHERE listing_id=? ORDER BY sort, id').all(l.id);
-  const agent = l.agent_id ? db.prepare('SELECT id,name,phone,whatsapp,line_id,languages,photo FROM users WHERE id=?').get(l.agent_id) : null;
+  const agent = l.agent_id ? db.prepare("SELECT id,name,phone,whatsapp,line_id,languages,photo,CASE WHEN ref_code<>'' AND public_profile=1 AND role<>'admin' THEN ref_code END AS profile FROM users WHERE id=?").get(l.agent_id) : null;
   const project = l.project_id ? db.prepare('SELECT * FROM projects WHERE id=?').get(l.project_id) : null;
   const similar = search({ deal: l.deal === 'rent' ? 'rent' : 'sale', type: l.type, area: l.area_slug, per: 5 }).rows.filter(x => x.id !== l.id).slice(0, 4);
   const projectUnits = project ? db.prepare(`SELECT COUNT(*) n FROM listings WHERE project_id=? AND status='published'`).get(project.id).n : 0;
@@ -178,11 +178,11 @@ router.get('/favorites', (req, res) => res.render('collection-client', { title: 
 router.get('/compare', (req, res) => res.render('collection-client', { title: res.locals.t.compare, mode: 'compare', robots: 'noindex, follow' }));
 router.get('/list-your-property', (req, res) => res.render('list-property', { title: res.locals.t.list_property, areas: areasList() }));
 router.get('/contact', (req, res) => {
-  const team = db.prepare(`SELECT id,name,phone,whatsapp,line_id,languages,photo FROM users WHERE active=1 ORDER BY id`).all();
+  const team = teamList();
   res.render('contact', { title: res.locals.t.contact, team });
 });
 const PAGES = require('../content/pages');
-function teamList() { return db.prepare(`SELECT id,name,phone,whatsapp,line_id,languages,photo FROM users WHERE active=1 AND role IN ('agent','manager') ORDER BY id`).all(); }
+function teamList() { return db.prepare(`SELECT id,name,phone,whatsapp,line_id,languages,photo,CASE WHEN ref_code<>'' AND public_profile=1 AND role<>'admin' THEN ref_code END AS profile FROM users WHERE active=1 AND role IN ('agent','manager') ORDER BY id`).all(); }
 router.get('/about', (req, res) => {
   const c = PAGES.about[res.locals.lang] || PAGES.about.en;
   const total = db.prepare(`SELECT COUNT(*) n FROM listings WHERE status IN ('published','reserved')`).get().n;

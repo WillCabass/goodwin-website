@@ -35,7 +35,7 @@
 <%- settings.head_code || '' %>
 <%- typeof headExtra !== 'undefined' ? headExtra : '' %>
 </head>
-<body data-lang="<%= lang %>" data-cur="<%= cur %>"<% if (typeof l !== 'undefined' && l && l.id && l.deal) { %> data-listing="<%= l.id %>"<% } %>>
+<body data-lang="<%= lang %>" data-cur="<%= cur %>"<% if (locals.buyer) { %> data-buyer="1"<% } %><% if (typeof l !== 'undefined' && l && l.id && l.deal) { %> data-listing="<%= l.id %>"<% } %>>
 <div class="prog" aria-hidden="true"></div>
 <header class="hd">
   <div class="w">
@@ -65,6 +65,7 @@
       <select class="cur" aria-label="Currency" onchange="setCur(this.value)">
         <% for (const c of Object.keys(CURRENCIES)) { %><option value="<%= c %>" <%= c === cur ? 'selected' : '' %>><%= CURRENCIES[c] %> <%= c %></option><% } %>
       </select>
+      <% if (settings.buyer_accounts !== '0') { %><a class="ic-btn acc-ic<%= locals.buyer ? ' on' : '' %>" href="<%= u('/account') %>" aria-label="<%= lang==='ru' ? 'Личный кабинет' : 'My account' %>"><%- icon('user') %></a><% } %>
       <a class="ic-btn" href="<%= u('/favorites') %>" aria-label="<%= t.favorites %>"><%- icon('heart') %><span class="fav-count" hidden>0</span></a>
       <a class="btn btn-w sm hide-m" href="https://wa.me/<%= settings.whatsapp %>" target="_blank" rel="noopener" data-track="whatsapp"><%- icon('chat') %> WhatsApp</a>
       <button class="ic-btn burger" type="button" aria-label="Menu" data-menu><%- icon('menu') %></button>

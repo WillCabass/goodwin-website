@@ -31,7 +31,7 @@ function sitemapEntries(settings = getSettings()) {
   const on = k => settings[k] !== '0';
   const out = []; // { path, lastmod, images, priority, changefreq }
   const add = (path, extra = {}) => out.push({ path, ...extra });
-  ['/', '/buy', '/rent', '/projects', '/areas', '/about', '/guide', '/list-your-property', '/contact'].forEach(p => add(p, { priority: p === '/' ? 1 : 0.8, changefreq: 'daily' }));
+  ['/', '/buy', '/rent', '/projects', '/areas', '/about', '/guide', '/list-your-property', '/contact', '/agents'].forEach(p => add(p, { priority: p === '/' ? 1 : 0.8, changefreq: 'daily' }));
   for (const c of require('../lib/search').liveCollections()) add('/collections/' + c, { changefreq: 'daily' }); // only non-empty
 
   if (on('seo_sitemap_landings')) {

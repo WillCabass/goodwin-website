@@ -73,8 +73,16 @@ router.get('/auth/:provider', (req, res) => {
   req.session.save(() => res.redirect(url));
 });
 router.get('/auth/:provider/callback', async (req, res) => {
+  const buyer = req.session.oauth && req.session.oauth.purpose === 'buyer';
   try {
-    const r = oauth.resolveUser(await oauth.finish(req, req.params.provider));
+    const g = await oauth.finish(req, req.params.provider);
+    if (g.purpose === 'buyer') { // a site visitor signing in to /account
+      const BA = require('../lib/buyer-account');
+      const b = BA.upsert({ email: g.email, name: g.name, photo: g.picture, provider: g.provider, lang: g.lang }, req);
+      BA.setCookie(res, b.id);
+      return res.redirect((g.lang === 'ru' ? '/ru' : '') + (g.back && /^\/[a-z0-9/_-]*$/i.test(g.back) ? g.back : '/account') + '?signed=1');
+    }
+    const r = oauth.resolveUser(g);
     if (r.pending) {
       req.session.loginNotice = 'Your access request was received. An admin has to activate your account in Team before you can sign in.';
       return res.redirect('/admin/login');
@@ -83,6 +91,7 @@ router.get('/auth/:provider/callback', async (req, res) => {
   } catch (e) {
     if (!(e instanceof oauth.AuthError)) console.error(e);
     req.session.loginError = e instanceof oauth.AuthError ? e.message : 'Sign-in failed';
+    if (buyer) return res.redirect('/account?error=' + encodeURIComponent(req.session.loginError));
     res.redirect('/admin/login');
   }
 });

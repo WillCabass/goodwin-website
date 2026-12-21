@@ -72,6 +72,7 @@ app.use((req, res, next) => {
   res.locals.moneyIn = (v, c, o) => money(v, c, res.locals.settings, o);
   // listing trust badges: "Verified" and "Good price" (src/lib/listing-extras.js)
   const LX = require('./src/lib/listing-extras');
+  res.locals.buyer = require('./src/lib/buyer-account').current(req); // signed-in site visitor (/account)
   res.locals.lx = { verified: l => LX.verified(l, res.locals.settings), goodPrice: l => LX.goodPrice(l, res.locals.settings) };
   next();
 });
@@ -94,7 +95,7 @@ for (const lang of LANGS.slice().reverse()) {
     res.locals.altUrl = (l) => ((l === 'en' ? '' : '/' + l) + rest).replace(/\/(\?|$)/, '$1') || '/';
     attachSeo(req, res);
     next();
-  }, require('./src/routes/public'), require('./src/routes/buyers')); // buyers: /tools, PDF, alert confirm/unsubscribe
+  }, require('./src/routes/public'), require('./src/routes/buyers'), require('./src/routes/account')); // account: buyer login, favourites; /agents profiles // buyers: /tools, PDF, alert confirm/unsubscribe
 }
 
 app.use((req, res) => {

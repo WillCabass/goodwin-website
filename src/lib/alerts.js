@@ -492,5 +492,5 @@ async function onLineEvents(events) {
 
 module.exports = {
   channels, filtersFromUrl, urlFor, label, countMatches, create, byToken, activate, unsubscribe, runOnce, start,
-  onTelegramUpdate, connectTelegram, lineSignatureOk, onLineEvents, testEmail, tgToken, newMatches,
+  onTelegramUpdate, connectTelegram, lineSignatureOk, onLineEvents, testEmail, tgToken, newMatches, mailer,
 };

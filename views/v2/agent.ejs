@@ -1,0 +1,40 @@
+<%- include('partials/head') %>
+<% const R = lang === 'ru'; const bio = R ? (a.bio_ru || a.bio_en) : (a.bio_en || a.bio_ru);
+   const wa = a.whatsapp || settings.whatsapp, line = a.line_id || settings.line_id, phone = a.phone || settings.phone; %>
+<section class="phero">
+  <span class="glow a"></span><span class="gridbg"></span>
+  <div class="w">
+    <div class="crumbs"><a href="<%= u('/') %>"><%= t.home %></a><%- icon('right') %><a href="<%= u('/agents') %>"><%= R ? 'Агенты' : 'Agents' %></a><%- icon('right') %><%= a.name %></div>
+    <div class="ag-hero">
+      <img src="<%= img(a.photo) %>" alt="<%= a.name %>">
+      <div>
+        <h1 class="h1"><%= seo.h1 || a.name %></h1>
+        <p class="lead" style="margin:6px 0 12px"><%= (R ? a.title_ru : a.title_en) || (R ? 'Агент по недвижимости' : 'Property agent') %> · <%= settings.company_name %></p>
+        <div class="ag-stats">
+          <% if (a.languages) { %><span><%- icon('globe') %> <%= a.languages %></span><% } %>
+          <span><%- icon('home') %> <%= listings.total %> <%= R ? 'объектов' : 'listings' %></span>
+          <% if (done) { %><span><%- icon('check') %> <%= done %> <%= R ? 'закрытых сделок' : 'closed deals' %></span><% } %>
+        </div>
+        <div class="c-btns ag-btns">
+          <a class="btn btn-w sheen" href="https://wa.me/<%= wa %>?agent=<%= a.ref_code %>" target="_blank" rel="noopener" data-track="whatsapp"><%- icon('chat') %> WhatsApp</a>
+          <a class="btn btn-l" href="https://line.me/R/ti/p/<%= encodeURIComponent(line) %>" target="_blank" rel="noopener" data-track="line">LINE</a>
+          <a class="btn btn-s" href="tel:<%= String(phone).replace(/\s/g,'') %>" data-track="call"><%- icon('phone') %> <%= phone %></a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<div class="w l-wrap ag-wrap"><div class="detail">
+  <div>
+    <% if (bio) { %><section class="blk"><h2><%= R ? 'Об агенте' : 'About' %></h2><div class="descr"><%- esc(bio).replace(/\n/g, '<br>') %></div></section><% } %>
+    <section class="blk"><h2><%= R ? 'Объекты агента' : 'Listings' %></h2>
+      <% if (listings.rows.length) { %><div class="grid g2"><%- include('partials/cards', { rows: listings.rows }) %></div>
+      <% if (listings.total > listings.rows.length) { %><p class="small muted"><%= R ? `Показаны ${listings.rows.length} из ${listings.total}. Напишите агенту, он пришлёт остальные.` : `Showing ${listings.rows.length} of ${listings.total}. Message the agent for the rest.` %></p><% } %>
+      <% } else { %><p class="muted"><%= R ? 'Сейчас у агента нет опубликованных объектов, но он подберёт варианты по вашему запросу.' : 'No published listings right now, but the agent will find options for your request.' %></p><% } %>
+    </section>
+  </div>
+  <aside><div class="panel sticky">
+    <%- include('partials/lead-form', { leadOpts: { kind: 'request', title: R ? `Написать: ${a.name.split(' ')[0]}` : `Message ${a.name.split(' ')[0]}`, email: false, agentRef: a.ref_code, message: R ? 'Здравствуйте! Ищу недвижимость в Паттайе.' : 'Hi! I am looking for property in Pattaya.' } }) %>
+  </div></aside>
+</div></div>
+<%- include('partials/foot', { ctaBg: 'var(--bg)' }) %>

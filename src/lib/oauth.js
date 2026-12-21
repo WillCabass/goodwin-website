@@ -154,15 +154,16 @@ function redirectUri(req, id) {
 const b64url = buf => buf.toString('base64url');
 
 // Step 1: consent URL; state/nonce/PKCE verifier are kept in the session.
-function startUrl(req, id) {
+// opts.purpose = 'buyer' → a site visitor signs in to /account (same callback URL; the admin route hands it over)
+function startUrl(req, id, opts = {}) {
   const p = provider(id);
   if (!p || !p.enabled) return null;
   const state = b64url(crypto.randomBytes(24)), nonce = b64url(crypto.randomBytes(24)), verifier = b64url(crypto.randomBytes(32));
-  req.session.oauth = { provider: id, state, nonce, verifier, at: Date.now() };
+  req.session.oauth = { provider: id, state, nonce, verifier, at: Date.now(), purpose: opts.purpose || 'team', back: opts.back || null, lang: opts.lang || null };
   const q = new URLSearchParams({
     client_id: p.clientId, redirect_uri: redirectUri(req, id), response_type: 'code', scope: p.scope, state, nonce,
     code_challenge: b64url(crypto.createHash('sha256').update(verifier).digest()), code_challenge_method: 'S256',
-    ...p.authParams(p, policy()),
+    ...(opts.purpose === 'buyer' ? (id === 'google' ? { prompt: 'select_account' } : {}) : p.authParams(p, policy())),
   });
   return `${p.authUrl(p)}?${q}`;
 }
@@ -196,7 +197,7 @@ async function finish(req, id) {
   if (!aud.includes(p.clientId) || !(claims.exp > Date.now() / 1000) || claims.nonce !== saved.nonce) throw new AuthError(`Invalid ${p.label} token`);
   const who = p.identity(claims, p, tok.id_token);
   const email = String(who.email).toLowerCase().trim();
-  return { provider: id, label: p.label, sub: String(who.sub), email, name: who.name || email.split('@')[0], picture: who.picture || null };
+  return { provider: id, label: p.label, sub: String(who.sub), email, name: who.name || email.split('@')[0], picture: who.picture || null, purpose: saved.purpose || 'team', back: saved.back, lang: saved.lang };
 }
 
 // Step 3: find or create the CMS user. Returns { user } or { pending: true }.

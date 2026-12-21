@@ -163,6 +163,7 @@ module.exports = {
       'Status “Invited” means they haven\'t used the link yet. Open the person and press “New invitation link” if it got lost.',
       'There is always at least one active Administrator: the CMS won\'t let you switch off or demote the last one.',
       'Lost phone? Open the person and tick “Reset two-step sign-in”.',
+      'Public profile: each agent gets a page on the site, /agents/<personal link code>, with photo, languages, “About” text and their listings. Requests from that page go straight to the agent. Switch “Public profile” off to hide it.',
     ],
   },
   'admin/roles': {
