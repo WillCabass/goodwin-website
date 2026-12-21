@@ -17,7 +17,7 @@
         </div>
       </div>
       <div class="hero-photo r" style="--d:.15s">
-        <img src="/img/hero-pattaya.webp" alt="Pattaya" fetchpriority="high">
+        <%# the photo is hidden on phones/tablets (≤960px): an empty source there stops the 160 KB download %><picture><source media="(max-width: 960px)" srcset="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="><img src="/img/hero-pattaya.webp" alt="Pattaya" fetchpriority="high" width="1280" height="853"></picture>
         <div class="float-card fc2"><span class="dot"><%- icon('star') %></span><div><b><%= settings.google_rating %></b><small class="muted"><%= settings.google_reviews %> <%= t.reviews %></small></div></div>
         <% if (top) { %><a class="float-card fc3" href="<%= u('/property/' + top.slug) %>"><div><small><%= R ? 'Объект недели' : 'Pick of the week' %> · <%= top.ref %></small><b><%= money(top.price_sale || top.price_rent) %></b></div><span class="btn btn-c xs"><%- icon('arrow') %></span></a><% } %>
       </div>

@@ -4,7 +4,7 @@
    const gone = ['sold','rented'].includes(l.status); %>
 <article class="lc spot <%= ['sold','rented','reserved'].includes(l.status) ? 'is-' + l.status : '' %>" data-id="<%= l.id %>"><span class="sp"></span>
   <a class="lc-img" href="<%= u('/property/' + l.slug) %>" <% if (gone) { %>data-st="<%= t[l.status] || l.status %>"<% } %>>
-    <img src="<%= img(l.cover) %>" alt="<%= title %>" loading="lazy" width="640" height="480">
+    <img src="<%= img(l.cover) %>" alt="<%= title %>" <%- typeof eagerImg !== 'undefined' && eagerImg ? 'fetchpriority="high"' : 'loading="lazy"' %> decoding="async" width="640" height="480">
     <div class="lc-badges">
       <% if (l.status === 'reserved') { %><span class="bdg dim"><%= t.reserved %></span><% } %>
       <% if (l.hot) { %><span class="bdg hot"><%- icon('flame') %><%= t.hot %></span><% } %>

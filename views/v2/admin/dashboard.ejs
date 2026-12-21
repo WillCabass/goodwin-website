@@ -1,5 +1,5 @@
 <%- include('_head') %>
-<link rel="stylesheet" href="/css/dash.css">
+<link rel="stylesheet" href="<%= asset('/css/dash.css') %>">
 <% const D = dash, L = D.layout, h = new Date().getHours(), K = D.kpis || {}, M = D.fmtMoney, H = D.human;
    const sysText = t => String(t || '').replace(/\{\{(.*?)\}\}/g, (m, ts) => ts ? fmtDate(ts, 'short') : '—');
    const pctTxt = v => v == null ? '—' : v + '%'; %>
@@ -132,5 +132,5 @@
 </section>
 <% } %>
 </div>
-<script src="/js/dash.js" defer></script>
+<script src="<%= asset('/js/dash.js') %>" defer></script>
 <%- include('_foot') %>

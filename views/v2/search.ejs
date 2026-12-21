@@ -1,4 +1,4 @@
-<% const footExtra = `<link rel="stylesheet" href="/vendor/leaflet/leaflet.css"><script src="/vendor/leaflet/leaflet.js" defer></script>`; %>
+<% const footExtra = ''; %>
 <%- include('partials/head') %>
 <%
   const R = lang === 'ru';
@@ -100,7 +100,7 @@
     <% if (alertChannels.email || alertChannels.telegram || alertChannels.line) { %><div class="al-strip"><p><%- icon('bell') %> <%= R ? 'Получайте новые объекты по этому поиску первыми' : 'Be the first to see new listings for this search' %> <span class="muted small">(<%= ['email', 'telegram', 'line'].filter(k => alertChannels[k]).map(k => k === 'email' ? 'Email' : k === 'line' ? 'LINE' : 'Telegram').join(' · ') %>)</span></p><button type="button" class="btn btn-t sm al-btn" data-alert-open><%= R ? 'Подписаться' : 'Get alerts' %></button></div><% } %>
     <div id="map" class="map" hidden data-api="/api/map<%= qs({deal, type: seoType || query.type, area: area ? area.slug : query.area, collection, lang, page: "", sort: ""}) %>" data-prefix="<%= u('/property/') %>"></div>
     <% if (result.rows.length) { %>
-    <div class="grid g3" id="list"><%- include('partials/cards', { rows: result.rows }) %></div>
+    <div class="grid g3" id="list"><%- include('partials/cards', { rows: result.rows, eager: 3 }) %></div>
     <% } else { %>
     <div class="empty"><%- icon('search') %><p><%= t.no_results %></p></div>
     <% } %>
@@ -123,4 +123,4 @@
   </section>
 </div>
 <%- include('partials/alert-modal') %>
-<%- include('partials/foot', { footExtra: footExtra + '<script src="/js/buyers.js" defer></script>' }) %>
+<%- include('partials/foot', { footExtra: footExtra + '<script src="' + asset('/js/buyers.js') + '" defer></script>' }) %>

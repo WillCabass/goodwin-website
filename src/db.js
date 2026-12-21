@@ -82,6 +82,7 @@ CREATE TABLE IF NOT EXISTS listings (
   published_at TEXT
 );
 CREATE INDEX IF NOT EXISTS ix_listings_search ON listings(status, deal, type, area_id);
+CREATE INDEX IF NOT EXISTS ix_listings_project ON listings(project_id, status);
 
 CREATE TABLE IF NOT EXISTS listing_photos (
   id INTEGER PRIMARY KEY,
@@ -89,6 +90,8 @@ CREATE TABLE IF NOT EXISTS listing_photos (
   file TEXT NOT NULL,
   sort INTEGER DEFAULT 0
 );
+-- cover photo + photo count are looked up per listing on every list page: without this index each lookup scans all photos
+CREATE INDEX IF NOT EXISTS ix_listing_photos_listing ON listing_photos(listing_id, sort, id);
 
 CREATE TABLE IF NOT EXISTS leads (
   id INTEGER PRIMARY KEY,

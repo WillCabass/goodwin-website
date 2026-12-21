@@ -132,6 +132,14 @@
   // drop empty params from the filter form for clean URLs
   $$('form[data-filters]').forEach(f => f.addEventListener('submit', () => $$('select,input', f).forEach(i => { if (!i.value) i.disabled = true; })));
 
+  // ---- Leaflet is loaded only when a map is about to be shown (saves ~45 KB JS + map tiles on every page view) ----
+  let leafletP = null;
+  const loadLeaflet = () => leafletP || (leafletP = new Promise((resolve, reject) => {
+    if (window.L) return resolve(window.L);
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/vendor/leaflet/leaflet.css'; document.head.appendChild(css);
+    const s = document.createElement('script'); s.src = '/vendor/leaflet/leaflet.js'; s.onload = () => resolve(window.L); s.onerror = reject; document.head.appendChild(s);
+  }));
+
   // ---- map view on search page ----
   const mapEl = $('#map');
   let mapInit = false;
@@ -139,8 +147,9 @@
     $$('[data-view]').forEach(x => x.classList.toggle('on', x === b));
     const isMap = b.dataset.view === 'map';
     mapEl.hidden = !isMap;
-    if (isMap && !mapInit && window.L) {
+    if (isMap && !mapInit) {
       mapInit = true;
+      loadLeaflet().then(() => {
       const map = L.map(mapEl).setView([12.92, 100.88], 12);
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(map);
       fetch(mapEl.dataset.api).then(r => r.json()).then(items => {
@@ -150,25 +159,29 @@
           const p = it.price_sale || it.price_rent;
           const label = p >= 1e6 ? '฿' + (p / 1e6).toFixed(1) + 'M' : '฿' + Math.round(p / 1e3) + 'K';
           const icon = L.divIcon({ className: '', html: `<span class="map-pin">${label}</span>`, iconSize: null });
-          const img = it.cover ? (/^(\/|https?:)/.test(it.cover) ? it.cover : `/uploads/${it.cover}-sm.webp`) : '/img/placeholder.svg';
+          const img = it.cover ? (/^(\/|https?:)/.test(it.cover) ? it.cover.replace(/^(https:\/\/sites-img\.nestopa\.com\/[^?]+)\?.*$/, '$1?w=480&q=75') : `/uploads/${it.cover}-sm.webp`) : '/img/placeholder.svg';
           L.marker([it.lat, it.lng], { icon }).addTo(map).bindPopup(`<a class="map-pop" href="${mapEl.dataset.prefix}${it.slug}"><img src="${img}" alt=""><b>${label}</b><br>${it.title.replace(/</g, '&lt;')}<br><small>${it.ref} · ${it.beds} BR · ${it.size || ''} m²</small></a>`);
           pts.push([it.lat, it.lng]);
         });
         if (pts.length) map.fitBounds(pts, { padding: [30, 30], maxZoom: 15 });
       });
+      }).catch(() => { mapInit = false; });
     }
   }));
 
   // ---- single map on listing/project ----
   const lm = $('#lmap');
   if (lm) {
-    const init = () => {
-      if (!window.L) return setTimeout(init, 200);
+    const init = () => loadLeaflet().then(() => {
       const m = L.map(lm, { scrollWheelZoom: false }).setView([+lm.dataset.lat, +lm.dataset.lng], 15);
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(m);
       L.circle([+lm.dataset.lat, +lm.dataset.lng], { radius: 150, color: '#00a89e' }).addTo(m);
-    };
-    init();
+    });
+    // start loading a little before the map scrolls into view
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); init(); } }, { rootMargin: '400px' });
+      io.observe(lm);
+    } else init();
   }
 
   // ---- gallery lightbox ----

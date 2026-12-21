@@ -23,11 +23,31 @@ function removeImage(id) {
   }
 }
 
+// Photos still on the old site's image CDN (until `photos:localize` copies them) are stored as
+// …webp?w=1920&q=90. The CDN resizes on the fly, so ask it for the size the page shows:
+// cards get 640 px (~40 KB instead of ~250 KB), the big gallery photo 1600 px.
+const CDN = /^https:\/\/sites-img\.nestopa\.com\//;
+const CDN_W = { sm: 640, md: 960, lg: 1600 };
+function cdnSized(url, size) {
+  const u = new URL(url);
+  u.searchParams.set('w', String(CDN_W[size] || CDN_W.sm));
+  u.searchParams.set('q', size === 'sm' ? '75' : '80');
+  return u.toString();
+}
+
 // /uploads/<id>-sm.webp ; ids starting with "/" or "http" are used as-is.
 function src(id, size = 'sm') {
   if (!id) return '/img/placeholder.svg';
+  if (CDN.test(id)) { try { return cdnSized(id, size); } catch { return id; } }
   if (id.startsWith('/') || id.startsWith('http')) return id;
   return `/uploads/${id}-${size}.webp`;
 }
+// srcset for a photo shown large on desktop and full-width on phones (the browser picks the smallest that is sharp)
+function srcset(id) {
+  if (!id) return '';
+  if (CDN.test(id)) { try { return ['sm', 'md', 'lg'].map(s => `${cdnSized(id, s)} ${CDN_W[s]}w`).join(', '); } catch { return ''; } }
+  if (id.startsWith('/') || id.startsWith('http')) return '';
+  return `${src(id, 'sm')} 640w, ${src(id, 'lg')} 1600w`;
+}
 
-module.exports = { processImage, removeImage, src, UPLOAD_DIR };
+module.exports = { processImage, removeImage, src, srcset, UPLOAD_DIR };
