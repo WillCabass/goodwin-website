@@ -2,7 +2,7 @@
 <div class="topbar"><h1>🔔 Buyers</h1></div>
 <nav class="subnav">
   <a href="/admin/buyers" class="<%= tab==='alerts'?'on':'' %>">Saved searches</a>
-  <% if (me.role === 'admin') { %><a href="/admin/buyers?tab=channels" class="<%= tab==='channels'?'on':'' %>">Channels (email, Telegram, LINE)</a>
+  <% if (can('settings')) { %><a href="/admin/buyers?tab=channels" class="<%= tab==='channels'?'on':'' %>">Channels (email, Telegram, LINE)</a>
   <a href="/admin/buyers?tab=pdf" class="<%= tab==='pdf'?'on':'' %>">PDF & calculators</a><% } %>
 </nav>
 <% const chOn = ch.email || ch.telegram || ch.line;
@@ -11,7 +11,7 @@
 
 <% if (tab === 'alerts') { %>
 <% if (!chOn) { %><div class="card"><p class="status-line"><span class="warn">⚠️ <span class="hl-en">No alert channel is set up yet, so the “Get alerts” button is hidden on the site.</span><span class="hl-ru">Ни один канал ещё не настроен, поэтому кнопка «Подписаться» на сайте скрыта.</span></span>
-  <% if (me.role === 'admin') { %><a class="btn" href="/admin/buyers?tab=channels">Set up a channel →</a><% } %></p></div><% } %>
+  <% if (can('settings')) { %><a class="btn" href="/admin/buyers?tab=channels">Set up a channel →</a><% } %></p></div><% } %>
 <div class="cols wide2">
 <section>
   <div class="card p0">

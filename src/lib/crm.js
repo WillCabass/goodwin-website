@@ -265,7 +265,7 @@ async function sendHook(hook, l, event, attempt = 1) {
   recordDelivery('hook:' + hook.id, l.id, event, res, attempt);
   if (!res.ok && attempt < 3 && res.code !== 400 && res.code !== 404) {
     setTimeout(() => sendHook(hook, getLead(l.id) || l, event, attempt + 1).catch(() => {}), attempt * 60000).unref?.();
-  }
+  } else if (!res.ok) require('./tg-notify').integrationFailed('hook:' + hook.id, l.id, res.text || 'HTTP ' + res.code);
   return res;
 }
 
@@ -359,7 +359,7 @@ async function kommoCreate(l) {
 async function sendKommo(l) {
   let res;
   try { const id = await kommoCreate(l); if (id == null) return null; res = { ok: true, code: 200, text: `Kommo lead ${id}` }; logEvent(l.id, 'sync', `Sent to Kommo (lead ${id})`); }
-  catch (e) { res = { ok: false, code: 0, text: e.message }; logEvent(l.id, 'sync', `Kommo: ${e.message}`); }
+  catch (e) { res = { ok: false, code: 0, text: e.message }; logEvent(l.id, 'sync', `Kommo: ${e.message}`); require('./tg-notify').integrationFailed('kommo', l.id, e.message); }
   recordDelivery('kommo', l.id, 'lead.created', res, 1);
   return res;
 }
@@ -475,6 +475,7 @@ function update(leadId, patch, actor = 'system', opts = {}) {
   if (!opts.silent) {
     const l = getLead(leadId);
     for (const h of hooksFor(event)) sendHook(h, l, event).catch(() => {});
+    try { require('./tg-notify').onLeadChange(before, l, keys, actor); } catch (e) { console.error('crm: telegram', e.message); }
   }
   return getLead(leadId);
 }

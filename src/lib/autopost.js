@@ -264,7 +264,9 @@ async function sendPost(id) {
     if (!(e instanceof PostError)) console.error('autopost send:', e);
     db.prepare(`UPDATE social_posts SET status='error', error=? WHERE id=?`).run(String(e.message || e).slice(0, 500), id);
   }
-  return db.prepare('SELECT * FROM social_posts WHERE id=?').get(id);
+  const after = db.prepare('SELECT * FROM social_posts WHERE id=?').get(id);
+  try { require('./tg-notify').autopost(after, after.status === 'sent'); } catch {}
+  return after;
 }
 
 // ---------- connection tests ----------

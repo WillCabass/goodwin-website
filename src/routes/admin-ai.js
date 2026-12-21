@@ -8,7 +8,7 @@ const { livePreview, kindOf } = require('./admin-seo');
 const GUIDE = require('../content/setup-guide');
 
 const router = express.Router();
-const adminOnly = (req, res, next) => req.session.user.role === 'admin' ? next() : res.status(403).send('Admins only');
+const adminOnly = require('../lib/perms').need('ai'); // Admin → Users → Roles & rights → “AI settings”
 const flash = (req, msg) => { req.session.flash = msg; };
 const langPath = (l, p) => (l === 'en' ? p : '/' + l + (p === '/' ? '' : p));
 const guide = id => GUIDE.find(g => g.id === id);
@@ -213,9 +213,9 @@ function listingBrief(l, base) {
   return { id: l.id, ref: l.ref, title: l.title_en, title_ru: l.title_ru || undefined, deal: l.deal, type: l.type, bedrooms: l.bedrooms, size_sqm: l.area_sqm,
     price_thb: l.price_sale || undefined, rent_thb_month: l.price_rent || undefined, area: l.area_en, status: STATUS_TXT[l.status] || l.status, url: base + '/property/' + l.slug };
 }
-function replyContext(leadId, base, channel, tone) {
+function replyContext(leadId, base, channel, tone, req) {
   const lead = db.prepare('SELECT * FROM leads WHERE id=?').get(leadId);
-  if (!lead) throw Object.assign(new Error('Lead not found'), { status: 404 });
+  if (!lead || (req && !require('../lib/perms').canSeeLead(req.perms, req.me, lead))) throw Object.assign(new Error('Lead not found'), { status: 404 });
   const q = `SELECT l.*, a.name_en AS area_en FROM listings l LEFT JOIN areas a ON a.id=l.area_id`;
   const listing = lead.listing_id ? db.prepare(q + ' WHERE l.id=?').get(lead.listing_id) : null;
   let similar = [];
@@ -244,7 +244,7 @@ async function leadReply(req) {
   const channel = ['whatsapp', 'line', 'telegram', 'email', 'sms'].includes(b.channel) ? b.channel
     : /line/i.test(m) ? 'line' : /telegram/i.test(m) ? 'telegram' : !ld.phone && ld.email ? 'email' : 'whatsapp';
   const tone = ['friendly', 'formal', 'short'].includes(b.tone) ? b.tone : 'friendly';
-  const { lead, ctx } = replyContext(parseInt(b.lead_id || b.lead, 10), res_base(req), channel, tone === 'short' ? 'friendly, very short (max 60 words)' : tone);
+  const { lead, ctx } = replyContext(parseInt(b.lead_id || b.lead, 10), res_base(req), channel, tone === 'short' ? 'friendly, very short (max 60 words)' : tone, req);
   const out = await ai.leadReply(ctx);
   const byRef = new Map(ctx.similar.concat(ctx.listing ? [ctx.listing] : []).map(x => [String(x.ref), x]));
   const suggested = (out.suggested_refs || []).map(r => byRef.get(String(r))).filter(Boolean);
@@ -260,7 +260,7 @@ router.post('/lead-reply', express.json(), async (req, res) => {
 });
 router.get('/reply', async (req, res) => {
   const lead = db.prepare('SELECT * FROM leads WHERE id=?').get(req.query.lead);
-  if (!lead) return res.status(404).send('Lead not found');
+  if (!lead || !require('../lib/perms').canSeeLead(req.perms, req.me, lead)) return res.status(404).send('Lead not found');
   let r = null, error = null;
   if (req.query.go) { try { r = await leadReply(req); } catch (e) { error = e.message; } }
   res.render('admin/ai-reply', { title: 'Leads', lead, r, error, q: req.query, aiOn: ai.enabled() });

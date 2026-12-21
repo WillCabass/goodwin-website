@@ -16,7 +16,7 @@
   <a class="svc" href="#api"><span class="lg" style="background:#7a5af8">{}</span><span><b>API for any CRM</b><small class="<%= apiToken ? 'on' : 'off' %>"><%= apiToken ? '● Token created' : 'Not used' %></small></span></a>
   <a class="svc" href="#gads"><span class="lg" style="background:#34A853">G</span><span><b>Google Ads offline</b><small class="<%= gadsToken ? 'on' : 'off' %>"><%= gadsToken ? '● Feed ready' : 'Not set up' %></small></span></a>
   <a class="svc" href="#ads"><span class="lg" style="background:#1877F2">f</span><span><b>Stages to GA4 & Meta</b><small class="<%= analytics.ga4_id || analytics.meta_pixel_id ? 'on' : 'off' %>"><%= analytics.ga4_id || analytics.meta_pixel_id ? '● Sending' : 'Set up Analytics' %></small></span></a>
-  <a class="svc" href="/admin/settings#forms"><span class="lg" style="background:#2AABEE">T</span><span><b>Telegram alerts</b><small class="<%= on(s.telegram_bot_token) ? 'on' : 'off' %>"><%= on(s.telegram_bot_token) ? '● Connected' : 'In Settings' %></small></span></a>
+  <a class="svc" href="/admin/crm/telegram"><span class="lg" style="background:#2AABEE">T</span><span><b>Telegram notifications</b><small class="<%= on(s.telegram_bot_token) ? 'on' : 'off' %>"><%= on(s.telegram_bot_token) ? '● Connected' : 'Not connected' %></small></span></a>
 </div>
 
 <!-- ================= KOMMO ================= -->

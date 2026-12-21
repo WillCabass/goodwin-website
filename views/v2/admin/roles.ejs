@@ -1,0 +1,59 @@
+<%- include('_head', { section: 'team' }) %>
+<% const SHORT = { listings: { all: 'All', view: 'See all, edit own', own: 'Own only', none: '—' }, leads: { all: 'All', own: 'Assigned to them', none: '—' } }; %>
+<div class="phd">
+  <div><div class="eyebrow"><a href="/admin/users">Users</a> / Roles & rights</div><h1>Roles & rights</h1>
+    <p>A role is a set of rights. Give each person a role in <a href="/admin/users">Users</a>. Change a role here and it applies to everyone with it straight away.</p></div>
+  <div class="acts"><a class="btn acc" href="?edit=new"><%- icon('plus') %> New role</a></div>
+</div>
+
+<div class="cols" style="grid-template-columns:1.4fr 1fr">
+  <div style="overflow-x:auto">
+    <table class="rmx">
+      <thead><tr><th>What they can do</th><% for (const r of roles) { %><th><a href="?edit=<%= r.slug %>" style="color:inherit"><%= r.name %></a><br><span style="font-weight:400;text-transform:none;letter-spacing:0"><%= counts[r.slug] || 0 %> people</span></th><% } %></tr></thead>
+      <tbody>
+        <tr><td>Listings</td><% for (const r of roles) { %><td><%= SHORT.listings[r.perms.listings] %></td><% } %></tr>
+        <tr><td>Leads</td><% for (const r of roles) { %><td><%= SHORT.leads[r.perms.leads] %></td><% } %></tr>
+        <% for (const [k, [label]] of Object.entries(FLAGS)) { %><tr><td><%= label %></td><% for (const r of roles) { %><td><%- r.perms[k] ? '<span class="y">✓</span>' : '<span class="n">—</span>' %></td><% } %></tr><% } %>
+        <tr><td></td><% for (const r of roles) { %><td><a class="btn ghost sm" href="?edit=<%= r.slug %>"><%- icon('edit') %> Edit</a></td><% } %></tr>
+      </tbody>
+    </table>
+    <div class="help-tip" style="margin-top:24px">
+      <b>Typical setup for an agency</b><br>
+      Owner and one deputy: <b>Administrator</b>. Head of sales: <b>Sales manager</b>. Agents: <b>Agent</b>. Marketing person or agency: <b>Marketer</b>.
+      Want agents to see only their own listings? Edit “Agent” and set Listings to “Only own listings”.
+    </div>
+  </div>
+
+  <div>
+  <% if (edit) { const P = edit.perms, isAdm = edit.slug === 'admin'; %>
+    <form method="post" action="/admin/users/roles/save" class="f box" data-dirty>
+      <div class="blk-h"><h2><%= edit.slug ? edit.name : 'New role' %></h2><% if (edit.slug) { %><span class="tag"><%= counts[edit.slug] || 0 %> people</span><% } %></div>
+      <input type="hidden" name="slug" value="<%= edit.slug %>">
+      <label><span class="lb">Name *</span><input name="name" required value="<%= edit.name %>" placeholder="Junior agent"></label>
+      <label><span class="lb">Description <small>· shown when you choose a role for someone</small></span><input name="description" value="<%= edit.description || '' %>" placeholder="Rentals only, no publishing"></label>
+      <% if (isAdm) { %>
+        <p class="help-tip" style="margin:0 0 18px">Administrators always have every right, so nobody can lock the agency out of its own CMS. You can only rename this role.</p>
+      <% } else { %>
+      <div class="fl"><span class="lb">Listings</span>
+        <% for (const [k, label] of Object.entries(SCOPES.listings)) { %><label class="rp"><input type="radio" name="listings" value="<%= k %>" <%= P.listings === k ? 'checked' : '' %>><span><b><%= label %></b></span></label><% } %>
+      </div>
+      <div class="fl"><span class="lb">Leads</span>
+        <% for (const [k, label] of Object.entries(SCOPES.leads)) { %><label class="rp"><input type="radio" name="leads" value="<%= k %>" <%= P.leads === k ? 'checked' : '' %>><span><b><%= label %></b></span></label><% } %>
+      </div>
+      <div class="fl"><span class="lb">Extra rights</span>
+        <% for (const [k, [label, help]] of Object.entries(FLAGS)) { %><label class="sw"><input type="checkbox" name="p_<%= k %>" value="1" <%= P[k] ? 'checked' : '' %>><i></i><span><%= label %><small><%= help %></small></span></label><% } %>
+      </div>
+      <% } %>
+      <p style="margin-top:20px"><button class="btn acc"><%- icon('save') %> Save role</button></p>
+    </form>
+    <% if (edit.slug && !edit.builtin) { %>
+      <form method="post" action="/admin/users/roles/<%= edit.slug %>/delete" style="margin-top:14px" onsubmit="return confirm('Delete this role?')"><button class="btn ghost sm"><%- icon('trash') %> Delete role</button> <span class="muted small">Only when nobody has it.</span></form>
+    <% } %>
+  <% } else { %>
+    <div class="box"><h3 style="margin:0 0 8px">How to change what people can do</h3>
+      <ol class="steps small" style="margin:0"><li>Press <b>Edit</b> under a role, or <b>New role</b>.</li><li>Choose which listings and leads they see, and switch extra rights on or off.</li><li>Press <b>Save role</b>. It works for everyone with this role at their next click.</li><li>To move a person to another role, open them in <a href="/admin/users">Users</a>.</li></ol>
+    </div>
+  <% } %>
+  </div>
+</div>
+<%- include('_foot') %>

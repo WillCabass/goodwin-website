@@ -515,7 +515,7 @@ async function handleAdmin(req, res) {
   const page = String(b.page || '').slice(0, 300), pageTitle = String(b.page_title || '').slice(0, 200);
   messages.push({ role: 'user', content: [{ type: 'text', text: `[CMS page: ${page}${pageTitle ? ' — ' + pageTitle : ''}]\n${message}` }] });
   transcript.push({ role: 'user', text: message, at: new Date().toISOString() });
-  const write = user.role === 'admin' && c.bot_admin_write === '1';
+  const write = !!(req.perms ? req.perms.settings && req.perms.team : user.role === 'admin') && c.bot_admin_write === '1'; // admin-level roles only
   const base = process.env.BASE_URL || `${req.protocol}://${req.get('host')}`;
   const ac = new AbortController();
   res.on('close', () => { if (!res.writableFinished) ac.abort(); });

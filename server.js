@@ -110,4 +110,5 @@ app.listen(PORT, () => console.log(`Goodwin site on http://localhost:${PORT}  (a
 // background jobs: daily currency rates, saved-search alerts every 15 minutes (Admin → Buyer tools)
 require('./src/lib/fx').start();
 require('./src/lib/alerts').start();
-require('./src/lib/autopost').start(); // Admin → Marketing → Autoposting (checks every minute)
+require('./src/lib/autopost').start();
+require('./src/lib/tg-notify').start(); // CRM → Telegram: unanswered-lead reminders + daily summary // Admin → Marketing → Autoposting (checks every minute)
