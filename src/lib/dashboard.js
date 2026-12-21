@@ -337,6 +337,10 @@ function tasks(sc) {
     t({ id: 'reply', prio: 1, icon: 'inbox', n: late.length, title: `Answer ${late.length} new ${late.length === 1 ? 'lead' : 'leads'}`,
       why: late[0] ? `The oldest one waits ${human(late[0].m)}. After an hour the chance of a deal drops several times.` : '', link: '/admin/leads?status=new',
       items: late.slice(0, 3).map(l => ({ text: `${l.name || l.phone || 'Lead #' + l.id} · ${human(l.m)}`, link: `/admin/leads/${l.id}` })) });
+    const due = all(`SELECT t.id, t.title, t.lead_id, ld.name FROM lead_tasks t JOIN leads ld ON ld.id=t.lead_id WHERE ${lw} AND t.kind='task' AND t.done_at IS NULL AND t.due_at <= datetime('now','+12 hours') ORDER BY t.due_at LIMIT 50`);
+    t({ id: 'crmtasks', prio: 1.5, icon: 'check', n: due.length, title: `Do ${due.length} CRM ${due.length === 1 ? 'task' : 'tasks'} due now`,
+      why: 'Next steps you or the follow-up plans set for clients.', link: '/admin/crm/tasks',
+      items: due.slice(0, 3).map(x => ({ text: `${x.title} · ${x.name || 'Lead #' + x.lead_id}`, link: `/admin/leads/${x.lead_id}#tasks` })) });
     const stuck = all(`SELECT ld.id, ld.name, ld.status FROM leads ld WHERE ${lw} AND ld.status IN ('in_progress','qualified') AND COALESCE(ld.status_at, ld.created_at) < datetime('now','-3 days') ORDER BY ld.status_at LIMIT 50`);
     t({ id: 'follow', prio: 2, icon: 'chat', n: stuck.length, title: `Follow up ${stuck.length} ${stuck.length === 1 ? 'client' : 'clients'} with no progress for 3+ days`,
       why: 'Send new options or ask about a viewing date.', link: '/admin/leads', items: stuck.slice(0, 3).map(l => ({ text: `${l.name || 'Lead #' + l.id} · ${crm.statusLabel(l.status)}`, link: `/admin/leads/${l.id}` })) });

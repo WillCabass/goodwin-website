@@ -101,6 +101,33 @@ module.exports = {
       'Change the stage and press Save. For Lost choose the reason, for Won enter the deal value.',
       'Write a comment after every call (“no answer”, “sent 3 options”). The whole team sees the history.',
       'If the box “This client wrote before” appears, it is a repeat client: check the old request first.',
+      'Tasks: write the next step (“call back”, “send 3 options”), pick when, press “Add task”. At that time the agent gets a Telegram reminder. Tick the box when it is done.',
+    ],
+  },
+  'admin/crm-tasks': {
+    title: 'Tasks',
+    steps: [
+      'Here are all next steps with clients: Overdue (red), Today and Later.',
+      'Tick the box when a task is done. Click the client name to open the lead.',
+      'Add tasks on a lead page, block “Tasks”. Follow-up plans add tasks automatically when a lead changes stage.',
+    ],
+    tips: [
+      'Agents see only tasks of their own leads. Managers can filter by agent.',
+      'Telegram reminds about a task when it is due: turn on “Task is due” in CRM → Telegram.',
+    ],
+  },
+  'admin/crm-sequences': {
+    title: 'Follow-up plans',
+    steps: [
+      'Each stage has its own plan: what to do and how long after the lead enters the stage.',
+      'Press “+ Step” to add a step. “Task for agent” appears in Tasks and in Telegram. “Email to client” is sent automatically if the client left an email.',
+      'In emails you can use {name} (client first name), {agent}, {company}, {phone} and {listing}.',
+      'Press “Save plans”. They apply to leads that change stage from now on.',
+    ],
+    tips: [
+      'Emails need email sending set up in Buyers → Email. Without it the step is marked “not sent” in the lead history.',
+      'When a lead moves on, steps left from the old stage are closed automatically, so agents never see outdated tasks.',
+      '“Client is back on the site” sends Telegram when someone who already wrote to you opens the site again after 12+ hours.',
     ],
   },
   'admin/crm-new': {

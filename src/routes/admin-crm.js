@@ -27,6 +27,81 @@ const origin = req => (process.env.BASE_URL || `${req.protocol}://${req.get('hos
 const agents = () => db.prepare('SELECT id, name, email, role, ref_code, gets_leads, active FROM users WHERE active=1 ORDER BY name').all();
 const aiReady = () => { try { return require('../lib/ai').enabled(); } catch { return false; } };
 
+
+// ---------- Tasks & follow-up plans (src/lib/crm-tasks.js) ----------
+const T = require('../lib/crm-tasks');
+const leadsScope = perms.needScope('leads', 'all', 'own');
+const ownTask = (req, res, next) => {
+  const t = db.prepare('SELECT t.id, t.assigned_to AS ta, ld.assigned_to FROM lead_tasks t JOIN leads ld ON ld.id=t.lead_id WHERE t.id=?').get(Number(req.params.id));
+  if (!t) return res.status(404).send('Task not found');
+  if (!perms.canSeeLead(req.perms, req.me, t) && t.ta !== req.me.id) return perms.deny(req, res);
+  next();
+};
+// due: '1h' | 'today' | 'tomorrow' | '3d' | '7d' | 'custom' (+ due_local in the site time zone)
+function dueFrom(b) {
+  const I = require('../lib/integrations');
+  const add = m => new Date(Date.now() + m * 60e3).toISOString().replace('T', ' ').slice(0, 19);
+  const localDay = (days, hh) => { const now = I.utcToLocal(add(days * 1440)); return I.localToUtc(now.slice(0, 10) + `T${hh}:00`); };
+  switch (b.due) {
+    case '1h': return add(60);
+    case 'today': { const t = localDay(0, '18:00'); return t > add(0) ? t : add(60); }
+    case 'tomorrow': return localDay(1, '10:00');
+    case '3d': return localDay(3, '10:00');
+    case '7d': return localDay(7, '10:00');
+    default: return I.localToUtc(b.due_local) || add(60);
+  }
+}
+router.get('/crm/tasks', leadsScope, (req, res) => {
+  const own = req.perms.leads === 'own' ? req.me.id : null;
+  const when = req.query.when === 'done' ? 'done' : 'open';
+  const agent = own ? '' : (req.query.agent === 'me' ? req.me.id : toInt(req.query.agent) || '');
+  const rows = T.list({ own, agent, when });
+  const now = new Date().toISOString().replace('T', ' ').slice(0, 19);
+  const I = require('../lib/integrations');
+  const todayEnd = I.localToUtc(I.utcToLocal(now).slice(0, 10) + 'T23:59');
+  const groups = when === 'done' ? [['Done in the last 14 days', rows]] : [
+    ['Overdue', rows.filter(t => t.due_at < now)],
+    ['Today', rows.filter(t => t.due_at >= now && t.due_at <= todayEnd)],
+    ['Later', rows.filter(t => t.due_at > todayEnd)],
+  ];
+  page(res, 'crm-tasks', { title: 'Tasks', section: 'leads', groups, when, f: req.query, own, agents: agents(), seq: T.sequences() });
+});
+router.post('/leads/:id/tasks', ownLead, (req, res) => {
+  const id = Number(req.params.id), b = req.body || {};
+  const to = req.perms.leads_manage && b.assigned_to !== undefined && b.assigned_to !== '' ? toInt(b.assigned_to) : undefined;
+  if (String(b.title || '').trim()) { T.add(id, { title: b.title, due_at: dueFrom(b), assigned_to: to }, actor(req)); flash(req, 'Task added'); }
+  res.redirect('/admin/leads/' + id + '#tasks');
+});
+router.post('/crm/tasks/:id/done', ownTask, (req, res) => {
+  const t = T.complete(Number(req.params.id), actor(req), !!req.body.undo);
+  if (req.get('accept')?.includes('application/json')) return res.json({ ok: !!t });
+  res.redirect(req.get('referer') || '/admin/crm/tasks');
+});
+router.post('/crm/tasks/:id/delete', ownTask, (req, res) => {
+  T.remove(Number(req.params.id));
+  res.redirect(req.get('referer') || '/admin/crm/tasks');
+});
+router.get('/crm/sequences', crmOnly, (req, res) => page(res, 'crm-sequences', { title: 'Follow-up plans', section: 'leads', seq: T.sequences(), s: getSettings() }));
+router.post('/crm/sequences', crmOnly, (req, res) => {
+  const b = req.body || {};
+  if (b.reset) { setSetting('crm_sequences', ''); flash(req, 'Default plans restored'); return res.redirect('/admin/crm/sequences'); }
+  const seq = { on: b.on === '1', stages: {} };
+  const arr = v => [].concat(v === undefined ? [] : v);
+  const stg = arr(b.stage), kind = arr(b.kind), after = arr(b.after), unit = arr(b.unit), title = arr(b.title), body = arr(b.body);
+  stg.forEach((st, i) => {
+    if (!crm.STATUSES.some(s => s.key === st) || !String(title[i] || '').trim()) return;
+    const mult = { m: 1, h: 60, d: 1440 }[unit[i]] || 1440;
+    const step = { after: Math.max(0, Math.round(Number(after[i]) || 0) * mult), kind: kind[i] === 'email' ? 'email' : 'task', title: String(title[i]).trim().slice(0, 300) };
+    if (step.kind === 'email') { step.subject = step.title; step.body = String(body[i] || '').slice(0, 5000); }
+    (seq.stages[st] = seq.stages[st] || []).push(step);
+  });
+  for (const k of Object.keys(seq.stages)) seq.stages[k].sort((a, c) => a.after - c.after);
+  T.saveSequences(seq);
+  setSetting('crm_back_signal', b.back_signal === '0' ? '0' : '1');
+  flash(req, 'Saved. New plans apply to leads that change stage from now on.');
+  res.redirect('/admin/crm/sequences');
+});
+
 // ---------- Leads: board + table ----------
 function leadFilters(q, me, rights) {
   const where = [], p = {};
@@ -95,7 +170,7 @@ router.get('/leads/:id', ownLead, (req, res, next) => {
   const hookNames = Object.fromEntries(db.prepare('SELECT id, name FROM crm_hooks').all().map(h => ['hook:' + h.id, h.name]));
   const digits = String(l.phone || '').replace(/\D/g, '');
   const related = digits.length > 6 || l.email ? db.prepare(`SELECT id, created_at, kind, status, name FROM leads WHERE id != @id AND ((length(@d) > 6 AND replace(replace(replace(phone,' ',''),'-',''),'+','') LIKE '%' || substr(@d, -9)) OR (@e != '' AND email=@e)) ORDER BY id DESC LIMIT 10`).all({ id, d: digits, e: l.email || '' }) : [];
-  page(res, 'crm-lead', { title: 'Leads', section: 'leads', l, events, deliveries, hookNames, related, agents: agents(), aiReady: aiReady(), kommoDomain: crm.kommoConf().domain, vw: require('../lib/integrations').viewingInfo(id) });
+  page(res, 'crm-lead', { title: 'Leads', section: 'leads', l, events, tasks: require('../lib/crm-tasks').forLead(id), tz: require('../lib/integrations'), deliveries, hookNames, related, agents: agents(), aiReady: aiReady(), kommoDomain: crm.kommoConf().domain, vw: require('../lib/integrations').viewingInfo(id) });
 });
 
 // Update (board drag, drawer, lead page). JSON for fetch(), redirect for plain forms.

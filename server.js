@@ -129,5 +129,6 @@ require('./src/lib/alerts').start();
 require('./src/lib/autopost').start();
 require('./src/lib/insights').start(); // flush site-speed stats, delete old visit events
 require('./src/lib/adspend').start(); // dashboard: daily ad spend from Meta / Google Ads
-require('./src/lib/tg-notify').start(); // CRM → Telegram: unanswered-lead reminders + daily summary // Admin → Marketing → Autoposting (checks every minute)
+require('./src/lib/tg-notify').start();
+require('./src/lib/crm-tasks').start(); // CRM tasks: due reminders, email steps of follow-up plans // CRM → Telegram: unanswered-lead reminders + daily summary // Admin → Marketing → Autoposting (checks every minute)
 require('./src/lib/rg-sync').startScheduler(); // daily sync with realgoodwin.com — Admin → Listings → Sync

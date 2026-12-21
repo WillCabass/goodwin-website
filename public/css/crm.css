@@ -129,3 +129,22 @@
 .tg-cb small{display:block;color:var(--muted);font-size:12px}
 .tg-foot{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
 .tg-foot .tg-for{min-width:180px}.tg-foot .tg-for select{min-width:180px}
+
+/* ---- tasks & follow-up plans ---- */
+.tk-list{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:6px}
+.tk-list li{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line,#e3e3e3);border-radius:10px;background:#fff}
+.tk-list li>div{flex:1;min-width:0}.tk-list li b{display:block;font-weight:600;font-size:14.5px}
+.tk-list li small{display:block;color:var(--muted,#777);font-size:12.5px;margin-top:2px}
+.tk-list li.late{border-color:#f0b7a8;background:#fff7f4}.tk-list li.late small{color:#b6452a}
+.tk-list li.done b{text-decoration:line-through;color:var(--muted,#888);font-weight:500}.tk-list li.skip b{text-decoration:none}
+.tk-list form{margin:0;display:flex}
+.tk-chk{width:22px;height:22px;border-radius:6px;border:1.5px solid #9aa5a8;background:#fff;display:grid;place-items:center;cursor:pointer;padding:0;flex:none}
+.tk-chk:hover{border-color:var(--acc,#00A89E)}.tk-chk:disabled{opacity:.4;cursor:default}
+.done .tk-chk{background:var(--acc,#00A89E);border-color:var(--acc,#00A89E);color:#fff}.tk-chk svg{width:14px;height:14px}
+.tk-x{border:0;background:none;color:var(--muted,#999);cursor:pointer;padding:4px;display:flex}.tk-x:hover{color:#c0392b}.tk-x svg{width:16px;height:16px}
+.tk-add{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.tk-add input[name=title]{flex:1 1 260px}
+.tk-grp.late .blk-h h2{color:#b6452a}
+.seq-row{display:grid;grid-template-columns:160px 190px 1fr auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line,#e3e3e3)}
+.seq-row textarea{grid-column:1/-1}
+.seq-after{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted,#777)}.seq-after input{width:64px}
+@media(max-width:760px){.seq-row{grid-template-columns:1fr 1fr}.seq-row [name=title]{grid-column:1/-1}.seq-row .tk-x{justify-self:end}}
