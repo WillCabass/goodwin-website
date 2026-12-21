@@ -18,7 +18,8 @@
     <% if (typeof view !== 'undefined' && adminHelp[view]) { %><button type="button" class="icb" data-help-toggle title="How this page works">?</button><% } %>
     <button type="button" class="icb" data-theme-toggle title="Light / dark"><%- icon('moon') %></button>
     <a class="icb" href="/" target="_blank" title="Open website"><%- icon('external') %></a>
-    <div class="me"><span class="ava"><%= (me.name || '?').split(' ').map(x => x[0]).join('').slice(0,2).toUpperCase() %></span>
+    <a class="icb <%= sec === 'security' ? 'on' : '' %>" href="/admin/security" title="Security: password, email, two-step sign-in"><%- icon('shield') %></a>
+    <div class="me"><a class="ava" href="/admin/security" title="<%= me.name %> · Security" style="text-decoration:none"><%= (me.name || '?').split(' ').map(x => x[0]).join('').slice(0,2).toUpperCase() %></a>
       <form method="post" action="/admin/logout"><button class="icb" title="Log out (<%= me.name %>)"><%- icon('logout') %></button></form></div>
   </div>
 </header>

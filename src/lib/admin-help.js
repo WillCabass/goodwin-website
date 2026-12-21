@@ -155,4 +155,18 @@ module.exports = {
       'Choose who may log in: only people you added, anyone with your company email, or anyone after your approval.',
     ],
   },
+  'admin/security': {
+    title: 'Keep your account safe',
+    steps: [
+      'This page is about your own login only. Every team member has their own Security page (the shield icon at the top).',
+      'Two-step sign-in: press “Set up two-step sign-in”, install Google Authenticator on your phone, scan the square code and type the 6-digit number. From then on the CMS asks for a fresh code after your password.',
+      'Save the backup codes it shows you (print them or keep them in a password manager). Each one works once if your phone is lost.',
+      'Change password: type the current one, then the new one twice (at least 8 characters).',
+      'Change email: type the new email and confirm with your current password. Next time sign in with the new email.',
+    ],
+    tips: [
+      'Lost your phone and the backup codes? An admin can reset two-step sign-in for you in Team → Edit.',
+      'Admins can make two-step sign-in required for the whole team in Team → Sign-in options.',
+    ],
+  },
 };
