@@ -45,6 +45,9 @@ html[data-theme=dark] .tb .brand img{filter:invert(1) hue-rotate(180deg)}
 .tb nav a.on:after{top:-1px;bottom:auto;left:30%;right:30%}
 .tb nav a .badge{position:absolute;top:10px;left:52%}
 .tb-r .btn.acc .t,.tb-r [data-theme-toggle]{display:none}
+.tb{padding:0 12px;gap:8px}.tb .brand{min-width:0;flex:none}.tb-r{gap:2px;min-width:0}
+.kbd{width:38px;padding:0;justify-content:center}.kbd kbd{display:none}
+.tb-r a.icb[target=_blank]{display:none}.me{padding-left:4px;margin-left:2px;gap:4px}
 .dsw{bottom:74px}body:has(.savebar) .dsw{display:none}
 body .savebar{bottom:62px}}
 
@@ -476,3 +479,6 @@ details.setup-step .badge.ok { background: #d1fae5; color: #047857; }
 .setup-banner{display:flex;align-items:center;gap:14px;background:#f0fbfa;border:1px solid #bfe9e5;border-radius:12px;padding:12px 16px;margin:0 0 16px;text-decoration:none;color:inherit}
 .setup-banner .bar{flex:0 0 160px;height:8px;background:#e2e8f0;border-radius:6px;overflow:hidden}.setup-banner .bar i{display:block;height:100%;background:#00A89E}
 @media (max-width:1500px){.tb{gap:16px}.tb nav a{padding:0 9px;letter-spacing:.03em}}
+/* phones: setup banner stacks, refs don't break */
+.rows .row code{white-space:nowrap}
+@media(max-width:700px){.setup-banner{flex-wrap:wrap;gap:8px 12px}.setup-banner .bar{flex:1 1 100%;order:3}}

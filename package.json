@@ -12,7 +12,8 @@
     "scrape:realgoodwin": "node src/importers/realgoodwin/scrape.js",
     "import:realgoodwin": "node src/import-realgoodwin.js",
     "redirects:realgoodwin": "node src/importers/realgoodwin/redirects.js",
-    "photos:localize": "node src/localize-photos.js"
+    "photos:localize": "node src/localize-photos.js",
+    "audit:ui": "node scripts/ui-audit.js"
   },
   "engines": {
     "node": ">=20"

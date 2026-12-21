@@ -13,7 +13,7 @@
    const dealPath = l.deal === 'rent' ? '/rent' : '/buy';
 %>
 <%- include('partials/head', { headExtra }) %>
-<section class="phero pb0" style="overflow:visible">
+<section class="phero pb0" style="overflow-x:clip;overflow-y:visible">
   <span class="glow a"></span><span class="gridbg"></span>
   <div class="w">
     <div class="crumbs"><a href="<%= u('/') %>"><%= t.home %></a><%- icon('right') %><a href="<%= u(dealPath) %>"><%= l.deal==='rent'?t.rent:t.buy %></a><%- icon('right') %><a href="<%= u(dealPath + '/' + l.type) %>"><%= d('type', l.type, true) %></a><% if (l.area_slug) { %><%- icon('right') %><a href="<%= u(dealPath + '/' + l.type + '/' + l.area_slug) %>"><%= areaName %></a><% } %><%- icon('right') %><%= l.ref %></div>
