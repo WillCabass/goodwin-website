@@ -106,6 +106,17 @@ module.exports = {
       'Admins: choose who else gets leads. Switch off “Gets leads” for people on holiday.',
     ],
   },
+  'admin/crm-telegram': {
+    title: 'Telegram notifications',
+    steps: [
+      'Step 1: create a bot in @BotFather (open the guide below, it takes 2 minutes) and paste its token.',
+      'Step 2: press a button to connect a chat: your own Telegram, the office group or a channel. Telegram opens, press Start, and the chat appears here.',
+      'Step 3: for each chat tick what it should get: new leads, reminders, deals, the daily summary…',
+      'For an agent, connect their own chat with “For agent”: they get only their leads.',
+      'Press Test next to a chat to check it.',
+    ],
+    tips: ['The same bot also sends new listings to buyers (Buyers) and can post to your channel (Marketing), so one bot is enough.'],
+  },
   'admin/crm-integrations': {
     title: 'Connect your CRM',
     steps: [
