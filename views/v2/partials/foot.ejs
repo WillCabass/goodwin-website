@@ -1,3 +1,4 @@
+<% if (typeof seo !== 'undefined' && seo && (seo.intro || seo.text)) { %><section class="sec tight"><div class="w"><article class="prose seo-text"><% if (seo.intro) { %><p class="lead"><%= seo.intro %></p><% } %><%- seo.text || '' %></article></div></section><% } %>
 </main>
 <section class="sec tight" style="<%= typeof ctaBg !== 'undefined' ? 'background:' + ctaBg : '' %>">
   <div class="w">
@@ -36,8 +37,8 @@
     <div>
       <h4><%= t.rent %></h4>
       <% for (const k of ['condo','house','villa']) { %><a href="<%= u('/rent/' + k) %>"><%= d('type', k, true) %></a><% } %>
-      <h4 style="margin-top:22px"><%= t.collections %></h4>
-      <% for (const k of ['hot','price-drop','high-yield']) { %><a href="<%= u('/collections/' + k) %>"><%= d('collections', k) %></a><% } %>
+      <% if (liveCollections.length) { %><h4 style="margin-top:22px"><%= t.collections %></h4>
+      <% for (const k of liveCollections.slice(0, 3)) { %><a href="<%= u('/collections/' + k) %>"><%= d('collections', k) %></a><% } } %>
     </div>
     <div>
       <h4>Goodwin</h4>

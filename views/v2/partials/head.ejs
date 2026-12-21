@@ -3,16 +3,27 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<% const fullTitle = (typeof title !== 'undefined' && title) ? `${title} | ${settings.company_name}` : `${settings.company_name} — ${lang === 'ru' ? settings.tagline_ru : settings.tagline_en}`; %>
-<title><%= fullTitle %></title>
-<meta name="description" content="<%= (typeof metaDescription !== 'undefined' && metaDescription) || t.hero_sub %>">
-<link rel="canonical" href="<%= baseUrl + u(path === '/' ? '/' : path.replace(/^\/ru/, '')) %>">
-<% for (const l of LANGS) { %><link rel="alternate" hreflang="<%= l %>" href="<%= baseUrl + altUrl(l).split('?')[0] %>">
+<% const S = (typeof seo !== 'undefined' && seo) || { title: settings.company_name, description: t.hero_sub, canonical: baseUrl + path, robots: 'noindex, follow', ogImage: baseUrl + '/img/og-default.jpg', ogTitle: settings.company_name, ogDescription: t.hero_sub, ogType: 'website', ld: '' }; %>
+<title><%= S.title %></title>
+<meta name="description" content="<%= S.description %>">
+<meta name="robots" content="<%= S.robots %>">
+<link rel="canonical" href="<%= S.canonical %>">
+<% if (!/noindex/.test(S.robots)) { for (const l of LANGS) { %><link rel="alternate" hreflang="<%= l %>" href="<%= baseUrl + altUrl(l).split('?')[0] %>">
 <% } %><link rel="alternate" hreflang="x-default" href="<%= baseUrl + altUrl('en').split('?')[0] %>">
-<meta property="og:type" content="website">
-<meta property="og:title" content="<%= fullTitle %>">
+<% } %><meta property="og:type" content="<%= S.ogType %>">
+<meta property="og:title" content="<%= S.ogTitle %>">
+<meta property="og:description" content="<%= S.ogDescription %>">
+<meta property="og:url" content="<%= S.canonical %>">
 <meta property="og:site_name" content="<%= settings.company_name %>">
-<meta property="og:image" content="<%= baseUrl + ((typeof ogImage !== 'undefined' && ogImage) || '/img/og-default.jpg') %>">
+<meta property="og:locale" content="<%= lang === 'ru' ? 'ru_RU' : 'en_US' %>">
+<% for (const l of LANGS.filter(x => x !== lang)) { %><meta property="og:locale:alternate" content="<%= l === 'ru' ? 'ru_RU' : 'en_US' %>">
+<% } %><meta property="og:image" content="<%= S.ogImage %>">
+<meta name="twitter:card" content="summary_large_image">
+<% if (settings.twitter_site) { %><meta name="twitter:site" content="<%= settings.twitter_site %>">
+<% } %><% if (settings.google_site_verification) { %><meta name="google-site-verification" content="<%= settings.google_site_verification %>">
+<% } %><% if (settings.yandex_verification) { %><meta name="yandex-verification" content="<%= settings.yandex_verification %>">
+<% } %><% if (settings.bing_verification) { %><meta name="msvalidate.01" content="<%= settings.bing_verification %>">
+<% } %><%- S.ld || '' %>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/css/v2.css">
@@ -35,7 +46,7 @@
       <div class="dd"><button type="button"><%= t.collections %> <%- icon('chev') %></button>
         <div class="dd-menu">
           <% const CI = { hot: 'flame', 'price-drop': 'trend', 'high-yield': 'sparkle', 'sea-view': 'globe', 'under-3m': 'key', exclusive: 'gem' };
-             for (const k of Object.keys(CI)) { %><a href="<%= u('/collections/' + k) %>"><%- icon(CI[k]) %><%= d('collections', k) %></a><% } %>
+             for (const k of Object.keys(CI).filter(k => liveCollections.includes(k))) { %><a href="<%= u('/collections/' + k) %>"><%- icon(CI[k]) %><%= d('collections', k) %></a><% } %>
         </div>
       </div>
       <div class="dd"><button type="button">Goodwin <%- icon('chev') %></button>

@@ -6,7 +6,7 @@
     <div>
       <div class="crumbs"><a href="<%= u('/') %>"><%= t.home %></a><%- icon('right') %><%= t.list_property %></div>
       <p class="kicker"><%= R ? 'Собственникам' : 'For owners' %></p>
-      <h1 class="h1"><%= t.valuation_title %></h1>
+      <h1 class="h1"><%= seo.h1 || t.valuation_title %></h1>
       <p class="lead"><%= t.valuation_sub %></p>
       <div class="steps" style="margin-top:32px">
         <div class="step r"><div><h3><%= R?'Заявка':'Send a request' %></h3><p><%= R?'Оставьте контакты и пару слов об объекте.':'Leave your contacts and a few words about the property.' %></p><span class="tag"><%= R ? '2 минуты' : '2 minutes' %></span></div></div>

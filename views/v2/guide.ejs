@@ -5,7 +5,7 @@
   <div class="w">
     <div class="crumbs"><a href="<%= u('/') %>"><%= t.home %></a><%- icon('right') %><%= t.guide %></div>
     <div class="chip-live"><%= R ? 'Гайд покупателя · 2026' : 'Buyer’s guide · 2026' %></div>
-    <h1 class="h1"><%= c.title %></h1>
+    <h1 class="h1"><%= seo.h1 || c.title %></h1>
     <p class="lead"><%= c.lead %></p>
   </div>
 </section>

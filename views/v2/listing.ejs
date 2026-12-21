@@ -26,7 +26,7 @@
     </div>
     <div class="l-top">
       <div>
-        <h1 class="h1"><%= title %></h1>
+        <h1 class="h1"><%= seo.h1 || title %></h1>
         <p class="l-loc"><%- icon('pin') %><% if (l.project_slug) { %><a href="<%= u('/projects/' + l.project_slug) %>"><%= l.project_name %></a> · <% } %><%= areaName || 'Pattaya' %>, Pattaya <span style="opacity:.5">·</span> <%= t.ref %> <%= l.ref %></p>
       </div>
       <div class="l-price">

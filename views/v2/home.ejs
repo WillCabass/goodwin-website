@@ -9,11 +9,11 @@
     <div class="hero-g">
       <div>
         <div class="chip-live"><%= R ? 'Агентство недвижимости · Паттайя · с 2014' : 'Real estate agency · Pattaya · since 2014' %></div>
-        <h1 class="h1"><%- R ? 'Недвижимость в Паттайе. <em>Проверенная.</em> С юристом и без сюрпризов.' : 'Pattaya property. <em>Verified.</em> With legal support and no surprises.' %></h1>
+        <h1 class="h1"><% if (seo.h1) { %><%= seo.h1 %><% } else { %><%- R ? 'Недвижимость в Паттайе. <em>Проверенная.</em> С юристом и без сюрпризов.' : 'Pattaya property. <em>Verified.</em> With legal support and no surprises.' %><% } %></h1>
         <p class="lead"><%= t.hero_sub %></p>
         <%- include('partials/searchbar', { sbOpts: { areas } }) %>
         <div class="sbar-x" style="max-width:760px">
-          <% for (const k of ['hot','price-drop','high-yield','sea-view']) { %><a href="<%= u('/collections/' + k) %>"><%= d('collections', k) %></a><% } %>
+          <% for (const k of liveCollections.slice(0, 4)) { %><a href="<%= u('/collections/' + k) %>"><%= d('collections', k) %></a><% } %>
         </div>
       </div>
       <div class="hero-photo r" style="--d:.15s">
@@ -51,7 +51,7 @@
     </div>
     <div class="pills-row r">
       <% const CI = { hot: 'flame', 'price-drop': 'trend', 'high-yield': 'sparkle', 'sea-view': 'globe', 'under-3m': 'key', exclusive: 'gem' };
-         for (const k of Object.keys(CI)) { %><a class="pill" href="<%= u('/collections/' + k) %>"><%- icon(CI[k]) %><%= d('collections', k) %></a><% } %>
+         for (const k of Object.keys(CI).filter(k => liveCollections.includes(k))) { %><a class="pill" href="<%= u('/collections/' + k) %>"><%- icon(CI[k]) %><%= d('collections', k) %></a><% } %>
     </div>
   </div>
 </section>

@@ -16,5 +16,5 @@
   <textarea name="message" rows="3" placeholder="<%= t.message %>"><%= lf.message || '' %></textarea>
   <button class="btn btn-c full sheen" type="submit"><%= lf.button || t.send %> <%- icon('arrow', 'arrow') %></button>
   <p class="form-ok ok" hidden></p>
-  <p class="fine"><%= lang==='ru' ? 'Отвечаем за 15 минут в рабочее время. Нажимая кнопку, вы соглашаетесь с политикой конфиденциальности.' : 'We reply within 15 minutes in office hours. By sending you agree to our privacy policy.' %></p>
+  <p class="fine"><%= lang==='ru' ? 'Отвечаем за 15 минут в рабочее время. Нажимая кнопку, вы соглашаетесь с' : 'We reply within 15 minutes in office hours. By sending you agree to our' %> <a href="<%= u('/privacy') %>"><%= lang==='ru' ? 'политикой конфиденциальности' : 'privacy policy' %></a>.</p>
 </form>

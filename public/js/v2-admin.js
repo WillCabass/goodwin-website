@@ -76,7 +76,7 @@
       const deal = (f.querySelector('[name=deal]:checked') || {}).value;
       $('[data-prev-title]', prev).textContent = v('title_en') || 'Title';
       $('[data-prev-price]', prev).textContent = deal === 'rent' ? (v('price_rent') ? fmt(v('price_rent').replace(/\D/g, '')) + '/mo' : '—') : (v('price_sale') ? fmt(v('price_sale').replace(/\D/g, '')) : '—');
-      const serp = $('[data-serp]');
+      const serp = $('[data-serp][data-base]');
       if (serp) {
         $('.u', serp).textContent = serp.dataset.base + (v('slug') || '…');
         $('.t', serp).textContent = (v('meta_title') || v('title_en') + (v('ref') ? ' — ' + v('ref') : '')).slice(0, 65) + ' | Goodwin Properties';
@@ -169,4 +169,14 @@
     box.addEventListener('click', e => { if (e.target === box) shut(); });
     $$('[data-pal]').forEach(b => b.addEventListener('click', open));
   }
+})();
+
+// ---- "How this page works" card: shown until the user hides it, "?" in the top bar brings it back ----
+(() => {
+  const card = document.querySelector('[data-help]'); if (!card) return;
+  const key = 'gw_help_' + card.dataset.help, btn = document.querySelector('[data-help-toggle]');
+  const set = show => { card.hidden = !show; if (btn) btn.classList.toggle('on', show); };
+  set(localStorage.getItem(key) !== 'hidden');
+  card.querySelector('[data-help-close]').addEventListener('click', () => { localStorage.setItem(key, 'hidden'); set(false); });
+  if (btn) btn.addEventListener('click', () => { const show = card.hidden; localStorage.setItem(key, show ? 'shown' : 'hidden'); set(show); if (show) card.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
 })();

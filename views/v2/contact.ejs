@@ -6,7 +6,7 @@
     <div>
       <div class="crumbs"><a href="<%= u('/') %>"><%= t.home %></a><%- icon('right') %><%= t.contact %></div>
       <div class="chip-live"><%= R ? 'На связи 7 дней в неделю' : 'Online 7 days a week' %></div>
-      <h1 class="h1"><%- R ? 'Напишите нам. <em>Ответим за 15 минут.</em>' : 'Message us. <em>We reply in 15 minutes.</em>' %></h1>
+      <h1 class="h1"><% if (seo.h1) { %><%= seo.h1 %><% } else { %><%- R ? 'Напишите нам. <em>Ответим за 15 минут.</em>' : 'Message us. <em>We reply in 15 minutes.</em>' %><% } %></h1>
       <div class="cgrid" data-stagger>
         <a class="ccard r" href="https://wa.me/<%= settings.whatsapp %>" target="_blank" rel="noopener" data-track="whatsapp"><span class="ico wa"><%- icon('chat') %></span><span><small>WhatsApp</small><b>+<%= settings.whatsapp %></b></span></a>
         <a class="ccard r" href="https://line.me/R/ti/p/<%= encodeURIComponent(settings.line_id) %>" target="_blank" rel="noopener" data-track="line"><span class="ico ln">L</span><span><small>LINE</small><b><%= settings.line_id %></b></span></a>

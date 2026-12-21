@@ -4,7 +4,7 @@
   <span class="glow a"></span><span class="glow b"></span><span class="gridbg"></span>
   <div class="w">
     <div class="crumbs"><a href="<%= u('/') %>"><%= t.home %></a><%- icon('right') %><%= t.projects %></div>
-    <h1 class="h1"><%- R ? 'Новостройки <em>и проекты</em> Паттайи' : 'New developments <em>& condo projects</em> in Pattaya' %></h1>
+    <h1 class="h1"><% if (seo.h1) { %><%= seo.h1 %><% } else { %><%- R ? 'Новостройки <em>и проекты</em> Паттайи' : 'New developments <em>& condo projects</em> in Pattaya' %><% } %></h1>
     <p class="lead"><%= R ? 'Цены от застройщика, рассрочка и квоты для иностранцев. Сравним проекты и покажем на месте.' : 'Developer prices, payment plans and foreign quota. We compare projects and show them on site.' %></p>
     <div class="tabs-row">
       <a class="<%= !stage?'on':'' %>" href="<%= u('/projects') %>"><%= t.any %> · <%= projects.length %></a>

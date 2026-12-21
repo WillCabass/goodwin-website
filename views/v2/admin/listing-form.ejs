@@ -22,22 +22,23 @@
         <div class="fl"><span class="lb">Deal</span><div class="segr"><% for (const [v, lbl] of [['sale','Sale'],['rent','Rent'],['both','Sale + rent']]) { %><label><input type="radio" name="deal" value="<%= v %>" <%= chk(l.deal, v) %>><span><%= lbl %></span></label><% } %></div></div>
         <div class="fl"><span class="lb">Type</span><div class="segr"><% for (const k of Object.keys(DICT.type)) { %><label><input type="radio" name="type" value="<%= k %>" <%= chk(l.type, k) %>><span><%= DICT.type[k].en %></span></label><% } %></div></div>
         <div class="g2">
-          <label><span class="lb">Status</span><select name="status"><% for (const s of ['draft','published','reserved','sold','rented']) { %><option <%= sel(l.status,s) %>><%= s %></option><% } %></select></label>
-          <label><span class="lb">Ref</span><input name="ref" value="<%= l.ref || '' %>" placeholder="auto"></label>
+          <label><span class="lb">Status<i class="qh" tabindex="0" data-tip="Draft = only you see it. Published = visible on the site. Reserved, Sold, Rented = shown with a badge and hidden from search.">?</i></span><select name="status"><% for (const s of ['draft','published','reserved','sold','rented']) { %><option <%= sel(l.status,s) %>><%= s %></option><% } %></select></label>
+          <label><span class="lb">Ref<i class="qh" tabindex="0" data-tip="Your internal object number. Clients can search by it and it appears in WhatsApp messages from the site.">?</i></span><input name="ref" value="<%= l.ref || '' %>" placeholder="auto"></label>
         </div>
         <div class="lt" data-tabs><button type="button" class="on" data-tab="en">English</button><button type="button" data-tab="ru">Русский</button></div>
         <div data-pane="en"><label><span class="lb">Title <span class="cnt-c" data-count-for="title_en" data-max="70"></span></span><input name="title_en" required value="<%= l.title_en || '' %>" placeholder="2BR sea-view condo in Riviera Jomtien" data-preview="title"></label>
           <label><span class="lb">Description</span><textarea name="description_en" rows="10"><%= l.description_en || '' %></textarea></label></div>
         <div data-pane="ru" hidden><label><span class="lb">Заголовок</span><input name="title_ru" value="<%= l.title_ru || '' %>"></label>
-          <label><span class="lb">Описание</span><textarea name="description_ru" rows="10"><%= l.description_ru || '' %></textarea></label></div>
+          <label><span class="lb">Описание</span><textarea name="description_ru" rows="10"><%= l.description_ru || '' %></textarea></label>
+          <% if (l.id) { %><button type="button" class="btn ghost sm" data-ai-translate="listing:<%= l.id %>" data-lang="ru"><%- icon('sparkle') %> Translate from English with AI</button><% } %></div>
       </section>
 
       <section class="ed-sec" id="s-price"><h2>Price <small>THB</small></h2>
         <div class="g4">
-          <label><span class="lb">Sale price, ฿</span><input name="price_sale" inputmode="numeric" value="<%= l.price_sale || '' %>" data-preview="price"></label>
+          <label><span class="lb">Sale price, ฿<i class="qh" tabindex="0" data-tip="Always in Thai baht. Visitors can switch to USD, EUR or RUB on the site; the conversion is automatic.">?</i></span><input name="price_sale" inputmode="numeric" value="<%= l.price_sale || '' %>" data-preview="price"></label>
           <label><span class="lb">Rent / month, ฿</span><input name="price_rent" inputmode="numeric" value="<%= l.price_rent || '' %>"></label>
-          <label><span class="lb">Old price, ฿ <small>· “price drop”</small></span><input name="price_old" inputmode="numeric" value="<%= l.price_old || '' %>"></label>
-          <label><span class="lb">Rental yield, % <small>· auto</small></span><input name="rental_yield" value="<%= l.rental_yield || '' %>"></label>
+          <label><span class="lb">Old price, ฿ <i class="qh" tabindex="0" data-tip="Fill in only if the price was reduced. The site shows the old price crossed out and adds the listing to Price drops.">?</i><small>· “price drop”</small></span><input name="price_old" inputmode="numeric" value="<%= l.price_old || '' %>"></label>
+          <label><span class="lb">Rental yield, % <i class="qh" tabindex="0" data-tip="Expected yearly rental income as % of the price. Listings with a yield go to the High rental yield collection.">?</i><small>· auto</small></span><input name="rental_yield" value="<%= l.rental_yield || '' %>"></label>
         </div>
       </section>
 
@@ -49,7 +50,7 @@
           <label><span class="lb">Land, m²</span><input name="land_sqm" value="<%= l.land_sqm || '' %>"></label>
           <label><span class="lb">Floor</span><input name="floor" type="number" value="<%= l.floor || '' %>"></label>
           <label><span class="lb">Floors total</span><input name="floors_total" type="number" value="<%= l.floors_total || '' %>"></label>
-          <label><span class="lb">Ownership</span><select name="ownership"><% for (const k of Object.keys(DICT.ownership)) { %><option value="<%= k %>" <%= sel(l.ownership,k) %>><%= DICT.ownership[k].en %></option><% } %></select></label>
+          <label><span class="lb">Ownership<i class="qh" tabindex="0" data-tip="Foreign freehold, Thai freehold, company or leasehold. Foreign buyers filter by this a lot.">?</i></span><select name="ownership"><% for (const k of Object.keys(DICT.ownership)) { %><option value="<%= k %>" <%= sel(l.ownership,k) %>><%= DICT.ownership[k].en %></option><% } %></select></label>
           <label><span class="lb">View</span><select name="view"><option value="">—</option><% for (const k of Object.keys(DICT.view)) { %><option value="<%= k %>" <%= sel(l.view,k) %>><%= DICT.view[k].en %></option><% } %></select></label>
           <label><span class="lb">Furnished</span><select name="furnished"><% for (const k of Object.keys(DICT.furnished)) { %><option value="<%= k %>" <%= sel(l.furnished,k) %>><%= DICT.furnished[k].en %></option><% } %></select></label>
         </div>
@@ -71,21 +72,18 @@
 
       <section class="ed-sec" id="s-media"><h2>Media & map</h2>
         <div class="g2">
-          <label><span class="lb">YouTube / video URL</span><input name="video_url" value="<%= l.video_url || '' %>" placeholder="https://youtu.be/…"></label>
+          <label><span class="lb">YouTube / video URL<i class="qh" tabindex="0" data-tip="Paste a normal YouTube link. The video is shown in the gallery.">?</i></span><input name="video_url" value="<%= l.video_url || '' %>" placeholder="https://youtu.be/…"></label>
           <label><span class="lb">360° tour URL</span><input name="tour_url" value="<%= l.tour_url || '' %>"></label>
-          <label><span class="lb">Latitude</span><input name="lat" value="<%= l.lat || '' %>" placeholder="12.8851"></label>
+          <label><span class="lb">Latitude<i class="qh" tabindex="0" data-tip="In Google Maps, right-click the building, click the numbers at the top of the menu to copy them, and paste here. Both fields fill in at once.">?</i></span><input name="lat" value="<%= l.lat || '' %>" placeholder="12.8851"></label>
           <label><span class="lb">Longitude</span><input name="lng" value="<%= l.lng || '' %>" placeholder="100.8763"></label>
         </div>
         <p class="help">Tip: right-click the place in Google Maps, copy the coordinates and paste “12.88, 100.87” into Latitude. It splits automatically.</p>
       </section>
 
       <section class="ed-sec" id="s-seo" style="border:0"><h2>SEO</h2>
-        <label><span class="lb">URL slug</span><input name="slug" value="<%= l.slug || '' %>" placeholder="auto from title + ref"></label>
-        <% if (l.id) { %><label class="sw"><input type="checkbox" name="keep_slug" checked><i></i><span>Keep current URL<small>Recommended once the page is indexed</small></span></label><% } %>
-        <label><span class="lb">Meta title <span class="cnt-c" data-count-for="meta_title" data-max="60"></span></span><input name="meta_title" value="<%= l.meta_title || '' %>" maxlength="70" placeholder="auto"></label>
-        <label><span class="lb">Meta description <span class="cnt-c" data-count-for="meta_description" data-max="160"></span></span><textarea name="meta_description" rows="2" maxlength="170" placeholder="auto: first 160 characters of the description"><%= l.meta_description || '' %></textarea></label>
-        <span class="lb">Google preview</span>
-        <div class="serp" data-serp data-base="<%= baseUrl %>/property/"><div class="u"></div><div class="t"></div><div class="d"></div></div>
+        <label><span class="lb">URL slug<i class="qh" tabindex="0" data-tip="The address of the page, e.g. /property/sea-view-condo-jomtien. Created automatically from the title; change it only before the page is indexed.">?</i></span><input name="slug" value="<%= l.slug || '' %>" placeholder="auto from title + ref"></label>
+        <% if (l.id) { %><label class="sw"><input type="checkbox" name="keep_slug" checked><i></i><span>Keep current URL<small>Recommended once indexed. If you change it, a 301 from the old URL is created automatically.</small></span></label><% } %>
+        <%- include('_seo-fields', { o: l, fields: { en: { title: 'meta_title', description: 'meta_description' }, ru: { title: 'meta_title_ru', description: 'meta_description_ru' } }, urls: { en: baseUrl + '/property/' + (l.slug || '…'), ru: baseUrl + '/ru/property/' + (l.slug || '…') }, aiTarget: l.id ? 'listing:' + l.id : '' }) %>
       </section>
     </div>
 
@@ -101,13 +99,13 @@
         <h3>Location & agent</h3>
         <label><span class="lb">Area</span><select name="area_id"><option value="">—</option><% for (const a of areas) { %><option value="<%= a.id %>" <%= sel(l.area_id,a.id) %>><%= a.name_en %></option><% } %></select></label>
         <label><span class="lb">Project</span><select name="project_id"><option value="">—</option><% for (const p of projects) { %><option value="<%= p.id %>" <%= sel(l.project_id,p.id) %>><%= p.name %></option><% } %></select></label>
-        <label style="margin-bottom:0"><span class="lb">Responsible agent</span><select name="agent_id"><option value="">—</option><% for (const a of agents) { %><option value="<%= a.id %>" <%= sel(l.agent_id,a.id) %>><%= a.name %></option><% } %></select></label>
+        <label style="margin-bottom:0"><span class="lb">Responsible agent<i class="qh" tabindex="0" data-tip="The agent who gets leads for this listing and is shown as the contact person.">?</i></span><select name="agent_id"><option value="">—</option><% for (const a of agents) { %><option value="<%= a.id %>" <%= sel(l.agent_id,a.id) %>><%= a.name %></option><% } %></select></label>
       </div>
       <div class="box">
         <h3>Private · not shown on site</h3>
-        <label><span class="lb">Owner name</span><input name="owner_name" value="<%= l.owner_name || '' %>"></label>
+        <label><span class="lb">Owner name<i class="qh" tabindex="0" data-tip="Private: never shown on the website.">?</i></span><input name="owner_name" value="<%= l.owner_name || '' %>"></label>
         <label><span class="lb">Owner phone</span><input name="owner_phone" value="<%= l.owner_phone || '' %>"></label>
-        <label style="margin-bottom:0"><span class="lb">Internal note</span><textarea name="internal_note" rows="3"><%= l.internal_note || '' %></textarea></label>
+        <label style="margin-bottom:0"><span class="lb">Internal note<i class="qh" tabindex="0" data-tip="Private: only your team sees this note.">?</i></span><textarea name="internal_note" rows="3"><%= l.internal_note || '' %></textarea></label>
         <% if (l.id) { %><p class="help"><%- icon('eye') %> <%= l.views %> views · created <%= (l.created_at||'').slice(0,10) %></p><% } %>
       </div>
       <% if (typeof leads !== 'undefined' && leads.length) { %><div class="box"><h3>Leads for this listing · <%= leads.length %></h3><% for (const ld of leads) { %><div class="small" style="margin-bottom:6px"><b><%= ld.name || '—' %></b> <%= ld.phone %> <span class="muted"><%= ld.created_at.slice(0,10) %></span></div><% } %></div><% } %>

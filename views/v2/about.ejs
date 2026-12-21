@@ -5,7 +5,7 @@
   <div class="w">
     <div class="crumbs"><a href="<%= u('/') %>"><%= t.home %></a><%- icon('right') %><%= t.about %></div>
     <div class="chip-live"><%= R ? 'Goodwin Properties · с 2014' : 'Goodwin Properties · since 2014' %></div>
-    <h1 class="h1"><%= c.title %></h1>
+    <h1 class="h1"><%= seo.h1 || c.title %></h1>
     <p class="lead"><%= c.lead %></p>
     <div class="stats4" data-stagger>
       <div class="r"><b><%= settings.founded || 2014 %></b><span><%= R?'год основания':'founded' %></span></div>

@@ -4,7 +4,7 @@
   <span class="glow a"></span><span class="gridbg"></span>
   <div class="w">
     <div class="crumbs"><a href="<%= u('/') %>"><%= t.home %></a><%- icon('right') %><%= t.areas %></div>
-    <h1 class="h1"><%= t.area_guides %></h1>
+    <h1 class="h1"><%= seo.h1 || t.area_guides %></h1>
     <p class="lead"><%= R?'Где купить или снять жильё в Паттайе: коротко о каждом районе, цены и объекты в продаже.':'Where to buy or rent in Pattaya: a short guide to every district with live prices and listings.' %></p>
     <div class="tabs-row"><% for (const a of areas) { %><a href="#<%= a.slug %>"><%= loc(a,'name') %></a><% } %></div>
   </div>

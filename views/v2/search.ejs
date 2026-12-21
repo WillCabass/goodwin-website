@@ -13,7 +13,7 @@
     <div class="crumbs"><a href="<%= u('/') %>"><%= t.home %></a><%- icon('right') %><a href="<%= u(deal === 'rent' ? '/rent' : '/buy') %>"><%= deal === 'rent' ? t.rent : t.buy %></a><% if (seoType) { %><%- icon('right') %><%= d('type', seoType, true) %><% } %><% if (area) { %><%- icon('right') %><%= loc(area,'name') %><% } %></div>
     <div class="l-top">
       <div>
-        <h1 class="h1"><%= h1 %></h1>
+        <h1 class="h1"><%= seo.h1 || h1 %></h1>
         <% if (intro) { %><p class="lead"><%= intro %></p><% } %>
       </div>
       <div class="l-price"><div class="big" data-count="<%= result.total %>"><%= result.total %></div><div class="sub"><%= R ? 'объектов найдено' : 'properties found' %></div></div>
@@ -39,7 +39,7 @@
       <fieldset><legend><%= t.area %></legend>
         <select name="area"><option value=""><%= t.any %></option><% for (const a of areas) { %><option value="<%= a.slug %>" <%= query.area===a.slug?'selected':'' %>><%= loc(a,'name') %> (<%= a.n %>)</option><% } %></select>
       </fieldset><% } %>
-      <fieldset><legend><%= t.price %>, ฿</legend>
+      <fieldset><legend><%= t.price %>, <%= CURRENCIES[cur] %></legend>
         <div class="row2">
           <select name="pmin"><option value=""><%= t.min %></option><% for (const p of priceSteps) { %><option value="<%= p %>" <%= query.pmin==p?'selected':'' %>><%= money(p,{short:true}) %></option><% } %></select>
           <select name="pmax"><option value=""><%= t.max %></option><% for (const p of priceSteps) { %><option value="<%= p %>" <%= query.pmax==p?'selected':'' %>><%= money(p,{short:true}) %></option><% } %></select>
@@ -74,7 +74,7 @@
         </select>
       </div>
     </div>
-    <div id="map" class="map" hidden data-api="/api/map<%= qs({deal, type: seoType || query.type, area: area ? area.slug : query.area, collection, lang}) %>" data-prefix="<%= u('/property/') %>"></div>
+    <div id="map" class="map" hidden data-api="/api/map<%= qs({deal, type: seoType || query.type, area: area ? area.slug : query.area, collection, lang, page: "", sort: ""}) %>" data-prefix="<%= u('/property/') %>"></div>
     <% if (result.rows.length) { %>
     <div class="grid g3" id="list"><%- include('partials/cards', { rows: result.rows }) %></div>
     <% } else { %>

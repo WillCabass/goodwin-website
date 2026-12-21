@@ -41,6 +41,8 @@ function leadsByDay(n = 14) {
 const DEFAULT_V2 = process.env.DESIGN === 'v2';
 const YEAR = 365 * 24 * 3600 * 1000;
 
+const ADMIN_HELP = require('./admin-help');
+
 function designSwitch(req, res, next) {
   const q = req.query.design;
   let v2 = DEFAULT_V2 ? req.cookies.design !== 'old' : req.cookies.design === 'v2';
@@ -50,10 +52,11 @@ function designSwitch(req, res, next) {
   res.locals.icon = icon;
   res.locals.typeCover = typeCover;
   res.locals.leadsByDay = leadsByDay;
+  res.locals.adminHelp = ADMIN_HELP;
   if (v2) {
     res.set('Vary', 'Cookie');
     const render = res.render.bind(res);
-    res.render = (view, ...rest) => render(hasV2(view) ? 'v2/' + view : view, ...rest);
+    res.render = (view, ...rest) => { res.locals.view = view; return render(hasV2(view) ? 'v2/' + view : view, ...rest); };
   }
   next();
 }

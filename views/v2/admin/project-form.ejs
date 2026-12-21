@@ -32,6 +32,10 @@
       <section class="ed-sec" style="border:0"><h2>Facilities</h2>
         <div class="chips"><% for (const k of Object.keys(DICT.amenity)) { %><label><input type="checkbox" name="facilities" value="<%= k %>" <%= fac.includes(k)?'checked':'' %>><span><%= DICT.amenity[k].en %></span></label><% } %></div>
       </section>
+      <section class="ed-sec" style="border:0"><h2>SEO</h2>
+        <%- include('_seo-fields', { o: p, fields: { en: { title: 'meta_title_en', description: 'meta_description_en' }, ru: { title: 'meta_title_ru', description: 'meta_description_ru' } }, urls: { en: baseUrl + '/projects/' + (p.slug || '…'), ru: baseUrl + '/ru/projects/' + (p.slug || '…') }, aiTarget: p.id ? 'project:' + p.id : '' }) %>
+        <p class="help">Changing the slug creates a 301 redirect from the old URL automatically.</p>
+      </section>
     </div>
     <aside class="ed-side">
       <div class="box"><h3>Cover image</h3>
