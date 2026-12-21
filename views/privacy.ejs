@@ -1,3 +1,34 @@
 <%- include('partials/head') %>
-<section class="wrap sec narrow"><h1><%= t.privacy %></h1><p class="muted">Placeholder. Edit this text in views/privacy.ejs or move it to the CMS.</p></section>
+<section class="wrap sec narrow prose">
+<h1><%= t.privacy %></h1>
+<% if (lang === 'ru') { %>
+<p>Этот сайт принадлежит <%= settings.company_name %>. Здесь описано, какие данные мы получаем через сайт и как их используем.</p>
+<h2>Какие данные мы собираем</h2>
+<ul>
+  <li>Данные, которые вы указываете в формах: имя, телефон, email, удобный мессенджер и текст сообщения.</li>
+  <li>Технические данные: страница, с которой отправлена заявка, рекламные метки (UTM, gclid, fbclid) и сайт, с которого вы пришли.</li>
+  <li>Избранное и список сравнения хранятся только в вашем браузере (localStorage) и к нам не передаются.</li>
+</ul>
+<h2>Зачем</h2>
+<p>Чтобы ответить на ваш запрос, подобрать объекты, договориться о просмотре и понять, какая реклама работает. Мы не продаём ваши данные третьим лицам.</p>
+<h2>Кому передаются данные</h2>
+<p>Заявки попадают в нашу CRM и рабочие мессенджеры сотрудников. Сайт может использовать Google Analytics / Google Tag Manager и Meta Pixel для статистики и рекламы; эти сервисы ставят свои cookie.</p>
+<h2>Ваши права</h2>
+<p>Вы можете попросить показать, исправить или удалить ваши данные: напишите на <a href="mailto:<%= settings.email %>"><%= settings.email %></a> или в WhatsApp.</p>
+<% } else { %>
+<p>This website is operated by <%= settings.company_name %>. This page explains what data we receive through the site and how we use it.</p>
+<h2>What we collect</h2>
+<ul>
+  <li>Details you enter in our forms: name, phone, email, preferred messenger and your message.</li>
+  <li>Technical details: the page the request was sent from, campaign tags (UTM, gclid, fbclid) and the referring website.</li>
+  <li>Favorites and the compare list are stored only in your browser (localStorage) and are not sent to us.</li>
+</ul>
+<h2>Why</h2>
+<p>To answer your request, suggest properties, arrange viewings and understand which advertising works. We do not sell your data.</p>
+<h2>Who receives it</h2>
+<p>Requests go to our CRM and to our agents' work messengers. The site may use Google Analytics / Google Tag Manager and Meta Pixel for statistics and advertising; these services set their own cookies.</p>
+<h2>Your rights</h2>
+<p>You can ask us to show, correct or delete your data: email <a href="mailto:<%= settings.email %>"><%= settings.email %></a> or message us on WhatsApp.</p>
+<% } %>
+</section>
 <%- include('partials/foot') %>
