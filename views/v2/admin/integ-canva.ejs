@@ -1,0 +1,55 @@
+<%- include('_head', { section: 'integrations' }) %>
+<link rel="stylesheet" href="/css/integrations.css">
+<div class="phd">
+  <div><div class="eyebrow"><a class="lnk" href="/admin/integrations">← Integrations</a></div>
+    <h1>Canva</h1>
+    <p>Make an Instagram post, story, flyer or ad banner for any listing in a minute. Open a listing and press <b>Canva</b> at the top.</p></div>
+  <div class="acts"><a class="btn ghost" href="https://www.canva.com" target="_blank" rel="noopener"><%- icon('external') %> Open Canva</a></div>
+</div>
+<div class="cols">
+  <div>
+    <section class="blk"><div class="blk-h"><h2>Two ways to work</h2></div>
+      <div class="in-modes">
+        <div class="in-mode"><span class="in-st st-ready"><i></i>Works now, no setup</span><b>Design kit</b>
+          <p>The listing page in Canva mode shows all photos and a ready caption in English and Russian. You press the format, Canva opens, and you drag the photos into the design.</p></div>
+        <div class="in-mode"><span class="in-st st-<%= conn ? 'on' : 'off' %>"><i></i><%= conn ? 'Connected' : app.id ? 'Connect your Canva' : 'Needs a one-time setup' %></span><b>One click</b>
+          <p>The website uploads the listing photos into your Canva by itself and opens a new design with the cover photo. Each agent connects their own Canva account.</p></div>
+      </div>
+    </section>
+    <section class="blk"><div class="blk-h"><h2>Try it on a listing</h2><a href="/admin/listings">All listings →</a></div>
+      <div class="in-recent"><% for (const r of recent) { %><a href="/admin/integrations/canva/listing/<%= r.id %>"><img src="<%= img(r.cover, 'sm') %>" alt="" loading="lazy"><span><b><%= r.ref %></b><small><%= r.title_en %></small></span></a><% } %></div>
+      <% if (!recent.length) { %><p class="muted">Publish a listing with photos first.</p><% } %>
+    </section>
+  </div>
+  <div>
+    <section class="blk" id="connect"><div class="blk-h"><h2>Your Canva account</h2></div>
+      <% if (conn) { %>
+        <p><span class="in-st st-on"><i></i>Connected<%= conn.name ? ' as ' + conn.name : '' %></span></p>
+        <form method="post" action="/admin/integrations/canva/disconnect"><button class="btn sm ghost">Disconnect</button></form>
+      <% } else if (app.id) { %>
+        <p class="muted small">Sign in to Canva once. After that the photos go straight to your Canva.</p>
+        <a class="btn acc" href="/admin/integrations/canva/connect">Connect my Canva</a>
+      <% } else { %>
+        <p class="muted small">One-click mode needs a free Canva app, made once by the admin (10 minutes). Until then use the design kit, it works without it.</p>
+      <% } %>
+    </section>
+    <% if (can('settings')) { %>
+    <section class="blk"><div class="blk-h"><h2>One-time setup (admin)</h2></div>
+      <details class="crm-how" <%= app.id ? '' : 'open' %>><summary>Step by step: create the Canva app</summary><ol>
+        <li>Sign in to Canva and switch on two-step sign-in: <b>Settings → Login & security</b>. Canva asks for it before you can create an app.</li>
+        <li>Open <a class="lnk" href="https://www.canva.com/developers/integrations" target="_blank" rel="noopener">canva.com/developers/integrations</a> → <b>Create an integration</b>. Choose <b>Public</b> (or <b>Private</b> if you have Canva Enterprise), name it “Website”.</li>
+        <li>Tab <b>Configuration</b>: copy the <b>Client ID</b>, press <b>Generate secret</b> and copy the <b>Client secret</b>. Paste both below and press Save.</li>
+        <li>Tab <b>Scopes</b>: tick <b>asset</b> read and write, <b>design:content</b> read and write, <b>design:meta</b> read, <b>profile</b> read.</li>
+        <li>Tab <b>Authentication</b>: add this redirect URL and save:<div class="in-copy"><input id="cv-r" readonly value="<%= redirect %>"><button type="button" class="btn sm" data-copy-from="#cv-r">Copy</button></div></li>
+        <li>Press <b>Connect my Canva</b> above. If colleagues get an error when they connect, press <b>Submit for review</b> in Canva: after approval every agent can connect.</li>
+      </ol></details>
+      <form method="post" action="/admin/integrations/canva" class="f">
+        <label><span class="lb">Client ID</span><input name="canva_client_id" value="<%= app.id %>" <%= app.env ? 'disabled' : '' %> autocomplete="off" placeholder="OC-AZ…"></label>
+        <label><span class="lb">Client secret <small>· stored on the server, never shown</small></span><input name="canva_client_secret" type="password" value="<%= app.hasSecret ? '••••••••' : '' %>" <%= app.env ? 'disabled' : '' %> autocomplete="off"></label>
+        <% if (app.env) { %><p class="muted small">Set by the server (CANVA_CLIENT_ID / CANVA_CLIENT_SECRET).</p><% } else { %>
+        <div class="in-inline"><button class="btn sm">Save</button><% if (app.id) { %><button class="btn sm ghost" name="action" value="clear" onclick="return confirm('Remove the Canva app keys? One-click mode stops working for everyone.')">Remove keys</button><% } %></div><% } %>
+      </form>
+    </section><% } %>
+  </div>
+</div>
+<%- include('_foot') %>

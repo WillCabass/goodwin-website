@@ -81,6 +81,7 @@ button.link{background:none;border:0;cursor:pointer;padding:0}
 .burger{display:none}
 @media(max-width:1180px){.nav>a.opt{display:none}}
 @media(max-width:1040px){
+  html,body{overflow-x:clip} /* the off-canvas menu must not widen the page on phones */
   .nav{position:fixed;top:var(--hd);left:0;right:0;bottom:0;flex-direction:column;align-items:stretch;gap:2px;margin:0;padding:18px clamp(16px,4vw,40px);background:var(--ink);overflow:auto;transform:translateX(100%);transition:transform .35s var(--ease)}
   .menu-open .nav{transform:none}
   .nav>a,.dd>button{font-size:20px;padding:14px 4px;border-radius:0;border-bottom:1px solid rgba(255,255,255,.08)}

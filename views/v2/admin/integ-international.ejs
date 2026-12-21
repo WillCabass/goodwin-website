@@ -1,0 +1,64 @@
+<%- include('_head', { section: 'integrations' }) %>
+<link rel="stylesheet" href="/css/integrations.css">
+<div class="phd">
+  <div><div class="eyebrow"><a class="lnk" href="/admin/integrations">← Integrations</a></div>
+    <h1>Buyers from abroad</h1>
+    <p>Settings for buyers from the US, UK, Europe and China: legal cookies for Europe, live video viewings in the buyer’s own time zone, WeChat and Baidu.</p></div>
+  <div class="acts"><a class="btn ghost sm" href="#consent">Cookies</a><a class="btn ghost sm" href="#video">Video viewings</a><a class="btn ghost sm" href="#china">China</a></div>
+</div>
+
+<section class="set-sec" id="consent"><h3>Cookie banner · GDPR · Google Consent Mode v2 <span class="in-st st-<%= c.consent === 'off' ? 'off' : 'on' %>"><i></i><%= c.consent === 'off' ? 'Off' : 'On' %></span></h3>
+  <p>In the EU and UK a website must ask before it uses analytics and advertising cookies. Since 2024 Google Ads also needs this answer (Consent Mode v2), otherwise remarketing and conversions from Europe stop working.</p>
+  <details class="crm-how"><summary>How it works</summary><ol>
+    <li>A visitor from Europe or the UK sees a small banner at the bottom: <b>Accept all</b>, <b>Reject</b> or <b>Choose</b> (analytics / advertising separately). Visitors from other countries do not see it.</li>
+    <li>Until the visitor accepts, Google Analytics and Google Ads work in “cookieless” mode (Google models the conversions), Meta Pixel does not set cookies, Yandex Metrica and Baidu do not load.</li>
+    <li>The visitor can change the choice any time with the link <b>Cookie settings</b> at the bottom of every page.</li>
+    <li>Leads, forms and the CRM work the same with or without consent.</li>
+  </ol></details>
+  <form method="post" action="/admin/integrations/international" class="f"><input type="hidden" name="section" value="consent">
+    <label><span class="lb">Show the banner</span><select name="intl_consent">
+      <option value="eu" <%= c.consent === 'eu' ? 'selected' : '' %>>Only to visitors from Europe and the UK (recommended)</option>
+      <option value="all" <%= c.consent === 'all' ? 'selected' : '' %>>To every visitor</option>
+      <option value="off" <%= c.consent === 'off' ? 'selected' : '' %>>Never (only if you have no visitors from Europe)</option></select>
+      <span class="help">“Europe” is detected by the visitor’s device time zone, no data is sent anywhere for this.</span></label>
+    <div class="g2"><label><span class="lb">Banner text, English <small>· optional</small></span><textarea name="intl_consent_text_en" rows="3" placeholder="We use cookies for analytics and to show you relevant ads. You choose."><%= c.consent_text_en %></textarea></label>
+      <label><span class="lb">Текст баннера, русский <small>· необязательно</small></span><textarea name="intl_consent_text_ru" rows="3" placeholder="Мы используем cookie для аналитики и рекламы. Выбор за вами."><%= c.consent_text_ru %></textarea></label></div>
+    <button class="btn sm">Save</button>
+  </form>
+</section>
+
+<section class="set-sec" id="video"><h3>Video viewings <span class="in-st st-<%= c.video ? 'on' : 'off' %>"><i></i><%= c.video ? 'On' : 'Off' %></span></h3>
+  <p>A button <b>Video viewing</b> on every listing. The buyer picks a date and time <b>in their own time zone</b> (London, New York, Shanghai…) and the app: Zoom, Google Meet, WhatsApp, FaceTime or WeChat. The request comes to the CRM with the time already converted to Pattaya time and appears in the agent’s calendar.</p>
+  <details class="crm-how"><summary>What the agent does</summary><ol>
+    <li>A new lead “viewing” arrives with the note “Video viewing via Zoom · client’s time 10:00 Europe/London”.</li>
+    <li>Confirm the time with the client in WhatsApp or email, send the Zoom / Meet link.</li>
+    <li>Press <b>Save viewing</b> in the lead: the stage moves to Viewing. At the time, walk through the unit with the phone camera.</li>
+  </ol></details>
+  <form method="post" action="/admin/integrations/international" class="f"><input type="hidden" name="section" value="video">
+    <label class="sw"><input type="checkbox" name="intl_video" <%= c.video ? 'checked' : '' %>><i></i><span>Show “Video viewing” on listings</span></label>
+    <span class="lb">Apps the buyer can choose</span>
+    <div class="in-checks"><% for (const x of CH) { %><label class="in-chk"><input type="checkbox" name="ch" value="<%= x %>" <%= c.video_channels.includes(x) ? 'checked' : '' %>> <%= x %></label><% } %></div>
+    <label><span class="lb">Calendly link <small>· optional, if you already use Calendly</small></span><input name="intl_calendly" value="<%= c.calendly %>" placeholder="https://calendly.com/your-agency/video-viewing">
+      <span class="help">If set, the buyer also sees “Pick a time in Calendly”. Calendly shows your free slots and sends the Zoom/Meet link by itself.</span></label>
+    <button class="btn sm">Save</button>
+  </form>
+</section>
+
+<section class="set-sec" id="china"><h3>China: WeChat & Baidu</h3>
+  <p>Google, WhatsApp and Facebook do not work in mainland China. Chinese buyers share links in WeChat and search in Baidu.</p>
+  <form method="post" action="/admin/integrations/international" class="f"><input type="hidden" name="section" value="china">
+    <label class="sw"><input type="checkbox" name="intl_wechat_share" <%= c.wechat_share ? 'checked' : '' %>><i></i><span>Button “WeChat” in the share menu of listings: shows a QR code to open the page in WeChat</span></label>
+    <label><span class="lb">Your WeChat ID <small>· optional</small></span><input name="intl_wechat_id" value="<%= c.wechat_id %>" placeholder="goodwin_pattaya">
+      <span class="help">Shown next to the QR code: “Add us on WeChat”. In WeChat: Me → your name → WeChat ID.</span></label>
+    <details class="crm-how"><summary>Step by step: Baidu Tongji (analytics) and Baidu verification</summary><ol>
+      <li>Register at <a class="lnk" href="https://tongji.baidu.com" target="_blank" rel="noopener">tongji.baidu.com</a> → <b>管理 (Manage)</b> → <b>新增网站 (Add site)</b> → enter <code><%= o.replace(/^https?:\/\//, '') %></code>.</li>
+      <li>Open <b>获取代码 (Get code)</b>. In the code find <code>hm.js?</code> and copy the 32 letters and digits after it. Paste below.</li>
+      <li>For Baidu search: <a class="lnk" href="https://ziyuan.baidu.com/site/index" target="_blank" rel="noopener">ziyuan.baidu.com</a> → <b>添加网站 (Add site)</b> → verification by <b>HTML标签 (HTML tag)</b> → copy the code in <code>content="…"</code>, paste below, Save, then press <b>完成验证 (Verify)</b> in Baidu.</li>
+      <li>A Baidu account needs a Chinese phone number. If you have none, ask a partner in China or skip this step.</li>
+    </ol></details>
+    <div class="g2"><label><span class="lb">Baidu Tongji ID</span><input name="intl_baidu_tongji" value="<%= c.baidu_tongji %>" placeholder="32 characters after hm.js?"></label>
+      <label><span class="lb">Baidu verification code</span><input name="intl_baidu_verification" value="<%= c.baidu_verification %>" placeholder="codeva-…"></label></div>
+    <button class="btn sm">Save</button>
+  </form>
+</section>
+<%- include('_foot') %>

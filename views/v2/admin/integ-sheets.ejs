@@ -1,0 +1,34 @@
+<%- include('_head', { section: 'integrations' }) %>
+<link rel="stylesheet" href="/css/integrations.css">
+<% const formula = url ? `=IMPORTDATA("${url}")` : ''; %>
+<div class="phd">
+  <div><div class="eyebrow"><a class="lnk" href="/admin/integrations">← Integrations</a></div>
+    <h1>Leads in Google Sheets</h1>
+    <p>A Google table with all leads that updates itself: stage, source, campaign, agent, deal value. Share it with the owner or use it to count agents’ bonuses. Nothing to install.</p></div>
+</div>
+<div class="cols">
+  <div>
+    <section class="blk"><div class="blk-h"><h2>Set it up in 2 steps</h2></div>
+      <ol class="steps">
+        <li><b>Create a private link</b> to your leads.<br>
+          <% if (!url) { %><form method="post" style="margin-top:8px"><input type="hidden" name="action" value="create"><button class="btn sm acc">Create link</button></form>
+          <% } else { %><span class="in-st st-on"><i></i>Link is ready</span><% } %></li>
+        <li><b>Paste the formula into Google Sheets.</b> Open <a class="lnk" href="https://sheets.new" target="_blank" rel="noopener">a new Google table</a>, click cell <b>A1</b>, paste the formula and press Enter.
+          <% if (url) { %><div class="in-copy" style="margin-top:8px"><input id="sh-f" readonly value='<%= formula %>'><button type="button" class="btn sm" data-copy-from="#sh-f">Copy formula</button></div><% } %>
+          <span class="muted small">Google updates the data about once an hour. To refresh now: change any letter in the formula and press Enter.</span></li>
+      </ol>
+      <% if (url) { %><p class="muted small">Want it in Excel or another tool? Use the link itself: <button type="button" class="btn sm ghost" data-copy="<%= url %>">Copy CSV link</button></p><% } %>
+    </section>
+  </div>
+  <div>
+    <section class="blk"><div class="blk-h"><h2>Settings</h2></div>
+      <form method="post" class="f"><input type="hidden" name="action" value="save">
+        <label class="sw"><input type="checkbox" name="sheets_hide_contacts" <%= s.sheets_hide_contacts === '1' ? 'checked' : '' %>><i></i><span>Hide phone and email in the table</span></label>
+        <label><span class="lb">Leads of the last … days</span><input name="sheets_days" type="number" min="7" max="3650" value="<%= s.sheets_days || 365 %>"></label>
+        <button class="btn sm">Save</button></form>
+      <div class="box warn small" style="margin-top:22px"><b>Keep the link private.</b> Anyone with the link can see the leads. Share the Google table, not the link. If the link got out, press <b>Make a new link</b> and update the formula.
+        <% if (url) { %><form method="post" class="in-inline" style="margin-top:10px"><button class="btn sm ghost" name="action" value="rotate">Make a new link</button><button class="btn sm ghost" name="action" value="off">Switch off</button></form><% } %></div>
+    </section>
+  </div>
+</div>
+<%- include('_foot') %>
