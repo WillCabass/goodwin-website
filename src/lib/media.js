@@ -103,7 +103,10 @@ function overlaySvg({ title, facts, price, badge, kicker }) {
 async function compose(photoFile, overlay) {
   const bg = await sharp(await sourceBuffer(photoFile), { failOn: 'none' }).rotate().resize(W, H, { fit: 'cover' }).toBuffer();
   const layers = [{ input: overlay, top: 0, left: 0 }];
-  if (fs.existsSync(LOGO)) layers.push({ input: await sharp(LOGO).resize({ height: 46 }).toBuffer(), top: 38, left: 60 });
+  // Settings → Brand: an uploaded site logo replaces the built-in one
+  const bl = String(require('../db').getSettings().brand_logo || '');
+  const logo = bl.startsWith('/uploads/') ? path.join(UPLOAD_DIR, bl.slice('/uploads/'.length)) : LOGO;
+  if (fs.existsSync(logo) && !logo.endsWith('.svg')) layers.push({ input: await sharp(logo).resize({ height: 46 }).toBuffer(), top: 38, left: 60 });
   return sharp(bg).composite(layers).jpeg({ quality: 84, mozjpeg: true }).toBuffer();
 }
 

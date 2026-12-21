@@ -61,7 +61,7 @@ async function listingPdf(slug, opts = {}) {
   const url = `${opts.baseUrl}${R ? '/ru' : ''}/property/${l.slug}?utm_source=pdf&utm_medium=presentation&utm_campaign=${encodeURIComponent(l.ref)}`;
   const [cover, logo, qr, ...thumbs] = await Promise.all([
     photos[0] ? loadImage(photos[0], 1046, 620) : null,
-    loadImage(S.pdf_logo || '/img/logo.png', 600, 150, 'contain'),
+    loadImage(S.pdf_logo || (S.brand_logo_dark && !S.brand_logo_dark.startsWith('/img/') ? S.brand_logo_dark : '/img/logo.png'), 600, 150, 'contain'),
     QRCode.toBuffer(url, { margin: 1, width: 360, color: { dark: '#0B0908', light: '#FFFFFF' } }),
     ...photos.slice(1, 7).map(p => loadImage(p, 520, 360)),
   ]);

@@ -14,7 +14,7 @@ function client(settings = getSettings()) {
 }
 const enabled = (settings = getSettings()) => !!((settings.anthropic_api_key || '').trim() || process.env.ANTHROPIC_API_KEY);
 
-const SYSTEM = `You are a senior SEO copywriter for Goodwin Properties, a real estate agency in Pattaya, Thailand (since 2014; team speaks English, Russian and Thai).
+const SYSTEM = `You are a senior SEO copywriter for {company}, a real estate agency in Pattaya, Thailand.
 Write for buyers and renters searching on Google and Yandex. Be accurate: use only facts given in the input, never invent prices, sizes, distances or amenities.
 Meta title: up to 60 characters, main keyword first (property type + area + key feature), no brand name, no ALL CAPS, no emoji.
 Meta description: 140–160 characters, concrete facts and a soft call to action.
@@ -27,7 +27,7 @@ async function ask(prompt, schema, { maxTokens = 4000, images = [] } = {}) {
   const res = await c.messages.create({
     model: (settings.ai_model || '').trim() || DEFAULT_MODEL,
     max_tokens: maxTokens,
-    system: SYSTEM,
+    system: SYSTEM.replace('{company}', settings.company_name || 'the agency'),
     output_config: { effort: settings.ai_effort || 'low', format: { type: 'json_schema', schema } },
     messages: [{ role: 'user', content: images.length
       ? [...images.map(i => ({ type: 'image', source: { type: 'base64', media_type: i.media_type, data: i.data } })), { type: 'text', text: prompt }]

@@ -439,6 +439,16 @@ router.get('/support', (req, res) => {
   res.render('admin/support', { title: 'Support', c: require('../lib/support').supportContacts(), sys });
 });
 router.get('/settings', adminOnly, (req, res) => res.render('admin/settings', { title: 'Settings', s: getSettings() }));
+router.post('/settings/brand', adminOnly, upload.fields(Object.keys(require('../lib/brand').KINDS).map(name => ({ name, maxCount: 1 }))), async (req, res) => {
+  const Brand = require('../lib/brand');
+  try {
+    if (req.body.reset) Brand.reset(String(req.body.reset));
+    let n = 0;
+    for (const key of Object.keys(Brand.KINDS)) { const f = (req.files || {})[key]; if (f && f[0]) { await Brand.saveUpload(key, f[0]); n++; } }
+    flash(req, req.body.reset ? 'Default restored' : n ? `Uploaded: ${n}` : 'Choose a file first');
+  } catch (e) { flash(req, 'Not uploaded: ' + e.message); }
+  res.redirect('/admin/settings#brand');
+});
 router.post('/settings', adminOnly, (req, res) => {
   const allowed = Object.keys(getSettings());
   for (const [k, v] of Object.entries(req.body)) if (allowed.includes(k)) setSetting(k, String(v));

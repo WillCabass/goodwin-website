@@ -20,7 +20,7 @@
 <footer class="ft">
   <div class="w ft-g">
     <div>
-      <a class="logo" href="<%= u('/') %>"><img src="/img/logo-white.webp" alt="Goodwin Properties" width="184" height="44"></a>
+      <a class="logo" href="<%= u('/') %>"><img src="<%= brand.logo %>" alt="<%= brand.name %>" width="184" height="44"></a>
       <p><%= t.footer_about %></p>
       <p class="small" style="margin-top:12px;opacity:.7"><%= settings.address %></p>
       <div class="soc">
@@ -41,7 +41,7 @@
       <% for (const k of liveCollections.slice(0, 3)) { %><a href="<%= u('/collections/' + k) %>"><%= d('collections', k) %></a><% } } %>
     </div>
     <div>
-      <h4>Goodwin</h4>
+      <h4><%= brand.short %></h4>
       <a href="<%= u('/about') %>"><%= t.about %></a>
       <a href="<%= u('/guide') %>"><%= t.guide %></a>
       <a href="<%= u('/areas') %>"><%= t.area_guides %></a>

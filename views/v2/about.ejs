@@ -4,7 +4,7 @@
   <span class="glow a"></span><span class="glow b"></span><span class="gridbg"></span>
   <div class="w">
     <div class="crumbs"><a href="<%= u('/') %>"><%= t.home %></a><%- icon('right') %><%= t.about %></div>
-    <div class="chip-live"><%= R ? 'Goodwin Properties · с 2014' : 'Goodwin Properties · since 2014' %></div>
+    <div class="chip-live"><%= settings.company_name %> · <%= R ? 'с' : 'since' %> <%= settings.founded || 2014 %></div>
     <h1 class="h1"><%= seo.h1 || c.title %></h1>
     <p class="lead"><%= c.lead %></p>
     <div class="stats4" data-stagger>
@@ -38,5 +38,5 @@
   <div class="team" data-stagger><% for (const m of team) { %><div class="member r"><div class="ph"><img src="<%= img(m.photo) %>" alt="<%= m.name %>" loading="lazy"></div><% if (m.profile) { %><a href="<%= u('/agents/' + m.profile) %>"><b><%= m.name %></b></a><% } else { %><b><%= m.name %></b><% } %><span class="small muted"><%= m.languages || '' %></span><% if (m.whatsapp) { %><a class="link small" href="https://wa.me/<%= m.whatsapp %>" target="_blank" rel="noopener" data-track="whatsapp"><%- icon('chat') %> WhatsApp</a><% } %></div><% } %></div>
 </div></section>
 <% } %>
-<script type="application/ld+json"><%- JSON.stringify({ '@context': 'https://schema.org', '@type': 'RealEstateAgent', name: 'Goodwin Properties', legalName: 'Goodwin Properties Co., Ltd.', url: baseUrl, telephone: settings.phone, foundingDate: settings.founded || '2014', address: { '@type': 'PostalAddress', streetAddress: '29/1124 Riviera Jomtien CU17, Moo 12', addressLocality: 'Nongprue, Banglamung', addressRegion: 'Chonburi', postalCode: '20150', addressCountry: 'TH' }, areaServed: 'Pattaya', knowsLanguage: ['en', 'ru', 'th'], sameAs: [settings.facebook, settings.instagram].filter(Boolean) }).replace(/</g, '\\u003c') %></script>
+<script type="application/ld+json"><%- JSON.stringify({ '@context': 'https://schema.org', '@type': 'RealEstateAgent', name: settings.company_name, legalName: 'Goodwin Properties Co., Ltd.', url: baseUrl, telephone: settings.phone, foundingDate: settings.founded || '2014', address: { '@type': 'PostalAddress', streetAddress: '29/1124 Riviera Jomtien CU17, Moo 12', addressLocality: 'Nongprue, Banglamung', addressRegion: 'Chonburi', postalCode: '20150', addressCountry: 'TH' }, areaServed: 'Pattaya', knowsLanguage: ['en', 'ru', 'th'], sameAs: [settings.facebook, settings.instagram].filter(Boolean) }).replace(/</g, '\\u003c') %></script>
 <%- include('partials/foot', { ctaBg: 'var(--bg)' }) %>
