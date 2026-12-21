@@ -107,8 +107,17 @@
 (() => {
   const fix = document.querySelector('[data-sbar-fix]'), hero = document.querySelector('.hero form[data-searchbar]');
   if (!fix || !hero || !('IntersectionObserver' in window)) return;
-  new IntersectionObserver(([e]) => {
-    const on = !e.isIntersecting && e.boundingClientRect.top < 0;
+  // On phones the header + this bar + the bottom request bar took a third of the screen:
+  // there the bar hides while scrolling down and comes back on scroll up.
+  let past = false, up = true, lastY = scrollY;
+  const phone = matchMedia('(max-width:760px)');
+  const apply = () => {
+    const on = past && (up || !phone.matches);
     fix.classList.toggle('on', on); fix.setAttribute('aria-hidden', on ? 'false' : 'true'); fix.inert = !on;
-  }).observe(hero);
+  };
+  new IntersectionObserver(([e]) => { past = !e.isIntersecting && e.boundingClientRect.top < 0; apply(); }).observe(hero);
+  addEventListener('scroll', () => {
+    const y = scrollY; if (Math.abs(y - lastY) < 8) return;
+    const u = y < lastY; lastY = y; if (u !== up) { up = u; apply(); }
+  }, { passive: true });
 })();
