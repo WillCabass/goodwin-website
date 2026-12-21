@@ -7,6 +7,7 @@ const { DICT, T, d } = require('../i18n');
 const { search } = require('../lib/search');
 const { processImage, removeImage } = require('../lib/images');
 const { slugify, toInt, toFloat, arr, json } = require('../lib/util');
+const google = require('../lib/google-auth');
 
 const router = express.Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 15 * 1024 * 1024, files: 40 } });
@@ -19,7 +20,12 @@ router.use((req, res, next) => {
 const flash = (req, msg) => { req.session.flash = msg; };
 
 // ---------- Auth ----------
-router.get('/login', (req, res) => res.render('admin/login', { title: 'Login', error: null }));
+router.use((req, res, next) => { res.locals.googleLogin = google.enabled(); next(); });
+router.get('/login', (req, res) => {
+  const error = req.session.loginError || null, notice = req.session.loginNotice || null;
+  delete req.session.loginError; delete req.session.loginNotice;
+  res.render('admin/login', { title: 'Login', error, notice });
+});
 router.post('/login', (req, res) => {
   const u = db.prepare('SELECT * FROM users WHERE email=? AND active=1').get(String(req.body.email || '').toLowerCase().trim());
   if (!u || !bcrypt.compareSync(String(req.body.password || ''), u.password_hash)) {
@@ -29,6 +35,30 @@ router.post('/login', (req, res) => {
     req.session.user = { id: u.id, name: u.name, email: u.email, role: u.role };
     res.redirect('/admin');
   });
+});
+// Sign in / sign up with Google (see src/lib/google-auth.js)
+router.get('/auth/google', (req, res) => {
+  if (!google.enabled()) return res.redirect('/admin/login');
+  const url = google.startUrl(req);
+  req.session.save(() => res.redirect(url));
+});
+router.get('/auth/google/callback', async (req, res) => {
+  try {
+    const r = google.resolveUser(await google.finish(req));
+    if (r.pending) {
+      req.session.loginNotice = 'Your access request was received. An admin has to activate your account in Team before you can sign in.';
+      return res.redirect('/admin/login');
+    }
+    const u = r.user;
+    req.session.regenerate(() => {
+      req.session.user = { id: u.id, name: u.name, email: u.email, role: u.role };
+      res.redirect('/admin');
+    });
+  } catch (e) {
+    if (!(e instanceof google.AuthError)) console.error(e);
+    req.session.loginError = e instanceof google.AuthError ? e.message : 'Google sign-in failed';
+    res.redirect('/admin/login');
+  }
 });
 router.post('/logout', (req, res) => req.session.destroy(() => res.redirect('/admin/login')));
 
@@ -260,10 +290,24 @@ router.post('/users/save', adminOnly, upload.single('photo'), async (req, res) =
   if (b.password) v.password_hash = bcrypt.hashSync(b.password, 10);
   try {
     if (id) { v.id = id; db.prepare(`UPDATE users SET ${Object.keys(v).filter(k => k !== 'id').map(k => `${k}=@${k}`).join(',')} WHERE id=@id`).run(v); }
-    else { if (!v.password_hash) throw new Error('Password required for a new user'); db.prepare(`INSERT INTO users (${Object.keys(v).join(',')}) VALUES (${Object.keys(v).map(k => '@' + k).join(',')})`).run(v); }
+    else {
+      if (!v.password_hash && !google.enabled()) throw new Error('Password required for a new user');
+      if (!v.password_hash) v.password_hash = '!'; // Google sign-in only
+      db.prepare(`INSERT INTO users (${Object.keys(v).join(',')}) VALUES (${Object.keys(v).map(k => '@' + k).join(',')})`).run(v);
+    }
     flash(req, 'Saved');
   } catch (e) { flash(req, 'Error: ' + e.message); }
   res.redirect('/admin/users');
+});
+
+// ---------- Google sign-in settings ----------
+router.get('/users/google', adminOnly, (req, res) => {
+  res.render('admin/google-auth', { title: 'Team', g: google.config(), modes: google.SIGNUP_MODES, redirectUri: google.redirectUri(req), origin: new URL(google.redirectUri(req)).origin });
+});
+router.post('/users/google', adminOnly, (req, res) => {
+  google.saveSettings(req.body);
+  flash(req, 'Google sign-in settings saved');
+  res.redirect('/admin/users/google');
 });
 
 // ---------- Settings ----------

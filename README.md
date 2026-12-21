@@ -37,6 +37,7 @@ Env vars: `PORT`, `SESSION_SECRET` (set in production!), `BASE_URL` (e.g. https:
 - Dashboard: KPIs, latest leads, lead sources 30 days, most viewed listings, published-without-photos warning.
 - Listings: search/filter, inline status change, edit form (EN/RU tabs, prices, auto price-drop when price decreases, auto yield, parameters, amenities, drag & drop photo upload & ordering → WebP 1600/640, video/tour, coordinates paste, SEO slug/meta, placement flags, area/project/agent, private owner contacts & notes), duplicate, delete.
 - Projects, Areas (with intro + SEO texts EN/RU), Team (admin/agent roles, photo, contacts), Settings.
+- Sign in with Google (Team → Google sign-in): Client ID/secret in the admin or `GOOGLE_*` env vars, allowed domains/emails, sign-up modes off / allowlist / approval. Code: `src/lib/google-auth.js`.
 
 ## Structure
 ```
