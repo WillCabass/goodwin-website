@@ -160,6 +160,14 @@ router.get('/sold', (req, res) => {
   });
 });
 
+// ---------- Owner report: private link the agent sends to the property owner ----------
+router.get('/owner/:token', (req, res, next) => {
+  const r = require('../lib/owner-report').report(req.params.token);
+  if (!r) return next();
+  res.set('X-Robots-Tag', 'noindex, nofollow');
+  res.render('owner', { title: (res.locals.lang === 'ru' ? 'Отчёт для собственника · ' : 'Owner report · ') + r.l.ref, robots: 'noindex, nofollow', noCta: true, r });
+});
+
 // ---------- Projects ----------
 router.get('/projects', (req, res) => {
   const stage = req.query.stage;

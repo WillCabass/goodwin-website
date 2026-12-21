@@ -1,5 +1,6 @@
 <% if (typeof seo !== 'undefined' && seo && (seo.intro || seo.text)) { %><section class="sec tight"><div class="w"><article class="prose seo-text"><% if (seo.intro) { %><p class="lead"><%= seo.intro %></p><% } %><%- seo.text || '' %></article></div></section><% } %>
 </main>
+<% if (typeof noCta === 'undefined' || !noCta) { %>
 <section class="sec tight" style="<%= typeof ctaBg !== 'undefined' ? 'background:' + ctaBg : '' %>">
   <div class="w">
     <div class="cta r">
@@ -17,6 +18,7 @@
     </div>
   </div>
 </section>
+<% } %>
 <footer class="ft">
   <div class="w ft-g">
     <div>
@@ -59,6 +61,15 @@
       <a href="mailto:<%= settings.email %>"><%= settings.email %></a>
     </div>
   </div>
+  <% if (alertChannels && alertChannels.email && settings.newsletter_on !== '0') { %>
+  <form class="w ft-nl" data-newsletter novalidate>
+    <div><b><%= lang === 'ru' ? 'Новые объекты раз в неделю' : 'New listings once a week' %></b><small><%= lang === 'ru' ? 'Одно письмо в неделю, отписка в один клик.' : 'One email a week, unsubscribe in one click.' %></small></div>
+    <input type="email" name="email" required placeholder="Email" autocomplete="email" inputmode="email" aria-label="Email">
+    <input type="text" name="website" tabindex="-1" autocomplete="off" hidden>
+    <button class="btn btn-c"><%= lang === 'ru' ? 'Подписаться' : 'Subscribe' %></button>
+    <p class="ft-nl-msg" hidden></p>
+  </form>
+  <% } %>
   <div class="w ft-big" aria-hidden="true"><%= String(brand.short).toUpperCase() %></div>
 </footer>
 <%- include('../../partials/nrf', { nrfVariant: 'dark', nrfSource: 'goodwin-listings-site', nrfLines: ['© ' + new Date().getFullYear() + ' <b>' + esc(settings.company_name) + '</b>. ' + esc(t.all_rights), '<a href="' + u('/privacy') + '">' + esc(t.privacy) + '</a> <button type="button" class="ft-cc" data-cc-open hidden>' + (lang === 'ru' ? 'Настройки cookie' : 'Cookie settings') + '</button>'] }) %>

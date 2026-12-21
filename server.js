@@ -133,5 +133,6 @@ require('./src/lib/insights').start(); // flush site-speed stats, delete old vis
 require('./src/lib/adspend').start(); // dashboard: daily ad spend from Meta / Google Ads
 require('./src/lib/tg-notify').start();
 require('./src/lib/crm-tasks').start();
+require('./src/lib/deals'); require('./src/lib/inbox'); require('./src/lib/owner-report'); // DB columns/tables for deals, inbox, owner report
 require('./src/lib/market').start(); // daily market snapshot (price per m², rent, yield) for the trend charts // CRM tasks: due reminders, email steps of follow-up plans // CRM → Telegram: unanswered-lead reminders + daily summary // Admin → Marketing → Autoposting (checks every minute)
 require('./src/lib/rg-sync').startScheduler(); // daily sync with realgoodwin.com — Admin → Listings → Sync

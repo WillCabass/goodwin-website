@@ -1,0 +1,65 @@
+<%- include('partials/head') %>
+<% const R = lang === 'ru', l = r.l, rent = l.deal === 'rent';
+   const title = loc(l, 'title'), area = R ? (l.area_ru || l.area_en) : l.area_en;
+   const price = rent ? l.price_rent : l.price_sale;
+   const N = n => Number(n || 0).toLocaleString(R ? 'ru-RU' : 'en-US');
+   const ST = { published: R ? 'На сайте' : 'Live on the site', reserved: R ? 'Забронирован' : 'Reserved', sold: R ? 'Продан' : 'Sold', rented: R ? 'Сдан' : 'Rented', draft: R ? 'Черновик' : 'Draft' }; %>
+<section class="phero">
+  <span class="glow a"></span><span class="gridbg"></span>
+  <div class="w">
+    <div class="crumbs"><%= R ? 'Отчёт для собственника' : 'Owner report' %> · <%= l.ref %></div>
+    <div class="l-top">
+      <div>
+        <h1 class="h1"><%= title %></h1>
+        <p class="lead"><%= [l.project_name, area].filter(Boolean).join(' · ') %> · <%= ST[l.status] || l.status %><%= r.days != null ? (R ? ` · ${r.days} дн. на сайте` : ` · ${r.days} days on the site`) : '' %></p>
+      </div>
+      <div class="l-price"><div class="big"><%= price ? money(price) : '—' %></div><div class="sub"><%= rent ? (R ? 'в месяц' : 'per month') : (R ? 'цена продажи' : 'asking price') %></div></div>
+    </div>
+  </div>
+</section>
+<div class="w ow">
+  <div class="ow-kpi">
+    <div><b><%= N(r.views30) %></b><span><%= R ? 'человек посмотрели за 30 дней' : 'people viewed it in 30 days' %></span><small><%= R ? 'за 7 дней' : 'last 7 days' %>: <%= N(r.views7) %> · <%= R ? 'всего просмотров' : 'all-time views' %>: <%= N(r.viewsAll) %></small></div>
+    <div><b><%= N(r.favs30) %></b><span><%= R ? 'добавили в избранное' : 'saved to favourites' %></span><small><%= R ? 'за 30 дней' : 'in 30 days' %></small></div>
+    <div><b><%= N(r.leads.n30) %></b><span><%= R ? 'запросов от покупателей' : 'requests from buyers' %></span><small><%= R ? 'за 30 дней · всего' : 'in 30 days · total' %> <%= N(r.leads.n) %><%= r.contacts30 ? (R ? ` · нажали «написать» ${r.contacts30}` : ` · tapped “contact” ${r.contacts30}`) : '' %></small></div>
+    <div><b><%= N(r.leads.v30) %></b><span><%= R ? 'показов' : 'viewings' %></span><small><%= R ? 'за 30 дней · всего' : 'in 30 days · total' %> <%= N(r.leads.viewings) %></small></div>
+  </div>
+
+  <% if (r.weekly.length > 1) { const vals = r.weekly.map(w => w.n); %>
+  <section class="ow-sec"><h2><%= R ? 'Интерес по неделям' : 'Interest by week' %></h2>
+    <svg class="ow-spark" viewBox="0 0 600 120" preserveAspectRatio="none" role="img" aria-label="<%= R ? 'Уникальные просмотры по неделям' : 'Unique viewers per week' %>"><polyline fill="none" stroke="currentColor" stroke-width="3" points="<%= market.spark(vals, 600, 120) %>"/></svg>
+    <p class="muted small"><%= R ? 'Уникальные посетители страницы объекта за последние 12 недель.' : 'Unique visitors of the listing page over the last 12 weeks.' %></p>
+  </section>
+  <% } %>
+
+  <% if (r.upcoming.length) { %>
+  <section class="ow-sec"><h2><%= R ? 'Ближайшие показы' : 'Upcoming viewings' %></h2>
+    <ul class="ow-list"><% for (const v of r.upcoming) { %><li><%- icon('calendar') %> <%= fmtDate(v.viewing_at) %></li><% } %></ul>
+  </section>
+  <% } %>
+
+  <section class="ow-sec"><h2><%= R ? 'Цена и рынок' : 'Price and the market' %></h2>
+    <% if (r.fair) { const cheaper = r.fair.pct < 0; %>
+      <p><%= R ? 'Цена за м²' : 'Price per m²' %>: <b><%= money(r.fair.ppsqm) %></b>. <%= R ? 'Средняя по ' + (r.fair.basis === 'project' ? 'проекту' : 'району') : 'Average in the ' + (r.fair.basis === 'project' ? 'project' : 'area') %>: <b><%= money(r.fair.median) %></b> (<%= r.fair.n %> <%= R ? 'объектов' : 'listings' %>).
+        <b class="<%= cheaper ? 'ow-good' : (r.fair.pct > 10 ? 'ow-bad' : '') %>"><%= r.fair.pct === 0 ? (R ? 'Ровно по рынку.' : 'Right at the market.') : (R ? `${Math.abs(r.fair.pct)}% ${cheaper ? 'ниже' : 'выше'} рынка.` : `${Math.abs(r.fair.pct)}% ${cheaper ? 'below' : 'above'} the market.`) %></b></p>
+    <% } %>
+    <% if (r.sim && r.sim.n) { const lo = rent ? r.sim.min_rent : r.sim.min_sale, hi = rent ? r.sim.max_rent : r.sim.max_sale; %>
+      <p><%= R ? 'Похожих объектов на рынке сейчас' : 'Similar listings on the market now' %>: <b><%= r.sim.n %></b><% if (lo && hi) { %>, <%= R ? 'цены от' : 'priced from' %> <b><%= money(lo) %></b> <%= R ? 'до' : 'to' %> <b><%= money(hi) %></b><% } %>.</p>
+    <% } %>
+    <% if (r.history.length > 1) { %>
+      <table class="ow-tbl"><thead><tr><th><%= R ? 'Дата' : 'Date' %></th><th><%= R ? 'Цена' : 'Price' %></th><th></th></tr></thead><tbody>
+      <% for (const h of r.history.slice().reverse()) { %><tr><td><%= fmtDate(h.at, 'date') %></td><td><%= money(h.price) %></td><td><%= h.pct == null ? (R ? 'старт' : 'listed') : (h.pct > 0 ? '+' : '') + h.pct + '%' %></td></tr><% } %>
+      </tbody></table>
+    <% } else if (!r.fair && !(r.sim && r.sim.n)) { %><p class="muted"><%= R ? 'Данных для сравнения пока мало.' : 'Not enough data to compare yet.' %></p><% } %>
+  </section>
+
+  <section class="ow-sec ow-agent">
+    <div><h2><%= R ? 'Ваш агент' : 'Your agent' %></h2><p><b><%= l.agent_name || r.company %></b><%= l.agent_phone || r.phone ? ' · ' + (l.agent_phone || r.phone) : '' %></p>
+      <p class="muted small"><%= R ? 'Данные обновляются автоматически. Это личная ссылка — не публикуйте её.' : 'The numbers update automatically. This is a private link, please do not share it publicly.' %></p></div>
+    <div class="ow-btns">
+      <% const ph = String(l.agent_phone || r.phone || '').replace(/\D/g, ''); if (ph) { %><a class="btn btn-w" href="https://wa.me/<%= ph %>?text=<%= encodeURIComponent((R ? 'Здравствуйте! По объекту ' : 'Hi! About my property ') + l.ref) %>" target="_blank" rel="noopener">WhatsApp</a><% } %>
+      <% if (l.status === 'published') { %><a class="btn btn-s" href="<%= u('/property/' + l.slug) %>"><%= R ? 'Объявление на сайте' : 'See the listing' %></a><% } %>
+    </div>
+  </section>
+</div>
+<%- include('partials/foot') %>

@@ -301,6 +301,16 @@ router.post('/listings/save', upload.array('photos', 40), async (req, res) => {
   res.redirect('/admin/listings/' + listingId);
 });
 
+// Owner report link (src/lib/owner-report.js): create / new link / switch off
+router.post('/listings/:id/owner-link', (req, res, next) => {
+  const l = db.prepare('SELECT id, agent_id FROM listings WHERE id=?').get(req.params.id);
+  if (!l) return next();
+  if (!canEdit(req, l)) return perms.deny(req, res);
+  const O = require('../lib/owner-report');
+  if (req.body.action === 'off') O.off(l.id); else O.link(l.id, req.body.action === 'reset');
+  req.session.flash = req.body.action === 'off' ? 'Owner link switched off' : 'Owner report link is ready';
+  res.redirect('/admin/listings/' + l.id + '#owner');
+});
 router.post('/listings/:id/duplicate', (req, res) => {
   const l = db.prepare('SELECT * FROM listings WHERE id=?').get(req.params.id);
   if (!l) return res.redirect('/admin/listings');

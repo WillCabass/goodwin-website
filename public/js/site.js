@@ -286,3 +286,24 @@
     } catch { f.classList.remove('busy'); }
   }));
 })();
+
+// Footer: weekly new listings by email (saved search with no filters, frequency weekly; double opt-in email)
+(function () {
+  const f = document.querySelector('[data-newsletter]');
+  if (!f) return;
+  const ru = document.documentElement.lang === 'ru', msg = f.querySelector('.ft-nl-msg');
+  f.addEventListener('submit', async e => {
+    e.preventDefault();
+    const email = f.email.value.trim();
+    const show = (t) => { msg.textContent = t; msg.hidden = false; };
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return show(ru ? 'Проверьте email' : 'Please check the email');
+    const btn = f.querySelector('button'); btn.disabled = true;
+    try {
+      const r = await fetch('/api/alerts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ channel: 'email', email, frequency: 'weekly', path: ru ? '/ru/buy' : '/buy', search: '', lang: ru ? 'ru' : 'en', website: f.website.value }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.ok) throw new Error(j.error || 'Error');
+      f.email.value = '';
+      show(ru ? 'Почти готово: подтвердите подписку в письме.' : 'Almost done: confirm in the email we just sent.');
+    } catch (err) { show(err.message); } finally { btn.disabled = false; }
+  });
+})();

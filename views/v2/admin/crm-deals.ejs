@@ -1,0 +1,37 @@
+<%- include('_head', { section: 'leads' }) %>
+<% const M = n => n ? Math.round(n).toLocaleString('en') + ' ฿' : '—';
+   const qs = o => '?' + new URLSearchParams(Object.fromEntries(Object.entries({ agent: f.agent, year: f.year, ...o }).filter(([, v]) => v !== '' && v != null))); %>
+<div class="phd">
+  <div><h1>Deals <span class="cnt"><%= totals.open %></span></h1><p>From reservation to the commission in your account.</p></div>
+</div>
+<%- include('_crm-tabs', { tab: 'deals' }) %>
+<form class="toolbar" method="get" data-autosubmit>
+  <% if (!own) { %><select class="fsel <%= f.agent ? 'set' : '' %>" name="agent"><option value="">All agents</option><option value="me" <%= f.agent === 'me' ? 'selected' : '' %>>Mine</option><% for (const a of agents) { %><option value="<%= a.id %>" <%= f.agent == a.id ? 'selected' : '' %>><%= a.name %></option><% } %></select><% } %>
+  <% if (years.length) { %><select class="fsel <%= f.year ? 'set' : '' %>" name="year"><option value="">All years</option><% for (const y of years) { %><option <%= f.year === y ? 'selected' : '' %>><%= y %></option><% } %></select><% } %>
+</form>
+<div class="dl-kpi">
+  <div><small>Open deals</small><b><%= totals.open %></b></div>
+  <div><small>Commission in progress</small><b><%= M(totals.pipeline) %></b></div>
+  <div><small>Commission received</small><b><%= M(totals.paid) %></b><small><%= totals.paidN %> deals</small></div>
+  <div><small>Fell through</small><b><%= totals.fell %></b></div>
+</div>
+<% if (!cols.some(c => c.items.length)) { %>
+  <div class="empty">No deals yet. Open a lead that is ready to buy or rent and fill in the <b>Deal</b> block: stage, value, deposit and commission.</div>
+<% } else { %>
+<div class="dl-board">
+  <% for (const c of cols) { %>
+  <section class="dl-col<%= c.key === 'fell' ? ' fell' : '' %><%= c.key === 'paid' ? ' paid' : '' %>">
+    <header><b><%= c.label %></b> <span class="cnt"><%= c.items.length %></span><small><%= c.items.length ? M(c.commission) + ' commission' : c.hint %></small></header>
+    <% for (const d of c.items) { %>
+    <a class="dl-card" href="/admin/leads/<%= d.id %>#deal">
+      <b><%= d.name || d.phone || 'Lead #' + d.id %></b>
+      <% if (d.ref) { %><small><%= d.ref %> · <%= d.title_en || '' %></small><% } %>
+      <span><%= M(d.deal_value) %><% if (d.commission) { %> · <em><%= M(d.commission) %></em><% } %></span>
+      <small><%= d.agent || 'No agent' %><%= d.deal_contract_at ? ' · contract ' + d.deal_contract_at : '' %><%= d.deal_paid_at ? ' · paid ' + d.deal_paid_at : '' %></small>
+    </a>
+    <% } %>
+  </section>
+  <% } %>
+</div>
+<% } %>
+<%- include('_foot') %>
