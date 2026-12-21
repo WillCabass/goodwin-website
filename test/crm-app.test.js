@@ -143,7 +143,7 @@ test('tags: add in the card, filter the pipeline, bulk tag and untag, manage the
   const d = db();
   const [a, b] = d.prepare(`SELECT id FROM leads WHERE status IN ('new','in_progress','qualified','viewing') ORDER BY id LIMIT 2`).all().map(r => r.id);
   const r = await c.post(`/crm/leads/${a}/tags`, { form: { name: 'Pet owner, Hot' }, headers: json });
-  const tags = (await r.json()).tags.map(t => t.name).sort();
+  const tags = (await r.json()).tags.filter(t => !t.auto).map(t => t.name).sort();
   assert.deepEqual(tags, ['Hot', 'Pet owner']);
   const pet = d.prepare(`SELECT id FROM crm_tags WHERE name='Pet owner'`).get().id;
   const card = await (await c.get(`/crm/leads/${a}`)).text();
@@ -232,4 +232,29 @@ test('channels: Meta webhook (WhatsApp, Instagram) creates chats and leads, TikT
   assert.equal(lt.name, 'Mei TikTok');
   assert.equal(lt.utm_source, 'tiktok');
   assert.match(lt.message, /budget: 10-15M/i);
+});
+
+test('tags from site listings: set from the enquiry and linked listings, follow changes, keep hand-made tags', async () => {
+  const c = new Client(srv.base);
+  await c.login();
+  const d = db();
+  const add = await c.post('/crm/leads', { form: { name: 'Listing Tags Buyer', phone: '+66 81 555 0001' }, headers: json });
+  const { id } = await add.json();
+  const villa = d.prepare(`SELECT l.id, l.ref, l.type, a.name_en AS area FROM listings l JOIN areas a ON a.id=l.area_id WHERE l.status='published' AND l.type='villa' LIMIT 1`).get()
+    || d.prepare(`SELECT l.id, l.ref, l.type, a.name_en AS area FROM listings l JOIN areas a ON a.id=l.area_id WHERE l.status='published' LIMIT 1`).get();
+  const auto = () => d.prepare('SELECT t.name, t.kind FROM lead_tags lt JOIN crm_tags t ON t.id=lt.tag_id WHERE lt.lead_id=? AND lt.auto=1').all(id);
+  await c.post(`/crm/leads/${id}/tags`, { form: { name: 'VIP' } });
+  await c.post(`/crm/leads/${id}/objects`, { form: { ref: villa.ref } });
+  const names = auto().map(t => t.name);
+  assert.ok(names.includes(villa.area), 'area tag from the listing');
+  assert.ok(auto().some(t => t.kind === 'l:type'), 'type tag');
+  assert.ok(auto().some(t => t.kind === 'l:price'), 'price band tag');
+  const card = await (await c.get(`/crm/leads/${id}`)).text();
+  assert.match(card, /class="tag auto"/);
+  await c.post(`/crm/leads/${id}/objects/${villa.id}`, { form: { state: 'rejected' } });
+  assert.equal(auto().length, 0, 'a rejected listing no longer tags the lead');
+  assert.equal(d.prepare(`SELECT COUNT(*) n FROM lead_tags lt JOIN crm_tags t ON t.id=lt.tag_id WHERE lt.lead_id=? AND t.name='VIP'`).get(id).n, 1, 'hand-made tag kept');
+  const area = d.prepare('SELECT id FROM crm_tags WHERE name=?').get(villa.area).id;
+  await c.post('/crm/tags', { form: { delete: String(area) } });
+  assert.ok(d.prepare('SELECT id FROM crm_tags WHERE id=?').get(area), 'listing tags cannot be deleted');
 });

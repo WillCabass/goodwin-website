@@ -169,7 +169,7 @@ function link(leadId, listingId, actor) {
   const l = db.prepare('SELECT id, ref FROM listings WHERE id=?').get(listingId);
   if (!l) return false;
   const r = db.prepare('INSERT OR IGNORE INTO lead_listings (lead_id, listing_id, added_by) VALUES (?,?,?)').run(leadId, listingId, actor);
-  if (r.changes) { crm.logEvent(leadId, 'object', `Listing ${l.ref} added`, actor); db.prepare(`UPDATE leads SET updated_at=datetime('now') WHERE id=?`).run(leadId); }
+  if (r.changes) { crm.logEvent(leadId, 'object', `Listing ${l.ref} added`, actor); db.prepare(`UPDATE leads SET updated_at=datetime('now') WHERE id=?`).run(leadId); Tags.syncListing(leadId); }
   return true;
 }
 function setObjectState(leadId, listingId, state, actor) {
@@ -181,12 +181,14 @@ function setObjectState(leadId, listingId, state, actor) {
     db.prepare('UPDATE lead_listings SET state=? WHERE lead_id=? AND listing_id=?').run(state, leadId, listingId);
   }
   crm.logEvent(leadId, 'object', `${l ? l.ref : 'Listing'}: ${labelOf(OBJ_STATES, state)}`, actor);
+  Tags.syncListing(leadId);
   return true;
 }
 function unlink(leadId, listingId, actor) {
   const l = db.prepare('SELECT ref FROM listings WHERE id=?').get(listingId);
   const r = db.prepare('DELETE FROM lead_listings WHERE lead_id=? AND listing_id=?').run(leadId, listingId);
   if (r.changes) crm.logEvent(leadId, 'object', `Listing ${l ? l.ref : listingId} removed`, actor);
+  Tags.syncListing(leadId);
 }
 
 // Listings that fit what the client wants (published, not yet linked): deal, type, bedrooms, budget +10 %, area words

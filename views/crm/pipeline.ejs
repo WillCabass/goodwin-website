@@ -10,7 +10,7 @@
     <select name="channel" aria-label="Source"><option value="">All sources</option><% for (const [k, v] of Object.entries(CHANNELS)) { %><option value="<%= k %>" <%= f.channel === k ? 'selected' : '' %>><%= v %></option><% } %></select>
     <% if (f.view === 'list') { %><select name="status" aria-label="Stage"><option value="">All stages</option><% for (const s of STATUSES) { %><option value="<%= s.key %>" <%= f.status === s.key ? 'selected' : '' %>><%= s.label %></option><% } %></select><% } else { %>
     <select name="days" aria-label="Period"><option value="">Any time</option><option value="7" <%= f.days === 7 ? 'selected' : '' %>>Last 7 days</option><option value="30" <%= f.days === 30 ? 'selected' : '' %>>Last 30 days</option><option value="90" <%= f.days === 90 ? 'selected' : '' %>>Last 90 days</option></select><% } %>
-    <% if (tags.length) { %><select name="tag" aria-label="Tag"><option value="">All tags</option><% for (const t of tags) { %><option value="<%= t.id %>" <%= String(f.tag) === String(t.id) ? 'selected' : '' %>><%= t.name %> (<%= t.n %>)</option><% } %></select><% } %>
+    <% if (tags.length) { %><select name="tag" aria-label="Tag"><option value="">All tags</option><% for (const [g, list] of [['Tags', tags.filter(t => !t.kind)], ['From listings', tags.filter(t => t.kind && t.n)]]) { if (!list.length) continue; %><optgroup label="<%= g %>"><% for (const t of list) { %><option value="<%= t.id %>" <%= String(f.tag) === String(t.id) ? 'selected' : '' %>><%= t.name %> (<%= t.n %>)</option><% } %></optgroup><% } %></select><% } %>
     <% if (f.q || rawAgent || f.channel || f.days || f.status || f.tag) { %><a class="lnk" href="/crm?view=<%= f.view %>">Reset</a><% } %>
   </form>
   <% if (f.view === 'board') { %><div class="bar-sum"><b><%= total %></b> <span>open leads</span></div><% } %>
@@ -33,7 +33,7 @@
           <% if (l.prop_type) { %><span class="chip"><%= A.labelOf(A.PROP_TYPES, l.prop_type) %></span><% } %>
           <% if (l.ref) { %><span class="chip ref" translate="no"><%= l.ref %></span><% } %>
         </div>
-        <% if (l.tags.length) { %><div class="tags"><% for (const t of l.tags) { %><a class="tag" translate="no" style="--tg:<%= t.color %>" href="/crm?tag=<%= t.id %>"><%= t.name %></a><% } %></div><% } %>
+        <%- include('_tags', { list: l.tags, max: 2, href: '/crm?tag=' }) %>
         <div class="kcard-f">
           <span class="src"><%= l.source_label || CHANNELS[l.channel] || '' %></span>
           <% if (l.unread) { %><span class="un" title="Unread messages"><%- icon('chat') %><%= l.unread %></span><% } %>
@@ -73,17 +73,17 @@
 <div class="bulk" data-bulk-bar hidden>
   <b><span data-bulk-n>0</span> <span>selected</span></b>
   <span class="bulk-g"><input name="tag" list="tag-list" placeholder="Tag" aria-label="Tag"><button class="b sm" name="action" value="tag">Add tag</button></span>
-  <% if (tags.length) { %><span class="bulk-g"><select name="tag_id" aria-label="Tag to remove"><% for (const t of tags) { %><option value="<%= t.id %>"><%= t.name %></option><% } %></select><button class="b sm" name="action" value="untag">Remove tag</button></span><% } %>
+  <% if (tags.some(x => !x.kind)) { %><span class="bulk-g"><select name="tag_id" aria-label="Tag to remove"><% for (const t of tags.filter(x => !x.kind)) { %><option value="<%= t.id %>"><%= t.name %></option><% } %></select><button class="b sm" name="action" value="untag">Remove tag</button></span><% } %>
   <span class="bulk-g"><select name="status" aria-label="Stage"><% for (const s of STATUSES) { %><option value="<%= s.key %>"><%= s.label %></option><% } %></select><button class="b sm" name="action" value="stage">Move</button></span>
   <% if (perms.leads_manage) { %><span class="bulk-g"><select name="agent" aria-label="Agent"><option value="">Not assigned</option><% for (const a of agents) { %><option value="<%= a.id %>"><%= a.name %></option><% } %></select><button class="b sm" name="action" value="agent">Assign</button></span><% } %>
 </div>
-<datalist id="tag-list"><% for (const t of tags) { %><option value="<%= t.name %>"><% } %></datalist>
+<datalist id="tag-list"><% for (const t of tags.filter(x => !x.kind)) { %><option value="<%= t.name %>"><% } %></datalist>
 <div class="tbl-wrap">
 <table class="tbl">
   <thead><tr><th class="ck"><input type="checkbox" data-bulk-all aria-label="Select all"></th><th>Lead</th><th>Stage</th><th>Budget</th><th>Looking to</th><th>Source</th><th>Next task</th><th>Agent</th><th>Created</th></tr></thead>
   <tbody>
   <% for (const l of rows) { %>
-    <tr><td class="ck"><input type="checkbox" name="ids" value="<%= l.id %>" aria-label="Select"></td><td><a class="kn" href="/crm/leads/<%= l.id %>"><%= l.name || l.phone || l.email || 'Lead #' + l.id %></a><div class="muted small"><%= l.phone || l.email || '' %><% if (l.ref) { %> · <span translate="no"><%= l.ref %></span><% } %></div><% if (l.tags.length) { %><div class="tags"><% for (const t of l.tags) { %><a class="tag" translate="no" style="--tg:<%= t.color %>" href="/crm?view=list&tag=<%= t.id %>"><%= t.name %></a><% } %></div><% } %></td>
+    <tr><td class="ck"><input type="checkbox" name="ids" value="<%= l.id %>" aria-label="Select"></td><td><a class="kn" href="/crm/leads/<%= l.id %>"><%= l.name || l.phone || l.email || 'Lead #' + l.id %></a><div class="muted small"><%= l.phone || l.email || '' %><% if (l.ref) { %> · <span translate="no"><%= l.ref %></span><% } %></div><%- include('_tags', { list: l.tags, max: 3, href: '/crm?view=list&tag=' }) %></td>
     <td><span class="stg" style="--sc:<%= A.STAGE_COLOR[l.status] %>"><%= SL(l.status) %></span></td>
     <td class="nowrap"><%= baht(l.deal_value) %></td><td><%= A.labelOf(A.WANT, l.want) %></td><td><%= l.source_label || CHANNELS[l.channel] || '' %></td>
     <td class="nowrap"><%= l.next_task ? fmtDate(l.next_task, 'short') : '' %></td><td><%= l.agent || '' %></td><td class="nowrap muted"><%= fmtDate(l.created_at, 'short') %></td></tr>
