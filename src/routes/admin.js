@@ -7,6 +7,7 @@ const { DICT, T, d } = require('../i18n');
 const { search } = require('../lib/search');
 const { processImage, removeImage } = require('../lib/images');
 const { slugify, toInt, toFloat, arr, json } = require('../lib/util');
+const oauth = require('../lib/oauth');
 const redirects = require('../lib/redirects');
 const { LANGS } = require('../i18n');
 
@@ -46,7 +47,12 @@ router.use((req, res, next) => {
 const flash = (req, msg) => { req.session.flash = msg; };
 
 // ---------- Auth ----------
-router.get('/login', (req, res) => res.render('admin/login', { title: 'Login', error: null }));
+router.use((req, res, next) => { res.locals.loginProviders = oauth.enabledProviders(); next(); });
+router.get('/login', (req, res) => {
+  const error = req.session.loginError || null, notice = req.session.loginNotice || null;
+  delete req.session.loginError; delete req.session.loginNotice;
+  res.render('admin/login', { title: 'Login', error, notice });
+});
 router.post('/login', (req, res) => {
   const u = db.prepare('SELECT * FROM users WHERE email=? AND active=1').get(String(req.body.email || '').toLowerCase().trim());
   if (!u || !bcrypt.compareSync(String(req.body.password || ''), u.password_hash)) {
@@ -56,6 +62,30 @@ router.post('/login', (req, res) => {
     req.session.user = { id: u.id, name: u.name, email: u.email, role: u.role };
     res.redirect('/admin');
   });
+});
+// Sign in / sign up with Google, LINE, Microsoft (see src/lib/oauth.js)
+router.get('/auth/:provider', (req, res) => {
+  const url = oauth.startUrl(req, req.params.provider);
+  if (!url) return res.redirect('/admin/login');
+  req.session.save(() => res.redirect(url));
+});
+router.get('/auth/:provider/callback', async (req, res) => {
+  try {
+    const r = oauth.resolveUser(await oauth.finish(req, req.params.provider));
+    if (r.pending) {
+      req.session.loginNotice = 'Your access request was received. An admin has to activate your account in Team before you can sign in.';
+      return res.redirect('/admin/login');
+    }
+    const u = r.user;
+    req.session.regenerate(() => {
+      req.session.user = { id: u.id, name: u.name, email: u.email, role: u.role };
+      res.redirect('/admin');
+    });
+  } catch (e) {
+    if (!(e instanceof oauth.AuthError)) console.error(e);
+    req.session.loginError = e instanceof oauth.AuthError ? e.message : 'Sign-in failed';
+    res.redirect('/admin/login');
+  }
 });
 router.post('/logout', (req, res) => req.session.destroy(() => res.redirect('/admin/login')));
 
@@ -299,7 +329,7 @@ router.get('/leads.csv', (req, res) => {
 
 // ---------- Team ----------
 router.get('/users', adminOnly, (req, res) => {
-  res.render('admin/users', { title: 'Team', rows: db.prepare('SELECT * FROM users ORDER BY id').all(), edit: req.query.edit ? db.prepare('SELECT * FROM users WHERE id=?').get(req.query.edit) : null });
+  res.render('admin/users', { title: 'Team', rows: db.prepare(`SELECT u.*, (SELECT group_concat(provider, ', ') FROM user_identities i WHERE i.user_id=u.id) AS providers FROM users u ORDER BY u.id`).all(), edit: req.query.edit ? db.prepare('SELECT * FROM users WHERE id=?').get(req.query.edit) : null });
 });
 router.post('/users/save', adminOnly, upload.single('photo'), async (req, res) => {
   const b = req.body, id = toInt(b.id);
@@ -308,10 +338,25 @@ router.post('/users/save', adminOnly, upload.single('photo'), async (req, res) =
   if (b.password) v.password_hash = bcrypt.hashSync(b.password, 10);
   try {
     if (id) { v.id = id; db.prepare(`UPDATE users SET ${Object.keys(v).filter(k => k !== 'id').map(k => `${k}=@${k}`).join(',')} WHERE id=@id`).run(v); }
-    else { if (!v.password_hash) throw new Error('Password required for a new user'); db.prepare(`INSERT INTO users (${Object.keys(v).join(',')}) VALUES (${Object.keys(v).map(k => '@' + k).join(',')})`).run(v); }
+    else {
+      if (!v.password_hash && !oauth.enabledProviders().length) throw new Error('Password required for a new user');
+      if (!v.password_hash) v.password_hash = '!'; // external sign-in only
+      db.prepare(`INSERT INTO users (${Object.keys(v).join(',')}) VALUES (${Object.keys(v).map(k => '@' + k).join(',')})`).run(v);
+    }
     flash(req, 'Saved');
   } catch (e) { flash(req, 'Error: ' + e.message); }
   res.redirect('/admin/users');
+});
+
+// ---------- Sign-in options (Google / LINE / Microsoft) ----------
+router.get('/users/sign-in', adminOnly, (req, res) => {
+  const providers = oauth.providers().map(p => ({ ...p, redirectUri: oauth.redirectUri(req, p.id) }));
+  res.render('admin/sign-in', { title: 'Team', providers, pol: oauth.policy(), modes: oauth.SIGNUP_MODES, origin: new URL(oauth.redirectUri(req, 'x')).origin });
+});
+router.post('/users/sign-in', adminOnly, (req, res) => {
+  oauth.saveSettings(req.body);
+  flash(req, 'Sign-in options saved');
+  res.redirect('/admin/users/sign-in');
 });
 
 // ---------- Settings ----------

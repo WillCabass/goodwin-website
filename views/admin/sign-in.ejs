@@ -1,0 +1,84 @@
+<%- include('_head') %>
+<h1><a href="/admin/users" class="muted" style="text-decoration:none">Team</a> › Sign-in options</h1>
+<%
+const ro = (p, k) => p.fromEnv[k] ? 'readonly title="Set by the server (environment variable)"' : '';
+const copy = v => `<span class="copyline"><code>${esc(v)}</code><button type="button" class="btn sec sm" data-copy="${esc(v)}">Copy</button></span>`;
+const info = {
+  google: { who: 'Gmail and Google Workspace accounts', time: '~10 min', where: 'Google Cloud Console' },
+  line: { who: 'LINE accounts — the most popular messenger in Thailand', time: '~10 min + email permission review', where: 'LINE Developers Console' },
+  microsoft: { who: 'Outlook, Hotmail and Microsoft 365 (work) accounts', time: '~10 min', where: 'Microsoft Entra' },
+};
+%>
+<div class="card">
+  <h2>Let your team sign in with the accounts they already have</h2>
+  <p>Instead of remembering a password, a team member clicks <b>“Continue with Google / LINE / Microsoft”</b> on the login page. Turn on only what your team uses: one, two or all three. Password login always keeps working.</p>
+  <p class="muted small">Each option is set up once by the person who manages your company accounts. Follow the numbered steps in a card below: open the link, copy our address into their form, then paste their two keys here and press <b>Save</b>. When a card shows <b style="color:#166534">● On</b>, open the login page in a private browser window and try the button.</p>
+</div>
+<form method="post" class="lform">
+<div class="cols wide2">
+  <section>
+  <% for (const p of providers) { const f = p.fields, i = info[p.id], savedSecret = p.raw[f.client_secret[0]] && !p.fromEnv[f.client_secret[0]];
+     const idField = `<input name="${f.client_id[0]}" value="${esc(p.raw[f.client_id[0]])}" ${ro(p, f.client_id[0])}>`;
+     const secretField = `<input name="${f.client_secret[0]}" type="password" autocomplete="off" placeholder="${p.raw[f.client_secret[0]] ? '•••••••• saved — leave empty to keep' : ''}" ${ro(p, f.client_secret[0])}>`; %>
+    <div class="card signin-card">
+      <h2><%= p.label %> <span class="state <%= p.enabled ? 'on' : '' %>"><%= p.enabled ? '● On' : '○ Off' %></span></h2>
+      <p class="muted small" style="margin-top:-6px">For <%= i.who %>. Setup: <%= i.time %> in <%= i.where %>.</p>
+      <details <%= p.enabled ? '' : 'open' %>><summary><%= p.enabled ? 'Show setup steps' : 'Setup steps' %></summary>
+      <ol class="steps">
+      <% if (p.id === 'google') { %>
+        <li>Open <a href="https://console.cloud.google.com/auth/overview" target="_blank" rel="noopener">Google Cloud Console → Google Auth Platform ↗</a> and sign in with your company Google account. If asked, create a project (any name, e.g. “Website”).
+          <div class="muted small">Already set up Google Search Console in SEO? Use the same project and client: just add the address from step 4 to it.</div></li>
+        <li>Press <b>Get started</b>: app name (your company name), support email, Audience: <b>Internal</b> if everyone uses your Google Workspace domain, otherwise <b>External</b>. Finish.
+          <div class="muted small">With External: open <b>Audience</b> and press <b>Publish app</b>, otherwise only test users you list can sign in.</div></li>
+        <li>Open <b>Clients → Create client</b>, Application type: <b>Web application</b>, name: “Website”.</li>
+        <li>Under <b>Authorized JavaScript origins</b> add:<br><%- copy(origin) %><br>Under <b>Authorized redirect URIs</b> add:<br><%- copy(p.redirectUri) %></li>
+        <li>Press <b>Create</b>. Copy the <b>Client ID</b> and <b>Client secret</b> it shows and paste them here:
+          <div class="g2"><label>Client ID<%- idField %></label><label>Client secret<%- secretField %></label></div></li>
+      <% } else if (p.id === 'line') { %>
+        <li>Open <a href="https://developers.line.biz/console/" target="_blank" rel="noopener">LINE Developers Console ↗</a> and log in with LINE. Create a <b>Provider</b> (your company name).</li>
+        <li>In the provider press <b>Create a new channel → LINE Login</b>. Region: <b>Thailand</b>, App types: <b>Web app</b>, fill name, description and email, accept the terms.</li>
+        <li>Tab <b>LINE Login</b> → <b>Callback URL</b> → Edit, paste:<br><%- copy(p.redirectUri) %></li>
+        <li>Tab <b>Basic settings</b> → <b>OpenID Connect → Email address permission → Apply</b>. LINE asks for a screenshot of a page that tells users you receive their email: a screenshot of this CMS login page is fine. Approval is usually immediate.
+          <div class="muted small">This is required: the CMS recognises a team member by email.</div></li>
+        <li>At the top of the channel switch the status from <b>Developing</b> to <b>Published</b>, otherwise only channel admins can sign in.</li>
+        <li>Copy <b>Channel ID</b> and <b>Channel secret</b> from <b>Basic settings</b> and paste them here:
+          <div class="g2"><label>Channel ID<%- idField %></label><label>Channel secret<%- secretField %></label></div></li>
+      <% } else { %>
+        <li>Open <a href="https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade" target="_blank" rel="noopener">Microsoft Entra → App registrations ↗</a> (any Outlook or Microsoft 365 account works) and press <b>New registration</b>.</li>
+        <li>Name: “Website”. Supported account types: <b>Accounts in this organizational directory only</b> if all staff have company Microsoft 365 accounts, otherwise <b>Accounts in any organizational directory and personal Microsoft accounts</b>.</li>
+        <li>Redirect URI: choose platform <b>Web</b> and paste:<br><%- copy(p.redirectUri) %><br>Press <b>Register</b>.</li>
+        <li>On the <b>Overview</b> page copy <b>Application (client) ID</b>. If you chose “this organizational directory only”, also copy <b>Directory (tenant) ID</b> into Tenant; otherwise leave Tenant empty.
+          <div class="g2"><label>Application (client) ID<%- idField %></label><label>Tenant <span class="muted small">(empty = any account)</span><input name="<%= f.tenant[0] %>" value="<%= p.raw[f.tenant[0]] %>" placeholder="common" <%- ro(p, f.tenant[0]) %>></label></div></li>
+        <li>Open <b>Certificates &amp; secrets → New client secret</b>, expiry 24 months, press <b>Add</b> and copy the <b>Value</b> column (not “Secret ID”) here:
+          <label>Client secret<%- secretField %></label>
+          <div class="muted small">Microsoft secrets expire: put a reminder in your calendar to create a new one before that date.</div></li>
+      <% } %>
+        <li>Press <b>💾 Save</b> at the bottom of this page. The card switches to <b style="color:#166534">● On</b>.</li>
+      </ol>
+      </details>
+      <% if (savedSecret) { %><label class="ck small"><input type="checkbox" name="clear_secret" value="<%= f.client_secret[0] %>"> Turn <%= p.label %> sign-in off (removes the saved secret)</label><% } %>
+    </div>
+  <% } %>
+    <p class="muted small">If you open the CMS on another address too (for example a test copy), add that address's links in the same places. Fields that are greyed out are set by the server administrator.</p>
+  </section>
+  <section class="card"><h2>Who can sign in</h2>
+    <p class="small">These rules work the same for Google, LINE and Microsoft.</p>
+    <% const ex = { off: 'Safest. Add people in Team first (email only, no password needed), then they use the button.', allowlist: 'Recommended. Example: allowed domain “realgoodwin.com” — anyone with an @realgoodwin.com account gets in as an agent on first sign-in.', approval: 'Good when staff use personal Gmail/LINE. New people appear in Team as “awaiting approval”; tick Active to let them in.' }; %>
+    <% for (const [k, label] of Object.entries(modes)) { %>
+      <label class="ck" style="align-items:flex-start"><input type="radio" name="auth_signup" value="<%= k %>" <%= pol.signup === k ? 'checked' : '' %> <%= pol.fromEnv.auth_signup ? 'disabled' : '' %>> <span><%= label %><br><span class="muted small"><%= ex[k] %></span></span></label>
+    <% } %>
+    <label>Allowed email domains <span class="muted small">(company domain after @)</span><input name="auth_allowed_domains" value="<%= pol.raw.auth_allowed_domains %>" placeholder="realgoodwin.com" <%= pol.fromEnv.auth_allowed_domains ? 'readonly' : '' %>></label>
+    <label>Allowed emails <span class="muted small">(separate with commas)</span><textarea name="auth_allowed_emails" rows="3" placeholder="owner@gmail.com, manager@gmail.com" <%= pol.fromEnv.auth_allowed_emails ? 'readonly' : '' %>><%= pol.raw.auth_allowed_emails %></textarea></label>
+    <label>Role for new accounts<select name="auth_default_role" <%= pol.fromEnv.auth_default_role ? 'disabled' : '' %>><option value="agent" <%= pol.defaultRole==='agent'?'selected':'' %>>Agent (listings & leads)</option><option value="admin" <%= pol.defaultRole==='admin'?'selected':'' %>>Admin (everything)</option></select></label>
+    <p class="muted small">A team member already in Team can always sign in with an account that has the same email. To block someone, untick “Active” in Team.</p>
+  </section>
+</div>
+<button class="btn big">💾 Save</button>
+</form>
+<script>
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-copy]'); if (!b) return;
+  navigator.clipboard.writeText(b.dataset.copy).then(() => { const t = b.textContent; b.textContent = 'Copied ✓'; setTimeout(() => { b.textContent = t; }, 1500); });
+});
+</script>
+<%- include('_foot') %>

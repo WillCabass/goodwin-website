@@ -37,6 +37,10 @@ code{background:#f1f5f9;padding:1px 5px;border-radius:4px;font-size:12px}
 @media (max-width:1000px){body{flex-direction:column}.side{width:auto;height:auto;position:static}.side nav{flex-direction:row;flex-wrap:wrap}.cols,.cols.wide,.cols.wide2{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(3,1fr)}.g4,.amen-grid{grid-template-columns:1fr 1fr}.main{padding:16px}}
 
 .brand img{height:34px;width:auto}.brand small{display:block;font-size:11px;font-weight:600;color:#7fd1c9;letter-spacing:.08em;text-transform:uppercase;margin-top:2px}
+/* Sign in with Google */
+.gbtn{display:flex;align-items:center;justify-content:center;gap:10px;border:1px solid #dadce0;border-radius:8px;padding:10px;background:#fff;color:#3c4043;font-weight:600;font-size:14px;text-decoration:none}.gbtn:hover{background:#f8f9fa;border-color:#c6c9cc}
+.login .or{display:flex;align-items:center;gap:10px;color:#94a3b8;font-size:12px}.login .or:before,.login .or:after{content:"";flex:1;height:1px;background:var(--line)}
+.gbtn.line{background:#06C755;border-color:#06C755;color:#fff}.gbtn.line:hover{background:#05b34c}
 
 /* SEO section */
 .subnav{display:flex;gap:4px;flex-wrap:wrap;margin:0 0 16px;border-bottom:1px solid var(--line)}.subnav a{padding:8px 14px;font-weight:600;font-size:13px;color:var(--muted);text-decoration:none;border-bottom:2px solid transparent}.subnav a.on{color:var(--navy);border-color:var(--gold)}
@@ -46,3 +50,7 @@ code{background:#f1f5f9;padding:1px 5px;border-radius:4px;font-size:12px}
 .ok{color:#047857}.warn{color:#b45309}
 details.adv summary{cursor:pointer;font-weight:600;margin:8px 0}
 .ai-filled{background:#f0fdf4!important;border-color:#86efac!important}
+.signin-card .state{font-size:12px;font-weight:700;color:#94a3b8;margin-left:6px}.signin-card .state.on{color:#166534}
+.signin-card summary{cursor:pointer;font-weight:600;font-size:13px;margin:4px 0}
+.steps{padding-left:20px;line-height:1.6;font-size:13.5px}.steps li{margin:0 0 12px}.steps label{margin-top:8px}
+.copyline{display:inline-flex;align-items:center;gap:6px;margin:4px 0;max-width:100%}.copyline code{word-break:break-all}
