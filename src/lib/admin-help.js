@@ -60,14 +60,62 @@ module.exports = {
     ],
   },
   'admin/leads': {
-    title: 'How to work with leads',
+    title: 'How to work with leads (CRM)',
     steps: [
-      'Every form on the website lands here, with the source: Google, Facebook, direct and so on.',
-      'Drag a card from New to In progress when you start talking to the client, then to Won or Lost.',
-      'Click a card to see the full message, the page it came from and the advertising tags, and to add a note.',
-      'Leads are also sent to Telegram and your CRM if you set that up in Settings → Forms & leads.',
+      'Every request from the site lands here with its source: Google Ads, Meta Ads, Google search, Instagram, direct and so on. Calls and walk-ins you add with “Add lead”.',
+      'Answer the New column first. A card with an orange edge has waited more than an hour.',
+      'Drag a card to the next stage: Contacted → Qualified (real budget and plans) → Viewing → Won. Dropping on Won asks for the deal value, dropping on Lost asks for the reason.',
+      'Junk goes to Spam. Rate quality with 👍 / 👎 in the card if the stage does not say it.',
+      'Click a card to see the message, reply via WhatsApp, write a reply with AI, or open the full card with history and all ad tags.',
+      'Use “My leads” in the filter to see only your clients.',
     ],
-    tips: ['Spam goes to the Spam column. It is not counted in the dashboard numbers.'],
+    tips: ['Stages and quality are sent to Google Analytics and Meta automatically, so the ads learn which leads are real. The more honestly you mark them, the cheaper good clients get.'],
+  },
+  'admin/crm-lead': {
+    title: 'Lead card',
+    steps: [
+      'Left: what the client wrote and the qualification form. Right: where the client came from and where the lead was sent.',
+      'Change the stage and press Save. For Lost choose the reason, for Won enter the deal value.',
+      'Write a comment after every call (“no answer”, “sent 3 options”). The whole team sees the history.',
+      'If the box “This client wrote before” appears, it is a repeat client: check the old request first.',
+    ],
+  },
+  'admin/crm-new': {
+    title: 'Adding a lead by hand',
+    steps: [
+      'Add every client who called, came to the office or wrote in a messenger, so the reports show all sources, not only the website.',
+      'Choose how the client found you. This becomes the source in the reports.',
+      'Leave Agent on “Auto” to use the distribution rules, or pick the agent.',
+    ],
+  },
+  'admin/crm-report': {
+    title: 'Which ads bring real clients',
+    steps: [
+      'Each row is a source: channel, campaign, keyword or ad. Switch the grouping at the top.',
+      '“Target” is the share of good leads among those you rated. A cheap source with 10% target leads is often more expensive than a pricey one with 70%.',
+      'Look at “Won” and “Deal value” to see which campaigns actually sell. Click a row to open its leads.',
+      '“Why leads are lost” shows what to fix: wrong targeting (budget, area) or slow replies.',
+    ],
+    tips: ['The report is only as good as the stages you set. Mark leads in the board every day.'],
+  },
+  'admin/crm-agents': {
+    title: 'Personal links and lead distribution',
+    steps: [
+      'Copy your personal link and share it in your WhatsApp, Instagram or on a business card (press QR for a QR code).',
+      'Anyone who opens your link is remembered for 90 days. Their requests are assigned to you automatically.',
+      'Admins: choose who else gets leads. Switch off “Gets leads” for people on holiday.',
+    ],
+  },
+  'admin/crm-integrations': {
+    title: 'Connect your CRM',
+    steps: [
+      'Using Kommo? Open the Kommo block and follow the 6 steps. Leads go there with UTM tags, and stages come back.',
+      'Another CRM (Bitrix24, HubSpot, Pipedrive…) or Google Sheets? Add a webhook: directly for Bitrix24, or through Make / Zapier / n8n for the rest.',
+      'Your developer can use the API to add leads and send stages back from any system.',
+      'Google Ads: set up the daily file once, and Google learns from qualified leads and deals.',
+      'After any change press Test and check the Delivery log at the bottom.',
+    ],
+    tips: ['Leads are always saved here first. If an outside system is down, nothing is lost: open the lead and press “Send again”.'],
   },
   'admin/users': {
     title: 'Team access',
@@ -77,12 +125,31 @@ module.exports = {
       'Turn a person off instead of deleting them, so their listings and leads stay assigned.',
     ],
   },
+  'admin/app': {
+    title: 'Mobile app is coming',
+    steps: [
+      'We are building a phone app for this admin: new leads with push notifications, quick replies and adding listings from your phone.',
+      'You will sign in with the same email and password as in this admin. All leads and listings will be the same.',
+      'The Google Play and App Store buttons will start working on release day. Nothing to install or set up now.',
+      'Until then the admin already works in a phone browser: open this site on your phone and add it to the home screen.',
+    ],
+  },
+  'admin/support': {
+    title: 'How to get help fast',
+    steps: [
+      'Something broken or unclear? Write to us in WhatsApp or LINE. It is the fastest way, we usually answer within working hours.',
+      'Describe what you did, what you expected and what happened instead. A screenshot saves a lot of time.',
+      'Press "Copy system info" and paste it into your message. It tells us your site address and version, so we do not have to ask.',
+      'Before writing, try the ? button on the page you are stuck on. Every screen has its own short instructions.',
+    ],
+  },
   'admin/settings': {
     title: 'Site settings',
     steps: [
       'Fill these in once when the site is launched. They are used on every page.',
-      'Main: company name and slogans. Contacts: phone, WhatsApp, LINE, Telegram, email and social links.',
-      'Forms & leads: where new requests are sent (Telegram, CRM webhook).',
+      'General: your time zone and date format, the default currency for visitors, what a new listing starts with and how long you stay signed in.',
+      'Company: company name and slogans. Contacts: phone, WhatsApp, LINE, Telegram, email and social links.',
+      'Forms & leads: Telegram alerts about new requests. CRM connections (Kommo, webhooks, API) are in CRM → Integrations.',
       'Analytics: Google Tag Manager, Google Analytics and Meta Pixel IDs. Paste only the ID, not the whole code.',
       'Press Save at the bottom. Changes appear on the site immediately.',
     ],
@@ -153,6 +220,20 @@ module.exports = {
       'Let your team log in with their work Google, LINE or Microsoft account instead of a password.',
       'Follow the guide for one provider: create the app there, copy the two keys here and press Save.',
       'Choose who may log in: only people you added, anyone with your company email, or anyone after your approval.',
+    ],
+  },
+  'admin/security': {
+    title: 'Keep your account safe',
+    steps: [
+      'This page is about your own login only. Every team member has their own Security page (the shield icon at the top).',
+      'Two-step sign-in: press “Set up two-step sign-in”, install Google Authenticator on your phone, scan the square code and type the 6-digit number. From then on the CMS asks for a fresh code after your password.',
+      'Save the backup codes it shows you (print them or keep them in a password manager). Each one works once if your phone is lost.',
+      'Change password: type the current one, then the new one twice (at least 8 characters).',
+      'Change email: type the new email and confirm with your current password. Next time sign in with the new email.',
+    ],
+    tips: [
+      'Lost your phone and the backup codes? An admin can reset two-step sign-in for you in Team → Edit.',
+      'Admins can make two-step sign-in required for the whole team in Team → Sign-in options.',
     ],
   },
 };

@@ -1,0 +1,22 @@
+<%# Share menu (Admin → Marketing → Share). Locals: shareUrl, shareTitle, shareId (ref, for analytics), shareKind %>
+<% const R = lang === 'ru';
+   const withUtm = s => shareUrl + (shareUrl.includes('?') ? '&' : '?') + 'utm_source=' + s + '&utm_medium=share';
+   const msg = s => shareTitle + '\n' + withUtm(s);
+   const SH = [
+     ['whatsapp', 'WhatsApp', 'https://wa.me/?text=' + encodeURIComponent(msg('whatsapp')), '#25D366', '<path d="M12 3.2a8.8 8.8 0 0 0-7.6 13.2L3.2 20.8l4.5-1.2A8.8 8.8 0 1 0 12 3.2z" fill="none" stroke="#fff" stroke-width="1.7"/><path d="M9.2 7.8c-.3 0-.7.1-.9.5-.3.4-.9 1-.9 2.3s.9 2.6 1.1 2.8c.1.2 1.8 2.9 4.5 3.9 2.2.9 2.7.7 3.2.7s1.5-.6 1.7-1.2c.2-.6.2-1.1.2-1.2-.1-.1-.2-.2-.5-.3l-1.7-.8c-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1-.3-.1-1.1-.4-2-1.2-.8-.7-1.3-1.5-1.4-1.8-.2-.3 0-.4.1-.5l.4-.5.3-.5c.1-.2 0-.3 0-.5l-.8-1.8c-.2-.5-.4-.4-.5-.4h-.4z" fill="#fff"/>'],
+     ['line', 'LINE', 'https://social-plugins.line.me/lineit/share?url=' + encodeURIComponent(withUtm('line')) + '&text=' + encodeURIComponent(shareTitle), '#06C755', '<rect x="3" y="4.5" width="18" height="14" rx="6" fill="#fff"/><text x="12" y="14.6" text-anchor="middle" font-size="6.4" font-weight="700" font-family="Arial,sans-serif" fill="#06C755">LINE</text>'],
+     ['telegram', 'Telegram', 'https://t.me/share/url?url=' + encodeURIComponent(withUtm('telegram')) + '&text=' + encodeURIComponent(shareTitle), '#229ED9', '<path d="M20.6 4.3 3.4 11c-.9.4-.8 1.6.1 1.9l4.3 1.3 1.6 5c.2.7 1.1.9 1.6.4l2.4-2.3 4.5 3.3c.6.4 1.5.1 1.6-.6L22 5.6c.2-.9-.6-1.6-1.4-1.3zM9.4 14l8-6.2-6.3 7.4-.3 2.7L9.4 14z" fill="#fff"/>'],
+     ['facebook', 'Facebook', 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(withUtm('facebook')), '#1877F2', '<path d="M13.4 20v-6.6h2.3l.4-2.7h-2.7V9c0-.8.3-1.3 1.4-1.3h1.4V5.3c-.3 0-1.1-.1-2-.1-2 0-3.3 1.2-3.3 3.4v2.1H8.6v2.7h2.3V20h2.5z" fill="#fff"/>'],
+   ]; %>
+<div class="shr" data-shr data-id="<%= shareId %>" data-kind="<%= shareKind %>">
+  <button type="button" class="btn btn-s sm" data-shr-toggle aria-expanded="false" aria-haspopup="true"><%- icon('share') %> <%= t.share %></button>
+  <div class="shr-pop" role="menu" hidden>
+    <p class="shr-h"><%= R ? 'Поделиться объектом' : 'Share this property' %></p>
+    <div class="shr-g">
+      <% for (const [k, n, href, bg, svg] of SH) { %><a role="menuitem" href="<%= href %>" target="_blank" rel="noopener" data-shr-ch="<%= k %>"><span class="shr-i" style="background:<%= bg %>"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><%- svg %></svg></span><%= n %></a><% } %>
+      <button type="button" role="menuitem" data-shr-copy="<%= withUtm('link') %>" data-ok="<%= R ? 'Скопировано ✓' : 'Copied ✓' %>"><span class="shr-i" style="background:var(--ink)"><%- icon('copy') %></span><span data-l><%= R ? 'Ссылка' : 'Copy link' %></span></button>
+      <button type="button" role="menuitem" data-shr-native="<%= withUtm('native') %>" data-title="<%= shareTitle %>" hidden><span class="shr-i" style="background:var(--muted)"><%- icon('share') %></span><%= R ? 'Ещё…' : 'More…' %></button>
+    </div>
+  </div>
+</div>
+<link rel="stylesheet" href="/css/share.css"><script src="/js/share.js" defer></script>

@@ -5,14 +5,19 @@ const { search, BASE, COLS } = require('../lib/search');
 const { forwardLead } = require('../lib/notify');
 const { toInt } = require('../lib/util');
 const analytics = require('../lib/analytics');
+const crm = require('../lib/crm');
 
 const router = express.Router();
+const str = v => (v == null || v === '' || typeof v === 'object' ? null : String(v).slice(0, 500));
 
 function setLang(req, res) {
   const lang = LANGS.includes(req.query.lang) ? req.query.lang : 'en';
   const prefix = lang === 'en' ? '' : '/' + lang;
   Object.assign(res.locals, { lang, t: T[lang], d: (g, k, p) => d(g, k, lang, p), loc: (o, f) => loc(o, f, lang), u: (p = '/') => (prefix + p).replace(/\/+$/, '') || '/' });
 }
+
+// CRM data exchange API (tokens; see src/routes/crm-api.js)
+router.use('/crm', require('./crm-api'));
 
 // Lead capture from every form on the site. Simple honeypot + rate limit per IP.
 const recent = new Map();
@@ -37,15 +42,19 @@ router.post('/leads', async (req, res) => {
     listing_id: toInt(b.listing_id),
     page_url: String(b.page_url || req.get('referer') || '').slice(0, 500),
     lang: String(b.lang || '').slice(0, 5),
-    utm_source: b.utm_source || null, utm_medium: b.utm_medium || null, utm_campaign: b.utm_campaign || null,
-    utm_term: b.utm_term || null, utm_content: b.utm_content || null,
-    gclid: b.gclid || null, fbclid: b.fbclid || null, referrer: b.referrer || null,
+    utm_source: str(b.utm_source), utm_medium: str(b.utm_medium), utm_campaign: str(b.utm_campaign),
+    utm_term: str(b.utm_term), utm_content: str(b.utm_content),
+    gclid: str(b.gclid), fbclid: str(b.fbclid), referrer: str(b.referrer),
+    yclid: str(b.yclid), ttclid: str(b.ttclid), msclkid: str(b.msclkid),
+    agent_ref: str(b.agent_ref),
+    landing_url: b.landing_url ? String(b.landing_url).slice(0, 500) : null,
     ...analytics.leadIds(req, b), // event_id, GA / Metrika client ids, Meta _fbp/_fbc
   };
-  const info = db.prepare(`INSERT INTO leads (kind,name,phone,email,messenger,message,listing_id,page_url,lang,utm_source,utm_medium,utm_campaign,utm_term,utm_content,gclid,fbclid,referrer,event_id,ga_client_id,ym_client_id,fbp,fbc)
-    VALUES (@kind,@name,@phone,@email,@messenger,@message,@listing_id,@page_url,@lang,@utm_source,@utm_medium,@utm_campaign,@utm_term,@utm_content,@gclid,@fbclid,@referrer,@event_id,@ga_client_id,@ym_client_id,@fbp,@fbc)`).run(lead);
+  const info = db.prepare(`INSERT INTO leads (kind,name,phone,email,messenger,message,listing_id,page_url,lang,utm_source,utm_medium,utm_campaign,utm_term,utm_content,gclid,fbclid,referrer,yclid,ttclid,msclkid,agent_ref,landing_url,event_id,ga_client_id,ym_client_id,fbp,fbc)
+    VALUES (@kind,@name,@phone,@email,@messenger,@message,@listing_id,@page_url,@lang,@utm_source,@utm_medium,@utm_campaign,@utm_term,@utm_content,@gclid,@fbclid,@referrer,@yclid,@ttclid,@msclkid,@agent_ref,@landing_url,@event_id,@ga_client_id,@ym_client_id,@fbp,@fbc)`).run(lead);
   lead.id = info.lastInsertRowid;
-  forwardLead(lead).catch(() => {});
+  // CRM: source channel, timeline, webhooks and Kommo; then Telegram
+  crm.onCreated(lead.id, 'website').catch(e => console.error('crm:', e.message)).then(() => forwardLead(lead)).catch(() => {});
   analytics.onLeadCreated(lead, req); // Meta Conversions API (server-side Lead)
   res.json({ ok: true, id: lead.id });
 });
@@ -67,9 +76,12 @@ router.all('/bot-lead', async (req, res) => {
   const info = db.prepare(`INSERT INTO leads (kind,name,phone,email,messenger,message,listing_id,page_url,lang,utm_source,utm_medium,utm_campaign)
     VALUES (@kind,@name,@phone,@email,@messenger,@message,@listing_id,@page_url,@lang,@utm_source,@utm_medium,@utm_campaign)`).run(lead);
   lead.id = Number(info.lastInsertRowid);
-  forwardLead(lead).catch(() => {});
+  crm.onCreated(lead.id, 'Chat bot').catch(e => console.error('crm:', e.message)).then(() => forwardLead(lead)).catch(() => {});
   res.json({ ok: true, lead_id: lead.id, message: 'Thank you! Our agent will contact you shortly.' });
 });
+
+// Built-in AI assistant for visitors (Admin → AI → AI bots). Streams the answer as Server-Sent Events.
+router.post('/assistant', (req, res) => require('../lib/assistant').handleSite(req, res).catch(e => { console.error(e); if (!res.headersSent) res.status(500).json({ ok: false }); else res.end(); }));
 
 // Site-side counters of tracked events (Admin → Analytics shows them to verify tracking)
 const evHits = new Map();

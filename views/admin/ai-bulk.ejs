@@ -1,0 +1,35 @@
+<%- include('_head') %>
+<%- include('_ai-tabs') %>
+<div class="cols wide2">
+<section>
+  <div class="card lform"><h2><span class="hl-en">Write texts for many listings at once</span><span class="hl-ru">Тексты сразу для многих объектов</span></h2>
+    <% if (!aiOn) { %><p class="warn">⚠️ <a href="/admin/ai">Add the Claude API key</a> first.</p><% } %>
+    <% if (bulk.running) { %>
+      <p class="status-line"><span data-bulk-progress><%= bulk.done %> / <%= bulk.total %></span> · errors: <span data-bulk-errors><%= bulk.errors %></span></p>
+      <p class="muted small" data-bulk-last><%= bulk.last %></p>
+      <form method="post" action="/admin/ai/bulk/stop"><button class="btn danger">Stop</button></form>
+      <script>setInterval(async () => { const j = await (await fetch('/admin/ai/bulk/status')).json(); if (!j.running) location.reload(); document.querySelector('[data-bulk-progress]').textContent = j.done + ' / ' + j.total; document.querySelector('[data-bulk-errors]').textContent = j.errors; document.querySelector('[data-bulk-last]').textContent = j.last; }, 3000);</script>
+    <% } else { %>
+      <% if (bulk.started) { %><p class="ok small">Last run: <%= bulk.done %> / <%= bulk.total %> done, <%= bulk.errors %> errors. <%= bulk.last %></p><% } %>
+      <form method="post" action="/admin/ai/bulk/start" onsubmit="return confirm('Start? AI writes the texts straight into the listings (only empty fields).')">
+        <label>What to do
+          <select name="kind">
+            <option value="ru">Add Russian (+ Thai) texts where they are missing — <%= counts.ru %> listings</option>
+            <option value="th">Add Thai texts where they are missing — <%= counts.th %> listings</option>
+            <option value="short">Rewrite short English descriptions (&lt; 300 characters) and add RU/TH — <%= counts.short %> listings</option>
+          </select></label>
+        <label>How many listings (most viewed first)<input type="number" name="limit" value="20" min="1" max="2000"></label>
+        <button class="btn" <%= aiOn ? '' : 'disabled' %>>✨ Start</button>
+      </form>
+    <% } %>
+  </div>
+</section>
+<section>
+  <div class="card"><h2><span class="hl-en">How it works</span><span class="hl-ru">Как это работает</span></h2>
+    <ol class="small hl-en"><li>AI takes the facts of each listing (type, bedrooms, size, area, project, amenities, price, current text) and writes title + description in English, Russian and Thai.</li><li>It fills <b>only empty</b> fields. Text written by a person is never replaced (except the “rewrite short English” option).</li><li>Start with 10–20 listings, open a few and check the texts. Then run the rest.</li><li>Every change is in the log on <a href="/admin/ai/mcp">Claude chat & MCP</a>.</li></ol>
+    <ol class="small hl-ru"><li>AI берёт факты каждого объекта (тип, спальни, площадь, район, проект, удобства, цену, текущий текст) и пишет заголовок и описание на английском, русском и тайском.</li><li>Заполняются <b>только пустые</b> поля. Текст, написанный человеком, не заменяется (кроме варианта «переписать короткие английские»).</li><li>Начните с 10–20 объектов, откройте несколько и проверьте тексты. Потом запустите остальные.</li><li>Все изменения видны в журнале на странице <a href="/admin/ai/mcp">Claude chat & MCP</a>.</li></ol>
+    <p class="hint"><span class="hl-en">Cost: about $0.02–0.05 per listing on Opus 5.5, ~10× less on Haiku. Time: ~20–40 s per listing — you can leave the page, it runs on the server.</span><span class="hl-ru">Стоимость: примерно $0.02–0.05 за объект на Opus 5.5, в ~10 раз дешевле на Haiku. Время: ~20–40 секунд на объект — страницу можно закрыть, работа идёт на сервере.</span></p>
+  </div>
+</section>
+</div>
+<%- include('_foot') %>

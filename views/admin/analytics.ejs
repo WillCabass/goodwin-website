@@ -75,7 +75,7 @@
     <label class="ck an-sw"><input form="anform" type="checkbox" name="ga4_on" <%= c.ga4_on ? 'checked' : '' %>> Send events to GA4 directly (gtag)</label>
   </div>
   <% if (c.ga4_property_name) { %><p class="small muted">📌 <%= c.ga4_property_name %></p><% } %>
-  <label class="ck"><input form="anform" type="checkbox" name="mp_on" <%= c.mp_on ? 'checked' : '' %>> <span>Server-side lead stages via Measurement Protocol: <code>qualify_lead</code> (lead → In progress) and <code>close_convert_lead</code> (lead → Won) — <%- has.ga4_api_secret ? '<span class="st st-won">secret ready</span>' : '<span class="st">needs “Set up conversions”</span>' %></span></label>
+  <label class="ck"><input form="anform" type="checkbox" name="mp_on" <%= c.mp_on ? 'checked' : '' %>> <span>Server-side lead stages via Measurement Protocol: <code>working_lead</code>, <code>qualify_lead</code>, <code>close_convert_lead</code> (with the deal value), <code>disqualify_lead</code>, <code>close_unconvert_lead</code> — sent when you move a lead in <a class="lnk" href="/admin/leads">CRM</a> — <%- has.ga4_api_secret ? '<span class="st st-won">secret ready</span>' : '<span class="st">needs “Set up conversions”</span>' %></span></label>
   <% if (has.google_refresh_token && c.ga4_property) { %>
     <form method="post" action="/admin/analytics/google/setup"><button class="btn sm">⚡ Set up conversions in GA4</button> <span class="muted small">marks <%= events.filter(e => e.key_event).map(e => e.ga).join(', ') %> as key events and creates the Measurement Protocol secret</span></form>
   <% } %>
@@ -187,6 +187,7 @@
   </div>
   <% if (c.meta_pixel_name) { %><p class="small muted">📌 <%= c.meta_pixel_name %></p><% } %>
   <label class="ck"><input form="anform" type="checkbox" name="capi_on" <%= c.capi_on ? 'checked' : '' %>> <span>Also send leads server-side (Conversions API) — <%- has.meta_capi_token ? '<span class="st st-won">CAPI token</span>' : (has.meta_user_token ? '<span class="st st-in_progress">uses the connected user token (expires in ~60 days)</span>' : '<span class="st">needs a token</span>') %></span></label>
+  <label class="ck"><input form="anform" type="checkbox" name="capi_stages" <%= c.capi_stages !== false ? 'checked' : '' %>> <span>Send CRM stages to Meta: <code>QualifiedLead</code> and <code>ConvertedLead</code> (with the deal value) when a lead becomes Qualified / Won in <a class="lnk" href="/admin/leads">CRM</a>. In Ads Manager create custom conversions from them to optimise for real buyers, not just form fills.</span></label>
   <p class="muted small">Browser and server events share one <code>event_id</code>, so Meta deduplicates them. Email and phone are sent SHA-256 hashed, with fbp/fbc cookies, IP and user agent for better match quality.</p>
 </section>
 </div>

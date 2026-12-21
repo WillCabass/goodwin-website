@@ -1,0 +1,28 @@
+<%- include('_head') %>
+<%- include('_mk-tabs') %>
+<% const SC = { all: 'All published listings', exclusive: 'Only exclusive listings', featured: 'Featured + exclusive' }; %>
+<div class="cols wide2">
+<section>
+  <% for (const [k, P] of Object.entries(mk.PORTALS)) { const p = c.portals[k], url = base + '/feeds/' + key + '/portal/' + k + '.xml'; %>
+  <form method="post" action="/admin/marketing/portals/<%= k %>" class="card lform" id="p-<%= k %>">
+    <h2><%= P.name %> <%- p.on ? '<span class="ok small">● On</span>' : '<span class="muted small">○ Off</span>' %></h2>
+    <% if (P.site) { %><p class="muted small"><a href="<%= P.site %>" target="_blank" rel="noopener"><%= P.site.replace('https://', '') %> ↗</a></p><% } %>
+    <div class="g2">
+      <label>Which listings<select name="scope"><% for (const [v, t] of Object.entries(SC)) { %><option value="<%= v %>" <%= p.scope===v?'selected':'' %>><%= t %></option><% } %></select></label>
+      <label>Your agent ID on the portal (optional)<input name="agent_id" value="<%= p.agent_id %>"></label>
+    </div>
+    <p class="small"><b><%= n.portals[k] %></b> listing(s) will be sent.</p>
+    <label class="ck"><input type="checkbox" name="on" <%= p.on ? 'checked' : '' %>> On</label>
+    <% if (p.on) { %><div class="copyrow"><div class="muted small">Feed link — send it to the portal</div><%- G.render('[[copy:' + url + ']]', gv) %> <a class="small" href="<%= url %>" target="_blank" rel="noopener">open ↗</a></div><% } %>
+    <button class="btn sm">💾 Save</button>
+  </form>
+  <% } %>
+</section>
+<section>
+  <div class="card"><h2><%= GUIDE.portals.icon %> <%= GUIDE.portals.title.en %></h2><%- include('_guide', { g: GUIDE.portals }) %></div>
+  <div class="card"><h2><span class="hl-en">What the portals receive</span><span class="hl-ru">Что получают порталы</span></h2>
+    <p class="small"><span class="hl-en">Ref, price in THB (sale or monthly rent), type, area, project, coordinates, bedrooms, bathrooms, size, land, floor, ownership, furniture, view, amenities, EN and RU titles and descriptions, up to 30 photos (JPEG), link to the page on your site and the agent's contact. Internal notes and owner contacts are <b>never</b> sent.</span><span class="hl-ru">Ref, цена в батах (продажа или аренда в месяц), тип, район, проект, координаты, спальни, ванные, площадь, участок, этаж, тип собственности, мебель, вид, удобства, заголовки и описания EN и RU, до 30 фото (JPEG), ссылка на страницу на вашем сайте и контакт агента. Внутренние заметки и контакты собственника <b>никогда</b> не передаются.</span></p>
+  </div>
+</section>
+</div>
+<%- include('_foot') %>

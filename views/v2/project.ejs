@@ -7,6 +7,7 @@
     <span class="bdg" style="margin-bottom:16px"><%= t['stage_' + p.stage] %></span>
     <h1 class="h1"><%= seo.h1 || p.name %></h1>
     <p class="l-loc"><%- icon('pin') %><a href="<%= u('/buy/' + (p.area_slug||'')) %>"><%= R ? (p.area_name_ru||p.area_name_en) : p.area_name_en %></a>, Pattaya</p>
+    <div style="margin:4px 0 18px"><%- include('partials/share', { shareUrl: baseUrl + u('/projects/' + p.slug), shareTitle: p.name + ' — ' + (R ? 'Паттайя' : 'Pattaya'), shareId: 'project-' + p.id, shareKind: 'project' }) %></div>
     <div class="p-facts">
       <% if (p.price_from) { %><div><span><%= t.price %></span><b><%= t.from %> <%= money(p.price_from, {short:true}) %></b></div><% } %>
       <% if (p.developer) { %><div><span><%= t.developer %></span><b><%= p.developer %></b></div><% } %>

@@ -1,0 +1,101 @@
+<% const R = lang === 'ru';
+   const headExtra = '<link rel="stylesheet" href="/css/buyers.css">';
+   const curs = Object.keys(CUR_ALL);
+   const dispCur = cur || 'THB';
+   const curOpts = sel => curs.map(c => `<option value="${c}" ${c === sel ? 'selected' : ''}>${c}</option>`).join(''); %>
+<%- include('partials/head', { headExtra }) %>
+<section class="phero">
+  <span class="glow a"></span><span class="gridbg"></span>
+  <div class="w">
+    <div class="crumbs"><a href="<%= u('/') %>"><%= t.home %></a><%- icon('right') %><%= R ? 'Калькуляторы' : 'Calculators' %></div>
+    <h1 class="h1"><%= seo.h1 || (R ? 'Калькуляторы покупателя' : 'Buyer calculators') %></h1>
+    <p class="lead"><%= R ? 'Посчитайте платёж по ипотеке или рассрочке, доходность сдачи в аренду и цену в своей валюте.' : 'Work out the monthly payment, the rental yield and the price in your own currency.' %></p>
+    <% if (listing) { %><p class="lead small" style="margin-top:8px"><%= R ? 'Объект' : 'Property' %>: <a class="link" href="<%= u('/property/' + listing.slug) %>"><%= loc(listing, 'title') %> · <%= listing.ref %></a></p><% } %>
+    <div class="tabs-row">
+      <a href="#mortgage"><%= R ? 'Ипотека и рассрочка' : 'Mortgage & instalments' %></a>
+      <a href="#yield"><%= R ? 'Доходность аренды' : 'Rental yield' %></a>
+      <a href="#currency"><%= R ? 'Конвертер валют' : 'Currency converter' %></a>
+    </div>
+  </div>
+</section>
+
+<script type="application/json" id="fx-rates"><%- JSON.stringify({ rates, sym: CUR_ALL, lang }) %></script>
+
+<section class="sec tight"><div class="w bt-stack">
+
+  <div class="panel bt-card" id="mortgage" data-mortgage>
+    <div class="bt-h"><div><p class="kicker"><%= R ? 'Ипотека' : 'Mortgage' %></p><h2><%= R ? 'Платёж по кредиту или рассрочке' : 'Loan or instalment payment' %></h2></div>
+      <label class="bt-cur"><%= R ? 'Валюта' : 'Show in' %> <select class="sel" data-m="cur"><%- curOpts(dispCur) %></select></label></div>
+    <div class="calc-g">
+      <label><%= R ? 'Цена объекта, ฿' : 'Property price, ฿' %><input type="number" min="0" step="10000" data-m="price" value="<%= defaults.price %>"></label>
+      <label><%= R ? 'Первый взнос, %' : 'Down payment, %' %><input type="number" min="0" max="100" step="1" data-m="down" value="<%= defaults.down %>"></label>
+      <label><%= R ? 'Ставка, % годовых' : 'Interest rate, % a year' %><input type="number" min="0" max="40" step="0.1" data-m="rate" value="<%= defaults.rate %>"></label>
+      <label><%= R ? 'Срок, лет' : 'Term, years' %><input type="number" min="1" max="35" step="1" data-m="years" value="<%= defaults.years %>"></label>
+    </div>
+    <input type="range" class="bt-range" min="0" max="90" step="5" value="<%= defaults.down %>" data-m="down-range" aria-label="<%= R ? 'Первый взнос' : 'Down payment' %>">
+    <div class="calc-o">
+      <div><span><%= R ? 'Платёж в месяц' : 'Monthly payment' %></span><b data-o="monthly">—</b></div>
+      <div><span><%= R ? 'Сумма кредита' : 'Loan amount' %></span><b data-o="loan">—</b></div>
+      <div><span><%= R ? 'Переплата (проценты)' : 'Total interest' %></span><b data-o="interest">—</b></div>
+    </div>
+    <p class="small muted" data-o="summary"></p>
+    <details class="bt-note"><summary><%= R ? 'Как иностранцу купить в кредит в Таиланде' : 'How foreigners finance property in Thailand' %></summary>
+      <ul class="small">
+        <% if (R) { %>
+        <li><b>Рассрочка от застройщика</b> — самый частый вариант для новостроек: обычно 20–50% взноса и остаток на 1–10 лет, часто под 0–7% годовых.</li>
+        <li><b>Тайские банки</b> кредитуют иностранцев редко: нужен вид на жительство или работа в Таиланде, взнос от 30–50%.</li>
+        <li><b>Кредит у себя в стране</b> под залог другой недвижимости — частый вариант для покупателей из Европы и Австралии.</li>
+        <li>Расходы при покупке (налоги и сборы за переоформление) — обычно 1–3% от цены для покупателя, по договорённости сторон.</li>
+        <% } else { %>
+        <li><b>Developer instalments</b> are the most common option for new projects: usually 20–50% down and the rest over 1–10 years, often at 0–7% a year.</li>
+        <li><b>Thai banks</b> rarely lend to foreigners: you usually need a work permit or residency and 30–50% down.</li>
+        <li><b>A loan in your home country</b> against other property is common for buyers from Europe and Australia.</li>
+        <li>Buying costs (transfer taxes and fees) are usually 1–3% of the price for the buyer, depending on the agreement.</li>
+        <% } %>
+      </ul>
+      <p class="small"><a class="link" href="<%= u('/guide') %>"><%= R ? 'Подробнее в гиде покупателя' : 'Read the buyer’s guide' %> <%- icon('arrow', 'arrow') %></a></p>
+    </details>
+  </div>
+
+  <div class="panel bt-card" id="yield" data-yield>
+    <div class="bt-h"><div><p class="kicker"><%= R ? 'Инвестиции' : 'Investment' %></p><h2><%= R ? 'Доходность сдачи в аренду' : 'Rental yield' %></h2></div>
+      <div class="seg2" role="tablist">
+        <label><input type="radio" name="ymode" value="long" checked data-y="mode"><span><%= R ? 'Долгосрочно' : 'Long-term' %></span></label>
+        <label><input type="radio" name="ymode" value="short" data-y="mode"><span><%= R ? 'Посуточно' : 'Short-term' %></span></label>
+      </div></div>
+    <div class="calc-g">
+      <label><%= R ? 'Цена покупки, ฿' : 'Purchase price, ฿' %><input type="number" min="0" step="10000" data-y="price" value="<%= defaults.price %>"></label>
+      <label data-long><%= R ? 'Аренда в месяц, ฿' : 'Rent per month, ฿' %><input type="number" min="0" step="500" data-y="rent" value="<%= defaults.rent || Math.round(defaults.price * 0.065 / 12 / 500) * 500 %>"></label>
+      <label data-short hidden><%= R ? 'Цена за ночь, ฿' : 'Nightly rate, ฿' %><input type="number" min="0" step="100" data-y="night" value="<%= Math.max(800, Math.round(defaults.price * 0.0004 / 100) * 100) %>"></label>
+      <label><%= R ? 'Заполняемость, %' : 'Occupancy, %' %><input type="number" min="0" max="100" data-y="occ" value="85"></label>
+      <label><%= R ? 'Площадь, м²' : 'Size, m²' %><input type="number" min="0" data-y="size" value="<%= defaults.size %>"></label>
+      <label><%= R ? 'Взнос на обслуживание, ฿/м² в мес' : 'Common fee, ฿/m² a month' %><input type="number" min="0" step="5" data-y="cam" value="45"></label>
+      <label><%= R ? 'Управление, % от аренды' : 'Management, % of rent' %><input type="number" min="0" max="60" data-y="mgmt" value="10"></label>
+      <label><%= R ? 'Прочие расходы в год, ฿' : 'Other costs a year, ฿' %><input type="number" min="0" step="1000" data-y="other" value="<%= Math.round(defaults.price * 0.003 / 1000) * 1000 %>"></label>
+    </div>
+    <div class="calc-o c4">
+      <div><span><%= R ? 'Валовая доходность' : 'Gross yield' %></span><b data-o="gross">—</b></div>
+      <div><span><%= R ? 'Чистая доходность' : 'Net yield' %></span><b data-o="net">—</b></div>
+      <div><span><%= R ? 'Чистый доход в год' : 'Net income a year' %></span><b data-o="income">—</b></div>
+      <div><span><%= R ? 'Окупаемость' : 'Payback' %></span><b data-o="payback">—</b></div>
+    </div>
+    <p class="small muted"><%= R ? 'Посуточная сдача кондо в Таиланде разрешена только в зданиях с гостиничной лицензией. Для обычных кондо считайте долгосрочную аренду (от 30 дней). Расчёт ориентировочный, без учёта налога на доход от аренды.' : 'Daily rentals of condos in Thailand are only allowed in buildings with a hotel licence; for ordinary condos use long-term rent (30 days+). Indicative only, before tax on rental income.' %></p>
+  </div>
+
+  <div class="panel bt-card" id="currency" data-fx>
+    <div class="bt-h"><div><p class="kicker"><%= R ? 'Валюты' : 'Currencies' %></p><h2><%= R ? 'Конвертер валют' : 'Currency converter' %></h2></div></div>
+    <div class="calc-g c2">
+      <label><%= R ? 'Сумма' : 'Amount' %><input type="number" min="0" step="any" data-f="amount" value="<%= defaults.price %>"></label>
+      <label><%= R ? 'Из валюты' : 'From' %><select class="sel big" data-f="from"><%- curOpts('THB') %></select></label>
+    </div>
+    <div class="fx-grid" data-o="fx"></div>
+    <p class="small muted"><%= R ? 'Курсы ориентировочные' : 'Indicative rates' %><%= fxUpdated ? (R ? ', обновлены ' : ', updated ') + fxUpdated.slice(0, 10) : '' %>. <%= R ? 'Деньги на покупку кондо на иностранную квоту переводятся из-за рубежа в иностранной валюте (документ FET).' : 'For a condo on the foreign quota the money must come from abroad in foreign currency (FET form).' %></p>
+  </div>
+
+  <div class="panel bt-card bt-cta">
+    <div><h2><%= R ? 'Нужен точный расчёт по объекту?' : 'Need exact numbers for a property?' %></h2>
+      <p class="muted"><%= R ? 'Агент пришлёт реальные расходы здания, историю аренды и условия рассрочки.' : 'An agent sends the real building fees, rental history and payment plan options.' %></p></div>
+    <a class="btn btn-c sheen" href="https://wa.me/<%= settings.whatsapp %>?text=<%= encodeURIComponent(R ? 'Здравствуйте! Хочу расчёт доходности / рассрочки по объекту' : 'Hi! I would like the numbers (yield / payment plan) for a property') %>" target="_blank" rel="noopener" data-track="whatsapp"><%- icon('chat') %> WhatsApp</a>
+  </div>
+</div></section>
+<%- include('partials/foot', { footExtra: '<script src="/js/buyers.js" defer></script>' }) %>

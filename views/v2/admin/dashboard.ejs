@@ -26,7 +26,7 @@
           <span class="ava"><%= (l.name || '?').slice(0,1).toUpperCase() %></span>
           <div class="tt"><h3><a href="/admin/leads"><%= l.name || 'No name' %></a></h3>
             <div class="meta"><span class="st st-<%= l.status %>"><%= l.status.replace('_',' ') %></span><span><%= l.phone %><%= l.messenger ? ' · ' + l.messenger : '' %></span><span><%= l.kind %><%= l.ref ? ' · ' + l.ref : '' %></span><span><%= l.utm_source || (l.gclid ? 'google' : 'direct') %></span></div></div>
-          <span class="muted small nowrap"><%= l.created_at.slice(5,16).replace('T',' ') %></span>
+          <span class="muted small nowrap"><%= fmtDate(l.created_at, 'short') %></span>
         </div><% } %>
         <% if (!leads.length) { %><div class="empty">No leads yet. They will appear here as soon as someone fills in a form on the site.</div><% } %>
       </div>
