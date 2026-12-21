@@ -1,4 +1,4 @@
-<% const CT = [['leads', '/admin/leads', 'Leads'], ['tasks', '/admin/crm/tasks', 'Tasks'], ['report', '/admin/crm/report', 'Sources & quality'], ['agents', '/admin/crm/agents', 'Agents & links']];
+<% const CT = [['leads', '/admin/leads', 'Leads'], ['tasks', '/admin/crm/tasks', 'Tasks'], ['deals', '/admin/crm/deals', 'Deals'], ['inbox', '/admin/crm/inbox', 'Inbox'], ['report', '/admin/crm/report', 'Sources & quality'], ['agents', '/admin/crm/agents', 'Agents & links']];
    CT.push(['telegram', '/admin/crm/telegram', 'Telegram']);
    if (can('crm')) CT.push(['sequences', '/admin/crm/sequences', 'Follow-up plans'], ['integrations', '/admin/crm/integrations', 'Integrations']); %>
 <link rel="stylesheet" href="<%= asset('/css/crm.css') %>">

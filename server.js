@@ -75,6 +75,7 @@ app.use((req, res, next) => {
     liveCollections: liveCollections(),
     analytics: require('./src/lib/analytics').publicConfig(), // Admin → Analytics (tags + conversions)
     brand: require('./src/lib/brand').get(settings), brandCss: where => require('./src/lib/brand').css(settings, where), // Settings → Brand (white-label)
+    market: require('./src/lib/market'), // price trends for areas and projects
     chatBots: require('./src/lib/bots').html,
     aiWidget: require('./src/lib/assistant').widgetConfig, // Admin → AI → AI bots (built-in Claude assistant) // Admin → AI → Chat bots (widgets injected before </body>)
   });
@@ -139,7 +140,9 @@ require('./src/lib/autopost').start();
 require('./src/lib/insights').start(); // flush site-speed stats, delete old visit events
 require('./src/lib/adspend').start(); // dashboard: daily ad spend from Meta / Google Ads
 require('./src/lib/tg-notify').start();
-require('./src/lib/crm-tasks').start(); // CRM tasks: due reminders, email steps of follow-up plans // CRM → Telegram: unanswered-lead reminders + daily summary // Admin → Marketing → Autoposting (checks every minute)
+require('./src/lib/crm-tasks').start();
+require('./src/lib/deals'); require('./src/lib/inbox'); require('./src/lib/owner-report'); // DB columns/tables for deals, inbox, owner report
+require('./src/lib/market').start(); // daily market snapshot (price per m², rent, yield) for the trend charts // CRM tasks: due reminders, email steps of follow-up plans // CRM → Telegram: unanswered-lead reminders + daily summary // Admin → Marketing → Autoposting (checks every minute)
 require('./src/lib/rg-sync').startScheduler(); // daily sync with realgoodwin.com — Admin → Listings → Sync
 require('./src/lib/backup').start(); // nightly database copy in DATA_DIR/backups (npm run backup / restore)
 }

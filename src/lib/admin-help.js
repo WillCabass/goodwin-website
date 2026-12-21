@@ -104,6 +104,33 @@ module.exports = {
       'Tasks: write the next step (“call back”, “send 3 options”), pick when, press “Add task”. At that time the agent gets a Telegram reminder. Tick the box when it is done.',
     ],
   },
+  'admin/crm-deals': {
+    title: 'Deals',
+    steps: [
+      'A deal starts when the client chooses a property. Open the lead and fill in the block “Deal”.',
+      'Pick the stage: Reserved → Deposit paid → Contract signed → Transfer / move-in → Commission paid.',
+      'Enter the deal value and the commission (amount or %). Without them the commission is value × the % from Dashboard settings (3% by default).',
+      'This page shows all deals by stage and how much commission is in progress and already received.',
+    ],
+    tips: [
+      'Contract signed moves the lead to Won automatically; Fell through moves it to Lost.',
+      'Agents see only their own deals. Filter by year for your annual results.',
+    ],
+  },
+  'admin/crm-inbox': {
+    title: 'Inbox',
+    steps: [
+      'Connect the Telegram bot or LINE in Buyers → Channels (the same bot that sends new listings).',
+      'When a client writes to the bot, the message appears here and a lead is created (source: Telegram or LINE).',
+      'Open the conversation, type the answer and press Send. The client gets it in their messenger.',
+      'The agent of the lead gets a Telegram alert about every new message (CRM → Telegram, “Client wrote to the bot”).',
+    ],
+    tips: [
+      'The first message gets an automatic “thank you, an agent will answer shortly”. Change or switch it off in Inbox settings below.',
+      'WhatsApp is not here: WhatsApp Business API is paid and needs Meta approval. Clients who write on WhatsApp go straight to the agent’s phone.',
+      'Conversations with the AI assistant on the site are listed under the messages.',
+    ],
+  },
   'admin/crm-tasks': {
     title: 'Tasks',
     steps: [

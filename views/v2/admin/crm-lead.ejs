@@ -64,6 +64,26 @@
       </form>
     </section>
 
+    <% const showDeal = l.deal_stage || ['viewing', 'won', 'qualified'].includes(l.status); %>
+    <section class="blk" id="deal"><div class="blk-h"><h2>Deal</h2><a href="/admin/crm/deals">All deals</a></div>
+      <% if (!showDeal) { %><p class="muted small">Opens when the client is qualified or has a viewing. <button type="button" class="lnk" data-open-deal>Fill in now</button></p><% } %>
+      <form method="post" action="/admin/leads/<%= l.id %>/deal" class="f deal-f" <%= showDeal ? '' : 'hidden' %>>
+        <div class="deal-steps"><% for (const s of DEAL_STAGES) { %><label class="<%= l.deal_stage === s.key ? 'on' : '' %><%= s.key === 'fell' ? ' fell' : '' %>" title="<%= s.hint %>"><input type="radio" name="deal_stage" value="<%= s.key %>" <%= l.deal_stage === s.key ? 'checked' : '' %>><%= s.label %></label><% } %></div>
+        <div class="g3">
+          <label><span class="lb">Deal value, THB</span><input name="deal_value" inputmode="numeric" value="<%= l.deal_value || '' %>" placeholder="4 500 000"></label>
+          <label><span class="lb">Deposit, THB</span><input name="deal_deposit" inputmode="numeric" value="<%= l.deal_deposit || '' %>"></label>
+          <label><span class="lb">Commission, THB <small>· or %</small></span><span class="in-inline"><input name="deal_commission" inputmode="numeric" value="<%= l.deal_commission || '' %>" placeholder="<%= dealCommission ? dealCommission.toLocaleString('en') : '' %>"><input name="deal_commission_pct" inputmode="decimal" value="<%= l.deal_commission_pct || '' %>" placeholder="<%= dealPct %>%" style="width:70px!important"></span></label>
+        </div>
+        <div class="g3">
+          <label><span class="lb">Contract signed</span><input type="date" name="deal_contract_at" value="<%= l.deal_contract_at || '' %>"></label>
+          <label><span class="lb">Transfer / move-in</span><input type="date" name="deal_transfer_at" value="<%= l.deal_transfer_at || '' %>"></label>
+          <label><span class="lb">Commission received</span><input type="date" name="deal_paid_at" value="<%= l.deal_paid_at || '' %>"></label>
+        </div>
+        <label><span class="lb">Notes <small>· unit, owner, lawyer, payment plan</small></span><input name="deal_note" value="<%= l.deal_note || '' %>" maxlength="1000"></label>
+        <div class="in-inline"><button class="btn sm">Save deal</button><span class="muted small">Contract signed moves the lead to Won; Fell through moves it to Lost.</span></div>
+      </form>
+    </section>
+
     <section class="blk" id="timeline"><div class="blk-h"><h2>History</h2></div>
       <form method="post" action="/admin/leads/<%= l.id %>/comment" class="f crm-cmt"><input name="text" placeholder="Add a comment: called, no answer; sent 3 options…" required><button class="btn sm">Add</button></form>
       <ol class="crm-tl"><% for (const e of events) { %><li class="ev-<%= e.type %>"><span class="ic"><%- icon(EVI[e.type] || 'check') %></span><div><b><%= e.text %></b><small><%= fmtDate(e.created_at) %> · <%= e.actor || 'system' %></small></div></li><% } %>
