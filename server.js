@@ -59,7 +59,7 @@ app.use('/vendor/leaflet', express.static(path.join(__dirname, 'node_modules', '
 app.use(session({
   secret: security.sessionSecret(DATA_DIR),
   store: new security.SqliteStore(DB), // survives restarts and deploys
-  resave: false, saveUninitialized: false,
+  resave: false, saveUninitialized: false, rolling: true, // rolling: admin idle timeout / 'Keep me signed in' are re-sent each request
   cookie: { httpOnly: true, sameSite: 'lax', secure: 'auto', maxAge: 1000 * 60 * 60 * 12 },
 }));
 

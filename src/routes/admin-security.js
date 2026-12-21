@@ -39,10 +39,18 @@ function checkSecondFactor(u, code) {
 function markLogin(u) {
   db.prepare(`UPDATE users SET last_login_at=datetime('now'), invite_hash=NULL, invite_expires=NULL WHERE id=?`).run(u.id);
 }
+// "Keep me signed in" on the login page: 30 days instead of Settings → General → session hours.
+const REMEMBER_MS = 30 * 864e5;
+function setUser(req, u, remember) {
+  req.session.user = { id: u.id, name: u.name, email: u.email, role: u.role };
+  if (remember) { req.session.remember = true; req.session.cookie.maxAge = REMEMBER_MS; }
+}
+const wantsRemember = req => !!(req.loginRemember || (req.body && req.body.remember) || (req.session && req.session.loginRemember));
 function startSession(req, res, u) {
   markLogin(u);
+  const remember = wantsRemember(req);
   req.session.regenerate(() => {
-    req.session.user = { id: u.id, name: u.name, email: u.email, role: u.role };
+    setUser(req, u, remember);
     res.redirect('/admin');
   });
 }
@@ -50,11 +58,15 @@ function startSession(req, res, u) {
 // Called after a correct password or Google/LINE/Microsoft sign-in.
 function completeLogin(req, res, u) {
   if (!u.totp_secret) return startSession(req, res, u);
+  const remember = wantsRemember(req);
   req.session.regenerate(() => {
-    req.session.mfa = { uid: u.id, at: Date.now(), tries: 0 };
+    req.session.mfa = { uid: u.id, at: Date.now(), tries: 0, remember };
     res.redirect('/admin/login/2fa');
   });
 }
+
+// a***@realgoodwin.com — shown on the code screen so people see which account they are finishing.
+const maskEmail = u => { const [a, d] = String((u && u.email) || '').split('@'); return d ? `${a.slice(0, 1)}${'•'.repeat(Math.min(5, Math.max(1, a.length - 1)))}@${d}` : ''; };
 
 // ---------- second login step (before the auth guard) ----------
 const login = express.Router();
@@ -64,23 +76,26 @@ const pending = req => {
 };
 login.get('/login/2fa', (req, res) => {
   if (!pending(req)) return res.redirect('/admin/login');
-  res.render('admin/login-2fa', { title: 'Two-step sign-in', error: null });
+  res.render('admin/login-2fa', { title: 'Two-step sign-in', error: null, email: maskEmail(getUser(pending(req).uid)) });
 });
 login.post('/login/2fa', (req, res) => {
   const m = pending(req);
   if (!m) { req.session.loginError = 'Sign-in took too long, please start again'; return res.redirect('/admin/login'); }
   const u = getUser(m.uid);
   if (!u || !u.active) return res.redirect('/admin/login');
-  const ok = checkSecondFactor(u, req.body.code);
+  const b = req.body || {};
+  const code = String(b.backup || '').trim() || String(b.code || '').trim() || [].concat(b.d || []).join(''); // backup code, or the 6 boxes
+  const ok = checkSecondFactor(u, code);
   if (!ok) {
     m.tries++;
     if (m.tries >= MAX_TRIES) { delete req.session.mfa; req.session.loginError = 'Too many wrong codes. Sign in again.'; return res.redirect('/admin/login'); }
-    return res.status(401).render('admin/login-2fa', { title: 'Two-step sign-in', error: `Wrong code. ${MAX_TRIES - m.tries} attempt(s) left.` });
+    return res.status(401).render('admin/login-2fa', { title: 'Two-step sign-in', error: `Wrong code. ${MAX_TRIES - m.tries} attempt(s) left.`, email: maskEmail(u) });
   }
   markLogin(u);
   const msg = ok === 'backup' ? `You used a backup code. Codes left: ${JSON.parse(getUser(u.id).totp_backup || '[]').length}. Create new ones in Security if you are running low.` : null;
+  const remember = m.remember;
   req.session.regenerate(() => {
-    req.session.user = { id: u.id, name: u.name, email: u.email, role: u.role };
+    setUser(req, u, remember);
     if (msg) req.session.flash = msg;
     res.redirect('/admin');
   });

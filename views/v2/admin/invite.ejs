@@ -1,27 +1,28 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Join the team · <%= company || 'CMS' %></title><meta name="robots" content="noindex">
-<%- fontsHead('en') %><link rel="stylesheet" href="<%= asset('/css/v2-admin.css') %>"><link rel="icon" href="/img/favicon-32.png" type="image/png"></head>
-<body><div class="login-pg">
-  <div class="art"><div><h2>Welcome<%= u ? ', ' + u.name.split(' ')[0] : '' %>.</h2><p>You were invited to <%= company || 'the team' %> CMS: listings, projects and leads in one place.</p></div></div>
-  <% if (!u) { %>
-  <div class="login-box f">
-    <img src="<%= brand.logoDark %>" alt="" style="height:44px;width:auto;align-self:flex-start">
-    <h1>Link doesn't work</h1>
-    <div class="err"><%= error %></div>
-    <a class="btn ghost lg full" href="/admin/login">Go to sign in</a>
-  </div>
-  <% } else { %>
-  <form method="post" class="login-box f" action="/admin/invite/<%= token %>">
-    <img src="<%= brand.logoDark %>" alt="" style="height:44px;width:auto;align-self:flex-start">
-    <h1>Set your password</h1><p class="muted" style="margin:0 0 30px">Your login is <b><%= u.email %></b></p>
-    <% if (error) { %><div class="err"><%= error %></div><% } %>
-    <label><span class="lb">Your name</span><input name="name" value="<%= u.name %>" required autocomplete="name"></label>
-    <label><span class="lb">New password <small>· at least 8 characters</small></span><input name="password" type="password" minlength="8" required autofocus autocomplete="new-password"></label>
-    <label><span class="lb">Repeat the password</span><input name="password2" type="password" minlength="8" required autocomplete="new-password"></label>
-    <button class="btn acc lg full" style="margin-top:8px">Save and sign in</button>
-    <% const lp = typeof loginProviders !== 'undefined' ? loginProviders : []; if (lp.length) { %>
-    <div class="or"><span>or skip the password</span></div>
-    <div class="sso"><% for (const p of lp) { %><a class="btn ghost lg full" href="/admin/auth/<%= p.id %>">Continue with <%= p.label %></a><% } %></div>
-    <p class="muted small" style="margin-top:10px">Use an account with the email <%= u.email %>.</p><% } %>
-  </form>
-  <% } %>
-</div></body></html>
+<% const reset = u && u.last_login_at; const first = u ? u.name.split(' ')[0] : ''; %>
+<%- include('_auth-top', { title: reset ? 'New password' : 'Join the team', artTitle: reset ? 'Fresh start.' : ('Welcome' + (first ? ', ' + esc(first) : '') + '.'), artText: reset ? 'Choose a new password and you are back in.' : ('You were invited to ' + (company || 'the team') + ' CMS: listings, projects and leads in one place.') }) %>
+<% if (!u) { %>
+      <div class="ico" style="background:rgba(217,66,59,.08);color:var(--bad)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7M3 3l18 18"/></svg></div>
+      <h1>Link doesn't work</h1>
+      <p class="sub"><%= error %></p>
+      <a class="go ghost" href="/admin/login"><span>Go to sign in</span></a>
+<% } else { %>
+      <h1><%= reset ? 'Choose a new password' : 'Set your password' %></h1>
+      <p class="sub">Your login is <b><%= u.email %></b></p>
+      <% if (error) { %><div class="au-msg err" role="alert"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg><span><%= error %></span></div><% } %>
+      <form method="post" action="/admin/invite/<%= token %>" data-setpw>
+        <% if (!reset) { %><div class="fld"><input id="nm" name="name" value="<%= u.name %>" required autocomplete="name" placeholder=" "><label for="nm">Your name</label></div><% } else { %><input type="hidden" name="name" value="<%= u.name %>"><% } %>
+        <div class="fld pw"><input id="pw" name="password" type="password" minlength="8" required autofocus autocomplete="new-password" placeholder=" " data-strength><label for="pw">New password</label>
+          <button type="button" class="eye" data-eye aria-label="Show password"><svg class="see" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="hide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.9 4.2A10 10 0 0 1 12 4c6.5 0 10 8 10 8a18 18 0 0 1-2.2 3.2M6.6 6.6A18 18 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6M14.1 14.1a3 3 0 1 1-4.2-4.2M2 2l20 20"/></svg></button></div>
+        <div class="meter" data-meter data-s="0"><i></i><i></i><i></i><i></i></div>
+        <p class="hint" data-meter-txt>At least 8 characters. A short phrase is easiest to remember.</p>
+        <div class="fld"><input id="pw2" name="password2" type="password" minlength="8" required autocomplete="new-password" placeholder=" " data-match="pw"><label for="pw2">Repeat the password</label></div>
+        <p class="hint warn" data-match-txt hidden>The two passwords are different</p>
+        <button class="go" type="submit" style="margin-top:8px"><span><%= reset ? 'Save and sign in' : 'Save and sign in' %></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      </form>
+      <% const lp = (typeof loginProviders !== 'undefined' ? loginProviders : []).filter(p => p.enabled); if (!reset && lp.length) { %>
+      <div class="or"><span>or skip the password</span></div>
+      <%- include('_auth-sso', { loginProviders: lp, ssoVerb: 'Continue with' }) %>
+      <p class="foot" style="margin-top:12px">Use an account with the email <%= u.email %>.</p>
+      <% } %>
+<% } %>
+<%- include('_auth-bottom') %>
