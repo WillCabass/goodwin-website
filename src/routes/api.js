@@ -4,6 +4,7 @@ const { T, d, loc, LANGS } = require('../i18n');
 const { search, BASE, COLS } = require('../lib/search');
 const { forwardLead } = require('../lib/notify');
 const { toInt } = require('../lib/util');
+const analytics = require('../lib/analytics');
 
 const router = express.Router();
 
@@ -39,12 +40,24 @@ router.post('/leads', async (req, res) => {
     utm_source: b.utm_source || null, utm_medium: b.utm_medium || null, utm_campaign: b.utm_campaign || null,
     utm_term: b.utm_term || null, utm_content: b.utm_content || null,
     gclid: b.gclid || null, fbclid: b.fbclid || null, referrer: b.referrer || null,
+    ...analytics.leadIds(req, b), // event_id, GA / Metrika client ids, Meta _fbp/_fbc
   };
-  const info = db.prepare(`INSERT INTO leads (kind,name,phone,email,messenger,message,listing_id,page_url,lang,utm_source,utm_medium,utm_campaign,utm_term,utm_content,gclid,fbclid,referrer)
-    VALUES (@kind,@name,@phone,@email,@messenger,@message,@listing_id,@page_url,@lang,@utm_source,@utm_medium,@utm_campaign,@utm_term,@utm_content,@gclid,@fbclid,@referrer)`).run(lead);
+  const info = db.prepare(`INSERT INTO leads (kind,name,phone,email,messenger,message,listing_id,page_url,lang,utm_source,utm_medium,utm_campaign,utm_term,utm_content,gclid,fbclid,referrer,event_id,ga_client_id,ym_client_id,fbp,fbc)
+    VALUES (@kind,@name,@phone,@email,@messenger,@message,@listing_id,@page_url,@lang,@utm_source,@utm_medium,@utm_campaign,@utm_term,@utm_content,@gclid,@fbclid,@referrer,@event_id,@ga_client_id,@ym_client_id,@fbp,@fbc)`).run(lead);
   lead.id = info.lastInsertRowid;
   forwardLead(lead).catch(() => {});
+  analytics.onLeadCreated(lead, req); // Meta Conversions API (server-side Lead)
   res.json({ ok: true, id: lead.id });
+});
+
+// Site-side counters of tracked events (Admin → Analytics shows them to verify tracking)
+const evHits = new Map();
+router.post('/ev', (req, res) => {
+  const now = Date.now(), ip = req.ip;
+  const h = (evHits.get(ip) || []).filter(t => now - t < 60 * 1000);
+  if (h.length < 60) { h.push(now); evHits.set(ip, h); { const e = String((req.body || {}).e || ''); if (analytics.BROWSER_EVENTS.includes(e)) analytics.countEvent(e); } }
+  if (evHits.size > 5000) evHits.clear();
+  res.status(204).end();
 });
 
 // Markers for the map view (same filters as the search page)

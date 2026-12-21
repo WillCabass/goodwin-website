@@ -4,7 +4,8 @@
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const LANG = document.body.dataset.lang;
   const dl = (window.dataLayer = window.dataLayer || []);
-  const track = (event, params = {}) => { dl.push({ event, ...params }); if (window.fbq && event === 'generate_lead') fbq('track', 'Lead'); };
+  // conversions go through public/js/analytics.js (GA4, Google Ads, Metrika, Meta Pixel, dataLayer)
+  const track = (event, params = {}) => window.gwTrack ? window.gwTrack(event, params) : dl.push({ event, ...params });
 
   // ---- currency ----
   window.setCur = (c) => { document.cookie = `cur=${c};path=/;max-age=31536000;samesite=lax`; location.reload(); };
@@ -26,7 +27,7 @@
   // ---- click tracking for messengers / calls ----
   document.addEventListener('click', e => {
     const a = e.target.closest('[data-track]');
-    if (a) track('contact_click', { channel: a.dataset.track, page: location.pathname });
+    if (a) track('contact', { method: a.dataset.track });
   });
 
   // ---- lead forms ----
@@ -34,7 +35,7 @@
     e.preventDefault();
     const btn = f.querySelector('button[type=submit]');
     const data = Object.fromEntries(new FormData(f).entries());
-    Object.assign(data, attr(), { page_url: location.href, lang: LANG });
+    Object.assign(data, attr(), { page_url: location.href, lang: LANG }, window.gwTrack ? window.gwTrack.ids() : {});
     btn.disabled = true;
     try {
       const r = await fetch('/api/leads', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
@@ -43,11 +44,14 @@
       const ok = f.querySelector('.form-ok');
       ok.textContent = window.I18N.sent_ok; ok.hidden = false;
       $$('input:not([type=hidden]):not([type=radio]),textarea', f).forEach(i => i.value = '');
-      track('generate_lead', { form: data.kind, listing_id: data.listing_id || null });
+      track('generate_lead', { lead_source: data.kind, listing: f.dataset.ref || null, listing_id: data.listing_id || null, event_id: data.event_id });
     } catch (err) {
       alert(LANG === 'ru' ? 'Не удалось отправить. Напишите нам в WhatsApp.' : 'Could not send. Please message us on WhatsApp.');
     } finally { btn.disabled = false; }
   }));
+
+  // listing reference (GW-C1234) for analytics: from the card, or the listing page itself
+  const refOf = (el, id) => el.dataset.ref || (window.GW_AN && GW_AN.page && GW_AN.page.e === 'view_item' ? GW_AN.page.id : String(id));
 
   // ---- favorites (localStorage) ----
   const store = (key) => ({
@@ -66,7 +70,7 @@
     const id = +b.dataset.fav; let ids = favs.get();
     ids = ids.includes(id) ? ids.filter(x => x !== id) : [id, ...ids];
     favs.set(ids); paintFavs();
-    if (ids.includes(id)) track('add_to_wishlist', { listing_id: id });
+    if (ids.includes(id)) track('add_to_wishlist', { id: refOf(b, id), listing_id: id });
   });
   paintFavs();
 
@@ -84,7 +88,7 @@
   document.addEventListener('change', e => {
     const c = e.target.closest('[data-compare]'); if (!c) return;
     let ids = cmp.get(); const id = +c.dataset.compare;
-    if (c.checked) { if (ids.length >= 4) { c.checked = false; alert(LANG === 'ru' ? 'Можно сравнить до 4 объектов' : 'You can compare up to 4 properties'); return; } ids.push(id); }
+    if (c.checked) { if (ids.length >= 4) { c.checked = false; alert(LANG === 'ru' ? 'Можно сравнить до 4 объектов' : 'You can compare up to 4 properties'); return; } ids.push(id); track('add_to_compare', { id: refOf(c, id), listing_id: id }); }
     else ids = ids.filter(x => x !== id);
     cmp.set(ids); paintCmp();
   });

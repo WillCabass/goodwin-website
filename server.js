@@ -42,6 +42,7 @@ app.use((req, res, next) => {
     money: (v, o) => money(v, cur, settings, o),
     baseUrl: process.env.BASE_URL || `${req.protocol}://${req.get('host')}`,
     path: req.path, query: req.query,
+    analytics: require('./src/lib/analytics').publicConfig(), // Admin → Analytics (tags + conversions)
   });
   next();
 });

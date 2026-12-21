@@ -17,6 +17,7 @@ router.use((req, res, next) => {
   next();
 });
 const flash = (req, msg) => { req.session.flash = msg; };
+const analytics = require('../lib/analytics');
 
 // ---------- Auth ----------
 router.get('/login', (req, res) => res.render('admin/login', { title: 'Login', error: null }));
@@ -239,9 +240,15 @@ router.get('/leads', (req, res) => {
   res.render('admin/leads', { title: 'Leads', rows, agents, f: req.query });
 });
 router.post('/leads/:id', (req, res) => {
+  const before = db.prepare('SELECT status FROM leads WHERE id=?').get(req.params.id);
   db.prepare('UPDATE leads SET status=COALESCE(@status,status), assigned_to=@assigned_to, note=@note WHERE id=@id').run({ id: req.params.id, status: req.body.status || null, assigned_to: toInt(req.body.assigned_to), note: req.body.note || null });
+  // offline conversions: In progress → qualify_lead, Won → close_convert_lead (GA4 Measurement Protocol)
+  if (before && req.body.status) analytics.onLeadStatus(Number(req.params.id), before.status, req.body.status);
   res.redirect(req.get('referer') || '/admin/leads');
 });
+
+// ---------- Analytics (GA4, Google Ads, GTM, Yandex Metrika, Meta Pixel) ----------
+router.use('/analytics', adminOnly, require('./admin-analytics'));
 router.get('/leads.csv', (req, res) => {
   const rows = db.prepare(`SELECT ld.id, ld.created_at, ld.kind, ld.status, ld.name, ld.phone, ld.email, ld.messenger, l.ref, ld.message, ld.utm_source, ld.utm_medium, ld.utm_campaign, ld.utm_term, ld.utm_content, ld.gclid, ld.fbclid, ld.page_url FROM leads ld LEFT JOIN listings l ON l.id=ld.listing_id ORDER BY ld.id DESC`).all();
   const cols = rows[0] ? Object.keys(rows[0]) : ['id'];
