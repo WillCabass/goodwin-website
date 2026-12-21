@@ -27,11 +27,11 @@ function removeImage(id) {
 // …webp?w=1920&q=90. The CDN resizes on the fly, so ask it for the size the page shows:
 // cards get 640 px (~40 KB instead of ~250 KB), the big gallery photo 1600 px.
 const CDN = /^https:\/\/sites-img\.nestopa\.com\//;
-const CDN_W = { sm: 640, md: 960, lg: 1600 };
+const CDN_W = { xs: 320, sm: 640, md: 800, lg: 1600 };
 function cdnSized(url, size) {
   const u = new URL(url);
   u.searchParams.set('w', String(CDN_W[size] || CDN_W.sm));
-  u.searchParams.set('q', size === 'sm' ? '75' : '80');
+  u.searchParams.set('q', size === 'sm' || size === 'xs' ? '75' : '80');
   return u.toString();
 }
 
@@ -43,10 +43,11 @@ function src(id, size = 'sm') {
   return `/uploads/${id}-${size}.webp`;
 }
 // srcset for a photo shown large on desktop and full-width on phones (the browser picks the smallest that is sharp)
-function srcset(id) {
+// kind 'thumb': small gallery tiles (320/640 px from the CDN; our own uploads have no smaller size than 640)
+function srcset(id, kind) {
   if (!id) return '';
-  if (CDN.test(id)) { try { return ['sm', 'md', 'lg'].map(s => `${cdnSized(id, s)} ${CDN_W[s]}w`).join(', '); } catch { return ''; } }
-  if (id.startsWith('/') || id.startsWith('http')) return '';
+  if (CDN.test(id)) { try { return (kind === 'thumb' ? ['xs', 'sm'] : ['sm', 'md', 'lg']).map(s => `${cdnSized(id, s)} ${CDN_W[s]}w`).join(', '); } catch { return ''; } }
+  if (kind === 'thumb' || id.startsWith('/') || id.startsWith('http')) return '';
   return `${src(id, 'sm')} 640w, ${src(id, 'lg')} 1600w`;
 }
 

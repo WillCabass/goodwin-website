@@ -41,7 +41,7 @@
       </div>
     </div>
     <div class="gal <%= photos.length < 3 ? 'few' : '' %>" data-gallery>
-      <% photos.slice(0,5).forEach((p, i) => { %><a href="<%= img(p.file,'lg') %>" class="g<%= i %>" data-i="<%= i %>"><img src="<%= img(p.file, i === 0 ? 'lg' : 'sm') %>"<% if (i === 0 && imgSet(p.file)) { %> srcset="<%= imgSet(p.file) %>" sizes="(max-width: 760px) 100vw, 60vw"<% } %> alt="<%= title %> — <%= i+1 %>" <%- i ? 'loading="lazy" decoding="async"' : 'fetchpriority="high"' %>></a><% }) %>
+      <% photos.slice(0,5).forEach((p, i) => { %><a href="<%= img(p.file,'lg') %>" class="g<%= i %>" data-i="<%= i %>"><img src="<%= img(p.file, i === 0 ? 'lg' : 'sm') %>"<% if (i === 0 && imgSet(p.file)) { %> srcset="<%= imgSet(p.file) %>" sizes="(max-width: 760px) calc(100vw - 32px), 60vw"<% } else if (i && imgSet(p.file, 'thumb')) { %> srcset="<%= imgSet(p.file, 'thumb') %>" sizes="(max-width: 760px) calc(50vw - 24px), 25vw"<% } %> alt="<%= title %> — <%= i+1 %>" <%- i ? 'loading="lazy" decoding="async"' : 'fetchpriority="high"' %>></a><% }) %>
       <% if (!photos.length) { %><a class="g0"><img src="/img/placeholder.svg" alt=""></a><% } %>
       <div class="gal-act">
         <% if (photos.length > 1) { %><button type="button" class="btn sm" data-open-gallery><%- icon('camera') %> <%= photos.length %> <%= t.photos %></button><% } %>
