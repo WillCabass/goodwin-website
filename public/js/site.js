@@ -271,3 +271,18 @@
     calc.addEventListener('input', run); run();
   }
 })();
+
+// ---- search in your own words: text → filters (Claude when connected, rules otherwise) ----
+(function () {
+  document.querySelectorAll('form[data-ai-search]').forEach(f => f.addEventListener('submit', async e => {
+    e.preventDefault();
+    const q = f.q.value.trim(); if (!q) return f.q.focus();
+    f.classList.add('busy');
+    try {
+      const r = await fetch('/api/ai-search', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q, lang: document.body.dataset.lang }) });
+      const j = await r.json();
+      if (window.gtag) gtag('event', 'search', { search_term: q });
+      location.href = j.url || '/buy';
+    } catch { f.classList.remove('busy'); }
+  }));
+})();

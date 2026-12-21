@@ -352,7 +352,7 @@ router.post('/projects/save', upload.single('cover'), async (req, res) => {
   const v = {
     name: b.name, slug: slugify(b.slug || b.name), area_id: toInt(b.area_id), developer: b.developer || null,
     stage: b.stage, completion_year: toInt(b.completion_year), floors: toInt(b.floors), units: toInt(b.units),
-    price_from: toInt(b.price_from), facilities: JSON.stringify(arr(b.facilities)),
+    price_from: toInt(b.price_from), facilities: JSON.stringify(arr(b.facilities)), foreign_quota: String(b.foreign_quota || '').trim().slice(0, 80) || null,
     description_en: b.description_en || null, description_ru: b.description_ru || null,
     lat: toFloat(b.lat), lng: toFloat(b.lng), featured: b.featured ? 1 : 0,
     ...seoFields(b, ['meta_title_en', 'meta_title_ru', 'meta_description_en', 'meta_description_ru']),

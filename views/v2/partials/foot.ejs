@@ -47,6 +47,8 @@
       <a href="<%= u('/areas') %>"><%= t.area_guides %></a>
       <a href="<%= u('/projects') %>"><%= t.projects %></a>
       <a href="<%= u('/list-your-property') %>"><%= t.list_property %></a>
+      <a href="<%= u('/agents') %>"><%= lang === 'ru' ? 'Агенты' : 'Agents' %></a>
+      <a href="<%= u('/sold') %>"><%= lang === 'ru' ? 'Продано и сдано' : 'Sold & rented' %></a>
     </div>
     <div>
       <h4><%= t.contact %></h4>
@@ -57,7 +59,7 @@
       <a href="mailto:<%= settings.email %>"><%= settings.email %></a>
     </div>
   </div>
-  <div class="w ft-big" aria-hidden="true">GOODWIN</div>
+  <div class="w ft-big" aria-hidden="true"><%= String(brand.short).toUpperCase() %></div>
 </footer>
 <%- include('../../partials/nrf', { nrfVariant: 'dark', nrfSource: 'goodwin-listings-site', nrfLines: ['© ' + new Date().getFullYear() + ' <b>' + esc(settings.company_name) + '</b>. ' + esc(t.all_rights), '<a href="' + u('/privacy') + '">' + esc(t.privacy) + '</a> <button type="button" class="ft-cc" data-cc-open hidden>' + (lang === 'ru' ? 'Настройки cookie' : 'Cookie settings') + '</button>'] }) %>
 

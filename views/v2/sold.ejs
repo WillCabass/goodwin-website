@@ -1,0 +1,31 @@
+<%- include('partials/head') %>
+<% const R = lang === 'ru';
+   const qs = o => { const p = new URLSearchParams(Object.entries({ area: f.area, type: f.type, ...o }).filter(([, v]) => v)); return u('/sold') + (p.toString() ? '?' + p : ''); }; %>
+<section class="phero">
+  <span class="glow a"></span><span class="gridbg"></span>
+  <div class="w">
+    <div class="crumbs"><a href="<%= u('/') %>"><%= t.home %></a><%- icon('right') %><%= R ? 'Продано и сдано' : 'Sold & rented' %></div>
+    <div class="l-top">
+      <div>
+        <h1 class="h1"><%= seo.h1 || (R ? 'Продано и сдано' : 'Sold & rented') %></h1>
+        <p class="lead"><%= R ? 'Объекты, по которым мы уже закрыли сделку. Хотите продать или сдать своё жильё так же быстро?' : 'Homes we have already closed. Want to sell or rent out yours just as fast?' %></p>
+      </div>
+      <div class="l-price"><div class="big"><%= (counts.sold || 0) + (counts.rented || 0) %></div><div class="sub"><%= R ? 'сделок за 12 месяцев' : 'deals in 12 months' %></div></div>
+    </div>
+    <div class="tabs-row">
+      <a class="<%= !f.area ? 'on' : '' %>" href="<%= qs({ area: '', page: '' }) %>"><%= R ? 'Вся Паттайя' : 'All Pattaya' %></a>
+      <% for (const a of areas) { %><a class="<%= f.area === a.slug ? 'on' : '' %>" href="<%= qs({ area: a.slug, page: '' }) %>"><%= R ? (a.name_ru || a.name_en) : a.name_en %></a><% } %>
+    </div>
+  </div>
+</section>
+<section class="sec tight"><div class="w">
+  <% if (result.rows.length) { %><div class="grid"><%- include('partials/cards', { rows: result.rows }) %></div>
+  <% if (result.pages > 1) { %><nav class="pager"><% for (let i = 1; i <= result.pages; i++) { %><a class="<%= i === result.page ? 'on' : '' %>" href="<%= qs({ page: i > 1 ? i : '' }) %>"><%= i %></a><% } %></nav><% } %>
+  <% } else { %><div class="empty"><p><%= R ? 'Здесь пока пусто.' : 'Nothing here yet.' %></p></div><% } %>
+  <div class="req r" style="margin-top:56px">
+    <span class="glow a"></span>
+    <div><p class="kicker"><%= R ? 'Собственникам' : 'For owners' %></p><h3 class="h2" style="font-size:clamp(26px,3vw,38px)"><%= R ? 'Продадим или сдадим ваш объект' : 'We will sell or rent out your property' %></h3><p class="lead"><%= R ? 'Бесплатная оценка цены. Размещаем на нашем сайте и порталах-партнёрах.' : 'Free price estimate. We list it on our site and partner portals.' %></p></div>
+    <%- include('partials/lead-form', { leadOpts: { kind: 'valuation', email: false, message: R ? 'Хочу продать / сдать объект' : 'I want to sell / rent out my property' } }) %>
+  </div>
+</div></section>
+<%- include('partials/foot', { ctaBg: '#fff' }) %>
