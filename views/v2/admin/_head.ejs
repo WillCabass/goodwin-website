@@ -9,11 +9,14 @@
    // Menu follows the person's rights (Admin → Users → Roles & rights)
    const NAV = [['dash','/admin','grid','Dashboard'],['listings','/admin/listings','home','Listings','listings'],['projects','/admin/projects','building','Projects','catalog'],['areas','/admin/areas','pin','Areas','catalog'],['seo','/admin/seo','search','SEO','seo'],['leads','/admin/leads','inbox','CRM','leads'],['buyers','/admin/buyers','bell','Buyers','buyers'],
      ['team','/admin/users','users','Users','team'],['analytics','/admin/analytics','trend','Analytics','analytics'],['marketing','/admin/marketing','share','Marketing','marketing'],['ai','/admin/ai','sparkle','AI','ai'],['settings','/admin/settings','settings','Settings','settings']].filter(n => !n[4] || CAN(n[4])); %>
+<aside class="sb" aria-label="Main menu">
+  <a class="sb-logo" href="/admin" title="Dashboard"><img src="/img/icon-512.png" alt="Goodwin"></a>
+  <nav>
+    <% for (const [k, href, ic, label] of NAV) { %><a href="<%= href %>" class="<%= sec === k ? 'on' : '' %><%= k === 'settings' ? ' sb-end' : '' %>" title="<%= label %>"><%- icon(ic) %><span class="t"><%= label %></span><% if (k === 'leads' && newLeads) { %><span class="badge"><%= newLeads %></span><% } %></a><% } %>
+  </nav>
+</aside>
 <header class="tb">
   <a class="brand" href="/admin"><img src="/img/logo.webp" alt="Goodwin"><small>CMS</small></a>
-  <nav>
-    <% for (const [k, href, ic, label] of NAV) { %><a href="<%= href %>" class="<%= sec === k ? 'on' : '' %>"><%- icon(ic) %><span class="t"><%= label %></span><% if (k === 'leads' && newLeads) { %><span class="badge"><%= newLeads %></span><% } %></a><% } %>
-  </nav>
   <div class="tb-r">
     <button type="button" class="kbd" data-pal><%- icon('search') %><span>Search</span><kbd>⌘K</kbd></button>
     <a class="btn acc sm" href="/admin/listings/new"><%- icon('plus') %><span class="t">Listing</span></a>
