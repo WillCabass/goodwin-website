@@ -371,6 +371,8 @@ router.post('/users/sign-in', adminOnly, (req, res) => {
 });
 
 // ---------- Settings ----------
+// App: mobile app for the CMS (coming soon). Store links appear once STORE_* env vars are set.
+router.get('/app', (req, res) => res.render('admin/app', { title: 'App', stores: { google: process.env.APP_GOOGLE_PLAY_URL || '', apple: process.env.APP_STORE_URL || '' } }));
 // Support: vendor contacts + system info to paste into a support request. Open to every role.
 router.get('/support', (req, res) => {
   const n = (sql) => db.prepare(sql).get().n;
