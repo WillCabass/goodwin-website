@@ -334,6 +334,7 @@ router.use(require('./admin-crm'));
 
 // ---------- Analytics (GA4, Google Ads, GTM, Yandex Metrika, Meta Pixel) ----------
 router.use('/analytics', adminOnly, require('./admin-analytics'));
+router.use('/integrations', require('./admin-integrations')); // catalogue + Canva, viewings calendar, chat alerts, Sheets
 // ---------- Team ----------
 router.get('/users', adminOnly, (req, res) => {
   res.render('admin/users', { title: 'Team', rows: db.prepare(`SELECT u.*, (SELECT group_concat(provider, ', ') FROM user_identities i WHERE i.user_id=u.id) AS providers FROM users u ORDER BY u.id`).all(), edit: req.query.edit ? db.prepare('SELECT * FROM users WHERE id=?').get(req.query.edit) : null });

@@ -59,6 +59,7 @@ app.use((req, res, next) => {
 });
 
 app.use('/api', require('./src/routes/api'));
+app.use(require('./src/routes/integrations-public')); // /cal/<token>.ics, /feeds/leads.csv (Admin → Integrations)
 app.use('/admin', require('./src/routes/admin'));
 app.use('/', require('./src/routes/seo'));
 // Public site: English at "/", Russian at "/ru/"

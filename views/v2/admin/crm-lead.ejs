@@ -33,6 +33,18 @@
       <%- include('_crm-qualify', { l }) %>
     </section>
 
+    <section class="blk crm-viewing" id="viewing"><div class="blk-h"><h2>Viewing</h2><a href="/admin/integrations/calendar">Calendar settings</a></div>
+      <link rel="stylesheet" href="/css/integrations.css">
+      <% if (vw && vw.at) { %><p class="vw-on"><%- icon('calendar') %> <b><%= fmtDate(vw.at) %></b><%= vw.past ? ' · done' : '' %><%= l.agent ? ' · ' + l.agent : '' %>
+        <a class="btn sm ghost" href="<%= vw.gcal %>" target="_blank" rel="noopener">+ Add to Google Calendar</a></p><% } %>
+      <form method="post" action="/admin/integrations/viewing/<%= l.id %>" class="f">
+        <div class="g2"><label><span class="lb">Date and time</span><input type="datetime-local" name="viewing_at" value="<%= vw ? vw.local : '' %>" step="900"></label>
+          <label><span class="lb">Note <small>· where to meet, which units</small></span><input name="viewing_note" value="<%= vw ? vw.note : '' %>" maxlength="300" placeholder="Meet at the lobby, show units 1204 and 1510"></label></div>
+        <div class="in-inline"><button class="btn sm"><%= vw && vw.at ? 'Save changes' : 'Save viewing' %></button><% if (vw && vw.at) { %><button class="btn sm ghost" name="cancel" value="1">Cancel viewing</button><% } %>
+          <span class="muted small">It appears in the agent’s phone calendar. <a class="lnk" href="/admin/integrations/calendar">How to connect</a></span></div>
+      </form>
+    </section>
+
     <section class="blk" id="timeline"><div class="blk-h"><h2>History</h2></div>
       <form method="post" action="/admin/leads/<%= l.id %>/comment" class="f crm-cmt"><input name="text" placeholder="Add a comment: called, no answer; sent 3 options…" required><button class="btn sm">Add</button></form>
       <ol class="crm-tl"><% for (const e of events) { %><li class="ev-<%= e.type %>"><span class="ic"><%- icon(EVI[e.type] || 'check') %></span><div><b><%= e.text %></b><small><%= fmtDate(e.created_at) %> · <%= e.actor || 'system' %></small></div></li><% } %>

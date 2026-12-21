@@ -1,0 +1,32 @@
+<%- include('_head', { section: 'integrations' }) %>
+<link rel="stylesheet" href="/css/integrations.css">
+<div class="phd">
+  <div><div class="eyebrow">Connect your tools</div>
+    <h1>Integrations</h1>
+    <p>Everything your website can work with, in one place. Green means it already works. Press a card to set it up: every page has step-by-step instructions.</p></div>
+  <div class="acts"><span class="in-count"><b><%= counts.on %></b> of <%= counts.total %> connected</span></div>
+</div>
+<form class="in-search" method="get"><%- icon('search') %><input name="q" value="<%= q %>" placeholder="Find: Canva, calendar, Kommo, Slack…" autocomplete="off"><% if (q) { %><a href="/admin/integrations" class="lnk">Clear</a><% } %></form>
+<% if (!q) { %>
+<div class="in-start">
+  <b>Where to start?</b> Most agencies connect these first:
+  <a href="/admin/settings#forms">1. Telegram alerts</a> → <a href="/admin/integrations/calendar">2. Viewings calendar</a> → <a href="/admin/integrations/canva">3. Canva</a> → <a href="/admin/analytics">4. Analytics</a> → <a href="/admin/crm/integrations#kommo">5. Your CRM</a>
+</div><% } %>
+<% for (const c of cats) { const list = items.filter(x => x.cat === c.key); if (!list.length) continue; %>
+<section class="in-cat">
+  <div class="in-cat-h"><h2><%= c.name %></h2><span><%= c.d %></span></div>
+  <div class="in-grid">
+  <% for (const x of list) { const Tag = x.href ? 'a' : 'div'; %>
+    <<%= Tag %> class="in-card st-<%= x.state %>"<% if (x.href) { %> href="<%= x.href %>"<% } %> data-id="<%= x.id %>">
+      <span class="in-lg" style="background:<%= x.c %>"><%= x.lg %></span>
+      <span class="in-b"><b><%= x.name %></b><small><%= x.d %></small>
+        <span class="in-st"><i></i><%= x.text %><% if (x.here) { %><em>New</em><% } %></span></span>
+      <% if (x.href) { %><span class="in-go"><%= x.state === 'on' ? 'Settings' : x.state === 'ready' ? 'Open' : 'Connect' %> →</span><% } %>
+    </<%= Tag %>>
+  <% } %>
+  </div>
+</section>
+<% } %>
+<% if (!items.length) { %><p class="muted">Nothing found. Try another word or <a class="lnk" href="/admin/support">ask support</a> to add the integration you need.</p><% } %>
+<p class="muted small in-foot">Need something that is not here? Almost any service connects through <a class="lnk" href="/admin/crm/integrations#hooks">webhooks with Make, Zapier or n8n</a>, or <a class="lnk" href="/admin/support">write to support</a> and we add it.</p>
+<%- include('_foot') %>
