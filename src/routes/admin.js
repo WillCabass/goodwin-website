@@ -250,7 +250,9 @@ router.get('/listings/:id', (req, res, next) => {
   if (!canEdit(req, l)) res.locals.readOnly = 'This listing belongs to another agent. You can view it but not change it.';
   const photos = db.prepare('SELECT * FROM listing_photos WHERE listing_id=? ORDER BY sort,id').all(l.id);
   const leads = db.prepare('SELECT * FROM leads WHERE listing_id=? ORDER BY id DESC LIMIT 20').all(l.id);
-  res.render('admin/listing-form', { title: `${l.ref} — edit`, l, photos, leads, quality: require('../lib/listing-quality').score({ ...l, photo_count: photos.length }), ...formData() });
+  let crmDemand = null; // standalone CRM: open leads whose wishes fit this listing
+  if (req.perms.leads !== 'none') { try { const A = require('../lib/crm-app'); const row = A.catalogue({ q: l.ref, status: '', own: req.perms.leads === 'own' ? req.me.id : null }).find(r => r.id === l.id); crmDemand = row ? row.buyers : 0; } catch { /* CRM app not loaded */ } }
+  res.render('admin/listing-form', { title: `${l.ref} — edit`, l, photos, leads, crmDemand, quality: require('../lib/listing-quality').score({ ...l, photo_count: photos.length }), ...formData() });
 });
 
 router.post('/listings/save', upload.array('photos', 40), async (req, res) => {

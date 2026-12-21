@@ -7,6 +7,7 @@
   <div class="acts">
     <% if (l.id) { %>
       <a class="btn ghost" href="/property/<%= l.slug %>" target="_blank"><%- icon('external') %> View on site</a>
+      <% if (typeof crmDemand === 'number') { %><a class="btn ghost" href="/crm/listings/<%= l.id %>" title="Clients on this listing and open leads whose wishes fit it"><%- icon('nav-crm') %> <span>In CRM</span><% if (crmDemand) { %> · <b><%= crmDemand %></b> <span>buyers</span><% } %></a><% } %>
       <a class="btn ghost" href="/admin/integrations/canva/listing/<%= l.id %>" title="Make an Instagram post, story or flyer in Canva"><%- icon('image') %> Canva</a>
       <form method="post" action="/admin/listings/<%= l.id %>/duplicate"><button class="btn ghost"><%- icon('copy') %> Duplicate</button></form>
       <% if (!RO && P.publish) { %><form method="post" action="/admin/listings/<%= l.id %>/delete" onsubmit="return confirm('Delete this listing and its photos? This cannot be undone.')"><button class="btn danger"><%- icon('trash') %></button></form><% } %>

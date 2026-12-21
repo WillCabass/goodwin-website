@@ -153,3 +153,10 @@
   const end = document.getElementById('feed-end');
   if (end && !feed) end.scrollIntoView({ block: 'end' });
 })();
+
+// copy buttons: [data-copy="text"] or the textarea right before [data-copy-prev]
+(function () {
+  const done = b => { const t = b.innerHTML; b.classList.add('ok'); b.innerHTML = '✓'; setTimeout(() => { b.innerHTML = t; b.classList.remove('ok'); }, 1200); };
+  document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', () => navigator.clipboard.writeText(b.dataset.copy).then(() => done(b))));
+  document.querySelectorAll('[data-copy-prev]').forEach(b => b.addEventListener('click', () => { const t = b.previousElementSibling; t.select(); navigator.clipboard.writeText(t.value).then(() => done(b)); }));
+})();

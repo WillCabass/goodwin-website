@@ -1,0 +1,21 @@
+<%- include('_top') %>
+<div class="bar">
+  <div class="seg"><% for (const d of [7, 14, 30]) { %><a href="?days=<%= d %>" class="<%= days === d ? 'on' : '' %>"><span><%= d %> days</span></a><% } %></div>
+  <% if (feed) { %><button type="button" class="b sm" data-copy="<%= feed %>" title="Add this link to Google Calendar, Apple Calendar or Outlook as a subscription"><%- icon('calendar') %><span>Copy my calendar link</span></button><% } %>
+</div>
+<% if (!groups.length) { %><div class="empty big"><%- icon('calendar') %><h2>Nothing planned</h2><p>Book viewings and add tasks in the lead card, they appear here by day.</p></div><% } %>
+<div class="cal">
+  <% for (const g of groups) { %>
+  <section class="cal-d">
+    <h3><%= fmtDate(g.at, 'date') %></h3>
+    <% for (const it of g.items) { %>
+    <a class="cal-i <%= it.kind %>" href="/crm/leads/<%= it.lead_id %>">
+      <time><%= fmtDate(it.at, 'time') %></time>
+      <span class="cal-b"><b><%= it.kind === 'viewing' ? 'Viewing' : 'Task' %></b> · <%= it.kind === 'viewing' ? (it.name || it.phone || '') + (it.ref ? ' · ' + it.ref : '') : it.title %>
+        <span class="muted small"><%= it.kind === 'task' ? (it.name || '') : (it.note || '') %><%= it.agent ? ' · ' + it.agent : '' %></span></span>
+    </a>
+    <% } %>
+  </section>
+  <% } %>
+</div>
+<%- include('_bottom') %>
