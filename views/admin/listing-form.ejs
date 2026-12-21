@@ -21,12 +21,21 @@
           <label>Status<select name="status"><% for (const s of ['draft','published','reserved','sold','rented']) { %><option <%= sel(l.status,s) %>><%= s %></option><% } %></select></label>
           <label>Ref<input name="ref" value="<%= l.ref || '' %>" placeholder="auto"></label>
         </div>
-        <div class="tabs" data-tabs><button type="button" class="on" data-tab="en">🇬🇧 EN</button><button type="button" data-tab="ru">🇷🇺 RU</button></div>
+        <details class="ai-desc"><summary>✨ Write title & description with AI — English, Русский, ไทย</summary>
+          <label>Notes for AI (optional) <span class="muted small">— facts not in the form; AI never invents anything</span><textarea name="ai_notes" rows="3" placeholder="corner unit, renovated in 2024, 5 min walk to Jomtien beach, big balcony…"></textarea></label>
+          <button type="button" class="btn sec sm" data-ai-describe>✨ Write EN + RU + TH</button>
+          <p class="hint">Fill in type, bedrooms, area, price and amenities first. AI replaces the texts in all three tabs — check them and press Save.</p>
+        </details>
+        <div class="tabs" data-tabs><button type="button" class="on" data-tab="en">🇬🇧 EN</button><button type="button" data-tab="ru">🇷🇺 RU</button><button type="button" data-tab="th">🇹🇭 TH</button></div>
         <div data-pane="en"><label>Title (EN) *<input name="title_en" required value="<%= l.title_en || '' %>" placeholder="2BR sea-view condo in Riviera Jomtien"></label>
           <label>Description (EN)<textarea name="description_en" rows="9"><%= l.description_en || '' %></textarea></label></div>
         <div data-pane="ru" hidden><label>Title (RU)<input name="title_ru" value="<%= l.title_ru || '' %>"></label>
           <label>Description (RU)<textarea name="description_ru" rows="9"><%= l.description_ru || '' %></textarea></label>
           <% if (l.id) { %><button type="button" class="btn sec sm" data-ai-translate="listing:<%= l.id %>" data-lang="ru">✨ Translate from English with AI</button><% } %></div>
+        <div data-pane="th" hidden><p class="hint">Thai texts are used for Thai property portals and feeds; they appear on the site once the Thai version is switched on.</p>
+          <label>ชื่อประกาศ (title) <input name="title_th" value="<%= l.title_th || '' %>"></label>
+          <label>รายละเอียด (description) <textarea name="description_th" rows="10"><%= l.description_th || '' %></textarea></label></div>
+
       </section>
 
       <section class="card"><h2>Price</h2>

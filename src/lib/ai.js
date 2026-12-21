@@ -1,15 +1,15 @@
 // AI helpers for the CMS (Claude API): SEO meta, SEO texts, EN↔RU translation.
-// Key: Admin → SEO → Settings → "Claude API key" (or env ANTHROPIC_API_KEY).
+// Key: Admin → AI → AI buttons (or env ANTHROPIC_API_KEY).
 // Results are returned to the form for review — nothing is saved without the editor pressing Save.
 const Anthropic = require('@anthropic-ai/sdk');
 const { getSettings } = require('../db');
 
 const DEFAULT_MODEL = 'claude-opus-5-5';
-const LANG_NAME = { en: 'English', ru: 'Russian' };
+const LANG_NAME = { en: 'English', ru: 'Russian', th: 'Thai' };
 
 function client(settings = getSettings()) {
   const apiKey = (settings.anthropic_api_key || '').trim() || process.env.ANTHROPIC_API_KEY;
-  if (!apiKey) throw Object.assign(new Error('AI is not set up: add a Claude API key in Admin → SEO → Settings'), { status: 400 });
+  if (!apiKey) throw Object.assign(new Error('AI is not set up: add a Claude API key in Admin → AI'), { status: 400 });
   return new Anthropic({ apiKey });
 }
 const enabled = (settings = getSettings()) => !!((settings.anthropic_api_key || '').trim() || process.env.ANTHROPIC_API_KEY);
@@ -77,4 +77,38 @@ Description:
 ${description || ''}`, TRANSLATE_SCHEMA, { maxTokens: 12000 });
 }
 
-module.exports = { enabled, seoMeta, seoPage, translate, DEFAULT_MODEL };
+// Full listing texts in English, Russian and Thai at once.
+// facts: listing data (+ agent's rough notes); returns title_xx + description_xx for en/ru/th.
+const DESCRIBE_SCHEMA = {
+  type: 'object', additionalProperties: false,
+  required: ['title_en', 'description_en', 'title_ru', 'description_ru', 'title_th', 'description_th'],
+  properties: Object.fromEntries(['en', 'ru', 'th'].flatMap(l => [['title_' + l, { type: 'string' }], ['description_' + l, { type: 'string' }]])),
+};
+function describeListing(facts) {
+  return ask(`Write the listing title and description for this property in English, Russian and Thai.
+Title: up to 70 characters — property type + key feature + area (e.g. "2-bedroom sea-view condo in Wongamat"), unique, no price, no emoji, no ALL CAPS.
+Description: 120–250 words, plain text with short paragraphs separated by a blank line, then a short list of key facts as lines starting with "• ". Start with the strongest selling point; cover layout, view, building/project facilities, location and who it suits (living, holiday home, rental investment). Mention ownership type for sales and the minimum contract only if given. End with a one-line invitation to arrange a viewing. Use ONLY the facts below (the agent's notes and the current text count as facts); if something is unknown, leave it out.
+Each language must read as native copy, not a literal translation. Thai: polite, natural Thai used on Thai property portals; keep project names in their usual Latin spelling; use "฿" for prices.
+
+Facts (JSON):
+${JSON.stringify(facts, null, 2)}`, DESCRIBE_SCHEMA, { maxTokens: 16000 });
+}
+
+// Draft reply to a lead. ctx: { lead, listing?, similar[], agent, company, channel, tone }
+const REPLY_SCHEMA = {
+  type: 'object', additionalProperties: false,
+  required: ['lang', 'subject', 'text', 'suggested_refs'],
+  properties: { lang: { type: 'string' }, subject: { type: 'string' }, text: { type: 'string' }, suggested_refs: { type: 'array', items: { type: 'string' } } },
+};
+function leadReply(ctx) {
+  return ask(`Draft the first reply from a real estate agent to this enquiry. The agent will read and edit it before sending.
+Channel: ${ctx.channel}. ${ctx.channel === 'email' ? 'Write a short email with a subject line.' : 'Write a messenger message: short (60–120 words), friendly, no subject (return an empty subject), at most 2 emoji, line breaks between thoughts.'}
+Tone: ${ctx.tone || 'friendly and professional'}.
+Language: reply in the language the client wrote in (lang field or message); if unknown, use English. Return its code in "lang" (en, ru, th…).
+Content: greet by first name if known; thank them; answer exactly what they asked using ONLY the facts given; if a listing is attached and it is sold/rented/reserved, say so gently and offer the similar options; offer 1–3 of the similar listings that best fit (title, price, link) and return their refs in suggested_refs; ask 1–2 qualifying questions (budget, dates, number of bedrooms, purpose — only what is still unknown); propose a viewing or a call. Sign with the agent's name and company. Never invent facts, prices or availability.
+
+Data (JSON):
+${JSON.stringify(ctx, null, 2)}`, REPLY_SCHEMA, { maxTokens: 6000 });
+}
+
+module.exports = { enabled, seoMeta, seoPage, translate, describeListing, leadReply, DEFAULT_MODEL };
