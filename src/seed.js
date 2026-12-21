@@ -184,5 +184,5 @@ async function makeImg(id, kind, i, w, h, dir = UPLOAD_DIR, sizes = true) {
   for (const l of leads) db.prepare(`INSERT INTO leads (kind,name,phone,messenger,message,listing_id,utm_source,utm_medium,utm_campaign,gclid,lang,page_url) VALUES (?,?,?,?,?,?,?,?,?,?,'en','/')`).run(...l);
 
   console.log(`Seeded: ${areas.length} areas, ${projects.length} projects, ${N} listings, ${team.length} users.`);
-  console.log('Admin login: admin@goodwin.local / ' + (process.env.ADMIN_PASSWORD || 'goodwin2026'));
+  console.log('Admin login: admin@goodwin.local / ' + (process.env.ADMIN_PASSWORD ? '(ADMIN_PASSWORD from env)' : 'goodwin2026'));
 })();

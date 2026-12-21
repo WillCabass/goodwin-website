@@ -42,7 +42,7 @@ const setCover = db.prepare('UPDATE projects SET cover=? WHERE id=? AND cover=?'
         const file = await processImage(await fetchBuf(t.url), t.kind === 'project' ? 'prj' : 'rg');
         (t.kind === 'listing' ? setPhoto : setCover).run(file, t.id, t.url);
       } catch (e) { failed++; }
-      if (++done % 500 === 0) console.log(`photos:localize: ${done}/${tasks.length}, failed ${failed}, ${Math.round((Date.now() - started) / 60000)} min`);
+      if (++done % 100 === 0) console.log(`photos:localize: ${done}/${tasks.length}, failed ${failed}, ${Math.round((Date.now() - started) / 60000)} min`);
     }
   }));
   console.log(`photos:localize: finished ${done}, failed ${failed}`);
