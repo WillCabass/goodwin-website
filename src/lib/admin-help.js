@@ -125,6 +125,15 @@ module.exports = {
       'Turn a person off instead of deleting them, so their listings and leads stay assigned.',
     ],
   },
+  'admin/app': {
+    title: 'Mobile app is coming',
+    steps: [
+      'We are building a phone app for this admin: new leads with push notifications, quick replies and adding listings from your phone.',
+      'You will sign in with the same email and password as in this admin. All leads and listings will be the same.',
+      'The Google Play and App Store buttons will start working on release day. Nothing to install or set up now.',
+      'Until then the admin already works in a phone browser: open this site on your phone and add it to the home screen.',
+    ],
+  },
   'admin/support': {
     title: 'How to get help fast',
     steps: [
