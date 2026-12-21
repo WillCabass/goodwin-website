@@ -39,7 +39,7 @@
       <% if (!sources.length) { %><p class="muted">No leads in the last 30 days.</p><% } %>
     </section>
     <section class="blk"><div class="blk-h"><h2>Most viewed</h2><a href="/admin/listings">Listings →</a></div>
-      <div class="rows"><% for (const t of top) { %><a class="row" href="/admin/listings/<%= t.id %>" style="grid-template-columns:70px 1fr auto;padding:12px 4px">
+      <div class="rows"><% for (const t of top) { %><a class="row" href="/admin/listings/<%= t.id %>" style="grid-template-columns:auto minmax(0,1fr) auto;padding:12px 4px">
         <code><%= t.ref %></code><div class="tt"><h3 style="font-size:14.5px"><%= t.title_en %></h3></div>
         <span class="small nowrap"><%- icon('eye') %> <%= t.views %> · <%- icon('inbox') %> <%= t.leads %></span></a><% } %></div>
     </section>

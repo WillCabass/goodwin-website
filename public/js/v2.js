@@ -71,7 +71,12 @@
   dds.forEach(dd => {
     dd.querySelector('[data-dd-btn]').addEventListener('click', e => {
       e.stopPropagation(); const was = dd.classList.contains('open'); close();
-      if (!was) { dd.classList.add('open'); document.body.classList.add('dd-open'); }
+      if (!was) {
+        dd.classList.add('open'); document.body.classList.add('dd-open');
+        // keep the panel on screen: align it to the button's right edge when it would stick out
+        const pan = dd.querySelector('[data-dd-pan]'); pan.style.left = ''; pan.style.right = '';
+        if (getComputedStyle(pan).position === 'absolute' && pan.getBoundingClientRect().right > document.documentElement.clientWidth - 8) { pan.style.left = 'auto'; pan.style.right = '0'; }
+      }
     });
     dd.querySelector('[data-dd-pan]').addEventListener('click', e => e.stopPropagation());
     dd.querySelectorAll('[data-dd-close]').forEach(b => b.addEventListener('click', close));
