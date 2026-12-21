@@ -182,7 +182,9 @@ async function activate(row, extra = {}) {
       const info = db.prepare(`INSERT INTO leads (kind,name,phone,email,messenger,message,page_url,lang,utm_source,utm_medium) VALUES (@kind,@name,@phone,@email,@messenger,@message,@page_url,@lang,'saved_search',@channel)`).run({ ...lead, channel: row.channel });
       lead.id = Number(info.lastInsertRowid);
       db.prepare('UPDATE saved_searches SET lead_id=? WHERE id=?').run(lead.id, row.id);
-      require('./notify').forwardLead(lead).catch(() => {});
+      // same path as site leads: CRM (agent assignment, Kommo/Bitrix/webhooks) → Telegram notification
+      const crm = (() => { try { return require('./crm'); } catch { return null; } })();
+      (crm ? crm.onCreated(lead.id, 'website') : Promise.resolve()).catch(e => console.warn('[alerts] crm: ' + e.message)).then(() => require('./notify').forwardLead(lead)).catch(() => {});
     } catch (e) { console.warn('[alerts] lead: ' + e.message); }
   }
   // welcome message with current best matches
