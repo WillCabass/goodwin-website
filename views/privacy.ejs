@@ -1,6 +1,6 @@
 <%- include('partials/head') %>
 <section class="wrap sec narrow prose">
-<h1><%= t.privacy %></h1>
+<h1><%= seo.h1 || (t.privacy) %></h1>
 <% if (lang === 'ru') { %>
 <p>Этот сайт принадлежит <%= settings.company_name %>. Здесь описано, какие данные мы получаем через сайт и как их используем.</p>
 <h2>Какие данные мы собираем</h2>

@@ -1,3 +1,4 @@
+<% if (typeof seo !== 'undefined' && seo && (seo.intro || seo.text)) { %><section class="wrap sec"><article class="seo-text"><% if (seo.intro) { %><p class="lead"><%= seo.intro %></p><% } %><%- seo.text || '' %></article></section><% } %>
 </main>
 <footer class="ftr">
   <div class="wrap ftr-grid">

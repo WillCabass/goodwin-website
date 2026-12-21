@@ -1,0 +1,9 @@
+<div class="topbar"><h1>SEO</h1><div style="display:flex;gap:8px"><a class="btn sec" href="/sitemap.xml" target="_blank">sitemap.xml ↗</a><% if (me.role === 'admin') { %><a class="btn" href="/admin/seo/gsc">Send to Google</a><% } %></div></div>
+<nav class="subnav">
+  <a href="/admin/seo" class="<%= tab==='pages'?'on':'' %>">Pages & landing URLs</a>
+  <a href="/admin/seo/redirects" class="<%= tab==='redirects'?'on':'' %>">Redirects 301</a>
+  <a href="/admin/seo/audit" class="<%= tab==='audit'?'on':'' %>">Audit</a>
+  <% if (me.role === 'admin') { %><a href="/admin/seo/settings" class="<%= tab==='settings'?'on':'' %>">Templates, robots.txt & settings</a>
+  <a href="/admin/seo/gsc" class="<%= tab==='gsc'?'on':'' %>">Google Search Console</a>
+  <a href="/admin/seo/mcp" class="<%= tab==='mcp'?'on':'' %>">✨ Claude & MCP</a><% } %>
+</nav>

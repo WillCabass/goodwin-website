@@ -25,7 +25,8 @@
         <div data-pane="en"><label>Title (EN) *<input name="title_en" required value="<%= l.title_en || '' %>" placeholder="2BR sea-view condo in Riviera Jomtien"></label>
           <label>Description (EN)<textarea name="description_en" rows="9"><%= l.description_en || '' %></textarea></label></div>
         <div data-pane="ru" hidden><label>Title (RU)<input name="title_ru" value="<%= l.title_ru || '' %>"></label>
-          <label>Description (RU)<textarea name="description_ru" rows="9"><%= l.description_ru || '' %></textarea></label></div>
+          <label>Description (RU)<textarea name="description_ru" rows="9"><%= l.description_ru || '' %></textarea></label>
+          <% if (l.id) { %><button type="button" class="btn sec sm" data-ai-translate="listing:<%= l.id %>" data-lang="ru">✨ Translate from English with AI</button><% } %></div>
       </section>
 
       <section class="card"><h2>Price</h2>
@@ -76,9 +77,8 @@
 
       <section class="card"><h2>SEO</h2>
         <label>URL slug<input name="slug" value="<%= l.slug || '' %>" placeholder="auto from title + ref"></label>
-        <% if (l.id) { %><label class="ck"><input type="checkbox" name="keep_slug" checked> Keep current URL (recommended once indexed)</label><% } %>
-        <label>Meta title<input name="meta_title" value="<%= l.meta_title || '' %>" maxlength="70" placeholder="auto"></label>
-        <label>Meta description<textarea name="meta_description" rows="2" maxlength="170" placeholder="auto: first 160 chars of description"><%= l.meta_description || '' %></textarea></label>
+        <% if (l.id) { %><label class="ck"><input type="checkbox" name="keep_slug" checked> Keep current URL (recommended once indexed). If you change it, a 301 from the old URL is created automatically.</label><% } %>
+        <%- include('_seo-fields', { o: l, fields: { en: { title: 'meta_title', description: 'meta_description' }, ru: { title: 'meta_title_ru', description: 'meta_description_ru' } }, urls: { en: baseUrl + '/property/' + (l.slug || '…'), ru: baseUrl + '/ru/property/' + (l.slug || '…') }, aiTarget: l.id ? 'listing:' + l.id : '' }) %>
       </section>
     </div>
 

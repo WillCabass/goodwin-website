@@ -11,6 +11,7 @@
     <a href="/admin/listings/new">＋ Add listing</a>
     <a href="/admin/projects" class="<%= title==='Projects'?'on':'' %>">🏢 Projects</a>
     <a href="/admin/areas" class="<%= title==='Areas'?'on':'' %>">📍 Areas & SEO</a>
+    <a href="/admin/seo" class="<%= title==='SEO'?'on':'' %>">🔎 SEO</a>
     <a href="/admin/leads" class="<%= title==='Leads'?'on':'' %>">📥 Leads <% if (newLeads) { %><span class="pill"><%= newLeads %></span><% } %></a>
     <% if (me.role === 'admin') { %>
     <a href="/admin/users" class="<%= title==='Team'?'on':'' %>">👥 Team</a>

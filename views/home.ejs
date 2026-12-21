@@ -2,7 +2,7 @@
 <section class="hero">
   <div class="hero-bg"></div>
   <div class="wrap hero-in">
-    <h1><%= t.hero_title %></h1>
+    <h1><%= seo.h1 || (t.hero_title) %></h1>
     <p class="lead"><%= t.hero_sub %></p>
     <%- include('partials/searchbar', { sbOpts: { areas } }) %>
     <div class="hero-trust">

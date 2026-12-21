@@ -1,7 +1,7 @@
 <%- include('partials/head') %>
 <section class="wrap sec two">
   <div>
-    <h1><%= t.contact %></h1>
+    <h1><%= seo.h1 || (t.contact) %></h1>
     <ul class="contact-list">
       <li>📞 <a href="tel:<%= settings.phone.replace(/\s/g,'') %>" data-track="call"><%= settings.phone %></a></li>
       <li>💬 <a href="https://wa.me/<%= settings.whatsapp %>" target="_blank" rel="noopener" data-track="whatsapp">WhatsApp</a></li>
