@@ -1,0 +1,27 @@
+<%- include('_top') %>
+<div class="bar">
+  <% if (canSettings) { %><form class="filters grow" method="post" action="/crm/tags"><input name="add" placeholder="New tag, e.g. Pet owner" aria-label="New tag" maxlength="40" required><button class="b sm b-acc">Add tag</button></form><% } %>
+  <div class="bar-sum"><b><%= tags.length %></b> <span>tags</span></div>
+</div>
+<p class="muted small hint">Tags are short labels on leads: Hot, Investor, Russian speaker… Add them in the lead card or in bulk from the list view, then filter the pipeline by tag.</p>
+<div class="tbl-wrap">
+<table class="tbl tags-t">
+  <thead><tr><th>Tag</th><th>Leads</th><% if (canSettings) { %><th>Name and colour</th><th></th><% } %></tr></thead>
+  <tbody>
+  <% for (const t of tags) { %>
+  <tr>
+    <td><a class="tag" translate="no" style="--tg:<%= t.color %>" href="/crm?tag=<%= t.id %>"><%= t.name %></a></td>
+    <td><a class="lnk" href="/crm?view=list&tag=<%= t.id %>"><%= t.n %></a></td>
+    <% if (canSettings) { %>
+    <td><form method="post" action="/crm/tags" class="tag-ed"><input type="hidden" name="id" value="<%= t.id %>"><input name="name" value="<%= t.name %>" maxlength="40" aria-label="Name">
+      <span class="sw"><% for (const c of palette) { %><label style="--tg:<%= c %>" title="<%= c %>"><input type="radio" name="color" value="<%= c %>" <%= t.color === c ? 'checked' : '' %>><i></i></label><% } %></span>
+      <button class="b sm">Save</button></form></td>
+    <td><form method="post" action="/crm/tags" data-confirm="Delete this tag from all leads?"><button class="lnk small btn-l danger" name="delete" value="<%= t.id %>">Delete</button></form></td>
+    <% } %>
+  </tr>
+  <% } %>
+  <% if (!tags.length) { %><tr><td colspan="4" class="empty">No tags yet.</td></tr><% } %>
+  </tbody>
+</table>
+</div>
+<%- include('_bottom') %>

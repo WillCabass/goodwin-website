@@ -136,3 +136,100 @@ test('listings in the CRM: demand, matching buyers, offer, send a selection, vie
   const adm = await (await c.get(`/admin/listings/${l.id}`)).text();
   assert.match(adm, new RegExp(`/crm/listings/${l.id}`), 'listing form links to the CRM');
 });
+
+test('tags: add in the card, filter the pipeline, bulk tag and untag, manage the list', async () => {
+  const c = new Client(srv.base);
+  await c.login();
+  const d = db();
+  const [a, b] = d.prepare(`SELECT id FROM leads WHERE status IN ('new','in_progress','qualified','viewing') ORDER BY id LIMIT 2`).all().map(r => r.id);
+  const r = await c.post(`/crm/leads/${a}/tags`, { form: { name: 'Pet owner, Hot' }, headers: json });
+  const tags = (await r.json()).tags.map(t => t.name).sort();
+  assert.deepEqual(tags, ['Hot', 'Pet owner']);
+  const pet = d.prepare(`SELECT id FROM crm_tags WHERE name='Pet owner'`).get().id;
+  const card = await (await c.get(`/crm/leads/${a}`)).text();
+  assert.match(card, /Pet owner/);
+  assert.match(d.prepare(`SELECT text FROM lead_events WHERE lead_id=? ORDER BY id DESC LIMIT 1`).get(a).text, /Tag added/);
+  let board = await (await c.get('/crm?tag=' + pet)).text();
+  assert.match(board, new RegExp(`data-id="${a}"`));
+  assert.doesNotMatch(board, new RegExp(`data-id="${b}"`), 'the tag filter hides other leads');
+  assert.match(await (await c.get('/crm?q=Pet+owner')).text(), new RegExp(`data-id="${a}"`), 'search finds leads by tag name');
+
+  await c.post('/crm/bulk', { form: [['ids', a], ['ids', b], ['action', 'tag'], ['tag', 'Investor'], ['back', '/crm?view=list']] });
+  const inv = d.prepare(`SELECT id FROM crm_tags WHERE name='Investor'`).get().id;
+  assert.equal(d.prepare('SELECT COUNT(*) n FROM lead_tags WHERE tag_id=? AND lead_id IN (?,?)').get(inv, a, b).n, 2);
+  await c.post('/crm/bulk', { form: [['ids', a], ['ids', b], ['action', 'untag'], ['tag_id', inv]] });
+  assert.equal(d.prepare('SELECT COUNT(*) n FROM lead_tags WHERE tag_id=? AND lead_id IN (?,?)').get(inv, a, b).n, 0);
+  const list = await (await c.get('/crm?view=list&tag=' + pet)).text();
+  assert.match(list, /data-bulk/);
+
+  await c.post(`/crm/leads/${a}/tags`, { form: { remove: String(pet) } });
+  assert.equal(d.prepare('SELECT COUNT(*) n FROM lead_tags WHERE lead_id=? AND tag_id=?').get(a, pet).n, 0);
+  await c.post('/crm/tags', { form: { id: String(pet), name: 'Pets', color: '#d7f5e3' } });
+  assert.deepEqual({ ...d.prepare('SELECT name, color FROM crm_tags WHERE id=?').get(pet) }, { name: 'Pets', color: '#d7f5e3' });
+  assert.equal((await c.get('/crm/tags')).status, 200);
+  await c.post('/crm/tags', { form: { delete: String(pet) } });
+  assert.equal(d.prepare('SELECT COUNT(*) n FROM crm_tags WHERE id=?').get(pet).n, 0);
+
+  // an agent cannot tag somebody else's lead in bulk or rename tags
+  const anna = d.prepare(`SELECT id FROM users WHERE email='anna@goodwin.local'`).get().id;
+  d.prepare('UPDATE leads SET assigned_to=NULL WHERE id=?').run(b);
+  const ag = new Client(srv.base);
+  await ag.login('anna@goodwin.local', 'agent2026');
+  await ag.post('/crm/bulk', { form: [['ids', b], ['action', 'tag'], ['tag', 'Sneaky']] });
+  assert.equal(d.prepare(`SELECT COUNT(*) n FROM lead_tags lt JOIN crm_tags t ON t.id=lt.tag_id WHERE t.name='Sneaky'`).get().n, 0);
+  const hot = d.prepare(`SELECT id FROM crm_tags WHERE name='Hot'`).get().id;
+  await ag.post('/crm/tags', { form: { id: String(hot), name: 'Renamed' } });
+  assert.equal(d.prepare('SELECT name FROM crm_tags WHERE id=?').get(hot).name, 'Hot');
+  assert.equal((await ag.get('/crm/channels')).status, 403, 'channels need the CRM settings right');
+  void anna;
+});
+
+test('channels: Meta webhook (WhatsApp, Instagram) creates chats and leads, TikTok lead form webhook', async () => {
+  const crypto = require('crypto');
+  const c = new Client(srv.base);
+  await c.login();
+  const page = await (await c.get('/crm/channels')).text();
+  assert.match(page, /\/api\/crm-channels\/meta/);
+  await c.post('/crm/channels', { form: { ch_meta_app_secret: 'test-secret', ch_wa_phone_id: '1234567890', back: 'meta' } });
+  const d = db();
+  const verify = d.prepare(`SELECT value FROM settings WHERE key='ch_meta_verify'`).get().value;
+  const hs = await fetch(`${srv.base}/api/crm-channels/meta?hub.mode=subscribe&hub.verify_token=${verify}&hub.challenge=42`);
+  assert.equal(await hs.text(), '42');
+  assert.equal((await fetch(`${srv.base}/api/crm-channels/meta?hub.mode=subscribe&hub.verify_token=bad&hub.challenge=42`)).status, 403);
+
+  const send = body => {
+    const raw = JSON.stringify(body);
+    const sig = 'sha256=' + crypto.createHmac('sha256', 'test-secret').update(raw).digest('hex');
+    return fetch(`${srv.base}/api/crm-channels/meta`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-hub-signature-256': sig }, body: raw });
+  };
+  const bad = await fetch(`${srv.base}/api/crm-channels/meta`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-hub-signature-256': 'sha256=00' }, body: '{}' });
+  assert.equal(bad.status, 401, 'unsigned events are refused');
+  const wa = await send({ object: 'whatsapp_business_account', entry: [{ id: '1', changes: [{ field: 'messages', value: { contacts: [{ wa_id: '66810001234', profile: { name: 'Ivan WA' } }], messages: [{ from: '66810001234', id: 'w1', type: 'text', text: { body: 'Hi, is the Jomtien condo available?' } }] } }] }] });
+  assert.equal(wa.status, 200);
+  const ig = await send({ object: 'instagram', entry: [{ id: '999', messaging: [{ sender: { id: '555' }, recipient: { id: '999' }, message: { mid: 'm1', text: 'Price for villa?' } }, { sender: { id: '999' }, recipient: { id: '555' }, message: { mid: 'm2', text: 'echo', is_echo: true } }] }] });
+  assert.equal(ig.status, 200);
+  let lw, li;
+  for (let i = 0; i < 40 && !(lw && li); i++) {
+    await new Promise(r => setTimeout(r, 50));
+    lw = d.prepare(`SELECT * FROM leads WHERE name='Ivan WA'`).get();
+    li = d.prepare(`SELECT ld.* FROM inbox_messages m JOIN leads ld ON ld.id=m.lead_id WHERE m.channel='instagram' AND m.peer='555'`).get();
+  }
+  assert.ok(lw, 'WhatsApp message made a lead');
+  assert.equal(lw.phone, '+66810001234');
+  assert.equal(lw.utm_source, 'whatsapp');
+  assert.ok(li, 'Instagram message made a lead');
+  assert.equal(d.prepare(`SELECT COUNT(*) n FROM inbox_messages WHERE channel='instagram' AND dir='in'`).get().n, 1, 'echoes of our own replies are skipped');
+  const chat = await (await c.get('/crm/chats?c=' + encodeURIComponent('whatsapp:66810001234'))).text();
+  assert.match(chat, /Jomtien condo/);
+  assert.match(chat, /Reply window|Окно ответа/);
+
+  const key = d.prepare(`SELECT value FROM settings WHERE key='ch_tiktok_key'`).get().value;
+  assert.equal((await fetch(`${srv.base}/api/crm-channels/tiktok?key=wrong`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })).status, 401);
+  const tt = await fetch(`${srv.base}/api/crm-channels/tiktok?key=${key}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lead_id: 't1', campaign_name: 'Villas Dec', fields: [{ name: 'full_name', value: 'Mei TikTok' }, { name: 'phone_number', value: '+66 89 111 2233' }, { name: 'Budget', value: '10-15M' }] }) });
+  const tj = await tt.json();
+  assert.ok(tj.ok);
+  const lt = d.prepare('SELECT * FROM leads WHERE id=?').get(tj.id);
+  assert.equal(lt.name, 'Mei TikTok');
+  assert.equal(lt.utm_source, 'tiktok');
+  assert.match(lt.message, /budget: 10-15M/i);
+});

@@ -8,6 +8,7 @@
 // Kept out on purpose (Kommo features for other businesses): companies, products & invoices, salesbot builder,
 // custom pipelines per product, e-mail campaigns. Real estate needs one pipeline, people, objects, tasks, chats.
 const { db, getSettings } = require('../db');
+const Tags = require('./crm-tags');
 const crm = require('./crm');
 
 // ---------- schema ----------
@@ -57,14 +58,15 @@ const nowSql = () => new Date().toISOString().replace('T', ' ').slice(0, 19);
 function scope(own, alias = 'ld') { return own ? { sql: ` AND ${alias}.assigned_to=@own`, p: { own } } : { sql: '', p: {} }; }
 
 // ---------- pipeline ----------
-function board({ own, agent, q, channel, days } = {}) {
+function board({ own, agent, q, channel, days, tag } = {}) {
   const s = scope(own), p = { ...s.p };
   let where = `ld.status IN (${OPEN.map(k => `'${k}'`).join(',')})` + s.sql;
   if (agent === 'none') where += ' AND ld.assigned_to IS NULL';
   else if (agent) { where += ' AND ld.assigned_to=@agent'; p.agent = Number(agent); }
   if (channel) { where += ' AND ld.channel=@channel'; p.channel = channel; }
   if (Number(days) > 0) { where += ` AND ld.created_at >= datetime('now', @since)`; p.since = `-${Number(days)} days`; }
-  if (q) { where += ' AND (ld.name LIKE @q OR ld.phone LIKE @q OR ld.email LIKE @q OR ld.message LIKE @q OR l.ref LIKE @q)'; p.q = `%${q}%`; }
+  if (tag) { where += TAG_SQL; p.tag = Number(tag); }
+  if (q) { where += Q_SQL; p.q = `%${q}%`; }
   const rows = db.prepare(`SELECT ld.id, ld.name, ld.phone, ld.email, ld.status, ld.kind, ld.channel, ld.source_label, ld.deal_value, ld.want, ld.prop_type, ld.beds,
       ld.created_at, ld.updated_at, ld.status_at, ld.assigned_to, l.ref, l.title_en, u.name AS agent,
       (SELECT MIN(t.due_at) FROM lead_tasks t WHERE t.lead_id=ld.id AND t.done_at IS NULL) AS next_task,
@@ -73,6 +75,7 @@ function board({ own, agent, q, channel, days } = {}) {
     WHERE ${where} ORDER BY COALESCE(ld.updated_at, ld.created_at) DESC LIMIT 1200`).all(p);
   const now = nowSql();
   for (const r of rows) r.task = !r.next_task ? 'none' : r.next_task < now ? 'late' : 'ok';
+  withTags(rows);
   const cols = OPEN.map(k => {
     const st = crm.STATUSES.find(x => x.key === k);
     const items = rows.filter(r => r.status === k);
@@ -84,18 +87,27 @@ function board({ own, agent, q, channel, days } = {}) {
 }
 
 // all leads as a table (list view) — same filters, every stage
-function list({ own, agent, q, status, channel } = {}) {
+function list({ own, agent, q, status, channel, tag } = {}) {
   const s = scope(own), p = { ...s.p };
   let where = '1' + s.sql;
   if (status) { where += ' AND ld.status=@status'; p.status = status; }
   if (agent === 'none') where += ' AND ld.assigned_to IS NULL';
   else if (agent) { where += ' AND ld.assigned_to=@agent'; p.agent = Number(agent); }
   if (channel) { where += ' AND ld.channel=@channel'; p.channel = channel; }
-  if (q) { where += ' AND (ld.name LIKE @q OR ld.phone LIKE @q OR ld.email LIKE @q OR ld.message LIKE @q OR l.ref LIKE @q)'; p.q = `%${q}%`; }
-  return db.prepare(`SELECT ld.*, l.ref, u.name AS agent,
+  if (tag) { where += TAG_SQL; p.tag = Number(tag); }
+  if (q) { where += Q_SQL; p.q = `%${q}%`; }
+  return withTags(db.prepare(`SELECT ld.*, l.ref, u.name AS agent,
       (SELECT MIN(t.due_at) FROM lead_tasks t WHERE t.lead_id=ld.id AND t.done_at IS NULL) AS next_task
     FROM leads ld LEFT JOIN listings l ON l.id=ld.listing_id LEFT JOIN users u ON u.id=ld.assigned_to
-    WHERE ${where} ORDER BY ld.id DESC LIMIT 500`).all(p);
+    WHERE ${where} ORDER BY ld.id DESC LIMIT 500`).all(p));
+}
+// tags: filter, search by tag name, chips on cards
+const TAG_SQL = ' AND ld.id IN (SELECT lead_id FROM lead_tags WHERE tag_id=@tag)';
+const Q_SQL = ' AND (ld.name LIKE @q OR ld.phone LIKE @q OR ld.email LIKE @q OR ld.message LIKE @q OR l.ref LIKE @q OR ld.id IN (SELECT lt.lead_id FROM lead_tags lt JOIN crm_tags t ON t.id=lt.tag_id WHERE t.name LIKE @q))';
+function withTags(rows) {
+  const m = Tags.forLeads(rows.map(r => r.id));
+  for (const r of rows) r.tags = m[r.id] || [];
+  return rows;
 }
 
 // ---------- real-estate profile ----------

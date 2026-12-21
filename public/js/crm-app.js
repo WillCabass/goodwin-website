@@ -160,3 +160,15 @@
   document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', () => navigator.clipboard.writeText(b.dataset.copy).then(() => done(b))));
   document.querySelectorAll('[data-copy-prev]').forEach(b => b.addEventListener('click', () => { const t = b.previousElementSibling; t.select(); navigator.clipboard.writeText(t.value).then(() => done(b)); }));
 })();
+
+// bulk actions in the list view + confirm before destructive forms
+(() => {
+  const f = document.querySelector('[data-bulk]');
+  if (f) {
+    const bar = f.querySelector('[data-bulk-bar]'), n = f.querySelector('[data-bulk-n]'), all = f.querySelector('[data-bulk-all]');
+    const boxes = () => [...f.querySelectorAll('input[name=ids]')];
+    const sync = () => { const k = boxes().filter(b => b.checked).length; n.textContent = k; bar.hidden = !k; };
+    f.addEventListener('change', e => { if (e.target === all) boxes().forEach(b => { b.checked = all.checked; }); sync(); });
+  }
+  document.querySelectorAll('form[data-confirm]').forEach(x => x.addEventListener('submit', e => { if (!confirm(x.dataset.confirm)) e.preventDefault(); }));
+})();

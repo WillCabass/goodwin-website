@@ -7,6 +7,7 @@ const { db, getSettings } = require('../db');
 const crm = require('../lib/crm');
 const T = require('../lib/crm-tasks');
 const A = require('../lib/crm-app');
+const Tags = require('../lib/crm-tags');
 const perms = require('../lib/perms');
 const security = require('./admin-security');
 const { toInt } = require('../lib/util');
@@ -77,9 +78,9 @@ function dueFrom(b) {
 
 // ---------- pipeline ----------
 router.get('/', (req, res) => {
-  const f = { q: String(req.query.q || '').trim().slice(0, 100), agent: req.own ? '' : (req.query.agent === 'me' ? req.me.id : (req.query.agent === 'none' ? 'none' : toInt(req.query.agent) || '')), channel: crm.CHANNELS[req.query.channel] ? req.query.channel : '', days: [7, 30, 90].includes(Number(req.query.days)) ? Number(req.query.days) : '', view: req.query.view === 'list' ? 'list' : 'board', status: crm.STATUS_KEYS.includes(req.query.status) ? req.query.status : '' };
+  const f = { q: String(req.query.q || '').trim().slice(0, 100), agent: req.own ? '' : (req.query.agent === 'me' ? req.me.id : (req.query.agent === 'none' ? 'none' : toInt(req.query.agent) || '')), channel: crm.CHANNELS[req.query.channel] ? req.query.channel : '', days: [7, 30, 90].includes(Number(req.query.days)) ? Number(req.query.days) : '', view: req.query.view === 'list' ? 'list' : 'board', status: crm.STATUS_KEYS.includes(req.query.status) ? req.query.status : '', tag: toInt(req.query.tag) || '' };
   const data = f.view === 'list' ? { rows: A.list({ own: req.own, ...f }) } : A.board({ own: req.own, ...f });
-  render(req, res, 'pipeline', { title: 'Leads', section: 'pipeline', f, rawAgent: req.query.agent || '', ...data, agents: agents() });
+  render(req, res, 'pipeline', { title: 'Leads', section: 'pipeline', f, rawAgent: req.query.agent || '', ...data, agents: agents(), tags: Tags.all() });
 });
 
 // drag a card to another stage (JSON) or change the stage from the card (form)
@@ -110,6 +111,72 @@ router.post('/leads', (req, res) => {
   res.redirect('/crm/leads/' + id);
 });
 
+// ---------- tags ----------
+// add one or more tags (comma separated) to a lead, or take one off
+router.post('/leads/:id/tags', (req, res) => {
+  const l = lead(req, res); if (!l) return;
+  const b = req.body || {};
+  if (b.remove) Tags.remove(l.id, toInt(b.remove), actor(req));
+  else for (const n of String(b.name || '').split(',').slice(0, 10)) Tags.add(l.id, n, actor(req));
+  if (wantsJson(req)) return res.json({ ok: true, tags: Tags.forLead(l.id) });
+  res.redirect('/crm/leads/' + l.id + '#tags');
+});
+// bulk actions from the list view: tag / untag / stage / agent for the ticked leads
+router.post('/bulk', (req, res) => {
+  const b = req.body || {};
+  const ids = [].concat(b.ids || []).map(Number).filter(Boolean).slice(0, 500);
+  const back = typeof b.back === 'string' && /^\/crm(\?|$)/.test(b.back) ? b.back : '/crm?view=list';
+  let n = 0;
+  for (const id of ids) {
+    const l = crm.getLead(id);
+    if (!l || !perms.canSeeLead(req.perms, req.me, l)) continue;
+    if (b.action === 'tag' && String(b.tag || '').trim()) { Tags.add(id, b.tag, actor(req)); n++; }
+    else if (b.action === 'untag' && toInt(b.tag_id)) { Tags.remove(id, toInt(b.tag_id), actor(req)); n++; }
+    else if (b.action === 'stage' && crm.STATUS_KEYS.includes(b.status)) { crm.update(id, b.status === 'lost' ? { status: 'lost', lost_reason: 'other' } : { status: b.status }, actor(req)); n++; }
+    else if (b.action === 'agent' && req.perms.leads_manage) { crm.update(id, { assigned_to: toInt(b.agent) || null }, actor(req)); n++; }
+  }
+  flash(req, n ? `Done: ${n}` : 'Nothing changed');
+  res.redirect(back);
+});
+// tag list: rename, recolour, delete (CRM settings right)
+router.get('/tags', (req, res) => render(req, res, 'tags', { title: 'Tags', section: 'tags', tags: Tags.all(), palette: Tags.PALETTE }));
+router.post('/tags', (req, res) => {
+  if (!req.perms.crm) return res.redirect('/crm/tags');
+  const b = req.body || {};
+  if (b.add) Tags.ensure(b.add);
+  else if (b.delete) Tags.destroy(toInt(b.delete));
+  else if (toInt(b.id)) Tags.update(toInt(b.id), { name: b.name, color: b.color });
+  flash(req, 'Saved');
+  res.redirect('/crm/tags');
+});
+
+// ---------- channels: Messenger, Instagram, WhatsApp, Telegram bot, TikTok lead forms (CRM settings right) ----------
+const Ch = require('../lib/crm-channels');
+const needSettings = (req, res, next) => (req.perms.crm ? next() : (res.status(403), render(req, res, 'no-access', { title: 'No access' })));
+router.get('/channels', needSettings, (req, res) => {
+  const S = getSettings();
+  render(req, res, 'channels', {
+    title: 'Channels', section: 'channels', st: Ch.status(S), c: Ch.conf(S), mask: Ch.mask, base: res.locals.baseUrl.replace(/\/$/, ''),
+    tgToken: S.alerts_tg_token || S.telegram_bot_token || '', https: /^https:/.test(res.locals.baseUrl),
+  });
+});
+router.post('/channels', needSettings, (req, res) => {
+  Ch.save(req.body || {});
+  flash(req, 'Saved');
+  res.redirect('/crm/channels#' + (String(req.body.back || '').replace(/[^a-z]/g, '') || ''));
+});
+router.post('/channels/check/:ch', needSettings, async (req, res) => {
+  try { const who = await Ch.check(req.params.ch); flash(req, `✅ Connected: ${who}`); } catch (e) { flash(req, 'Error: ' + e.message); }
+  res.redirect('/crm/channels#' + req.params.ch.replace(/[^a-z]/g, ''));
+});
+router.post('/channels/telegram', needSettings, async (req, res) => {
+  const { setSetting } = require('../db');
+  const tok = String((req.body || {}).token || '').trim();
+  if (tok) setSetting('alerts_tg_token', tok.slice(0, 200));
+  try { const u = await require('../lib/alerts').connectTelegram(res.locals.baseUrl); flash(req, `✅ Telegram bot @${u} connected`); } catch (e) { flash(req, 'Telegram error: ' + e.message); }
+  res.redirect('/crm/channels#telegram');
+});
+
 // ---------- lead card ----------
 const popSel = req => { const t = req.session.selText; delete req.session.selText; return t || ''; };
 router.get('/leads/:id', (req, res) => {
@@ -119,7 +186,7 @@ router.get('/leads/:id', (req, res) => {
   render(req, res, 'lead', {
     title: full.name || 'Lead #' + full.id, section: 'pipeline', l: full, feed: A.feed(l.id), tasks: T.forLead(l.id).filter(t => !t.done_at),
     objects: A.objects(l.id), matches: A.matches(full), same: A.sameContact(full), chat: A.chatOf(l.id), agents: agents(),
-    tz: require('../lib/integrations'), canAssign: !!req.perms.leads_manage, vw: require('../lib/integrations').viewingInfo(l.id), selText: popSel(req),
+    tz: require('../lib/integrations'), canAssign: !!req.perms.leads_manage, vw: require('../lib/integrations').viewingInfo(l.id), selText: popSel(req), tags: Tags.forLead(l.id), allTags: Tags.all(),
   });
 });
 router.post('/leads/:id', (req, res) => {
@@ -307,7 +374,7 @@ router.get('/chats', (req, res) => {
       sel = { channel, peer, msgs, name: t ? t.name : peer, lead: leadId ? crm.getLead(leadId) : null };
     }
   }
-  render(req, res, 'chats', { title: 'Chats', section: 'chats', threads, sel, CH: Inbox.CH });
+  render(req, res, 'chats', { title: 'Chats', section: 'chats', threads, sel, CH: Inbox.CH, win: sel ? require('../lib/crm-channels').windowLeft(sel.channel, sel.peer) : null });
 });
 router.post('/chats/reply', async (req, res) => {
   const { channel, peer, text } = req.body || {};
