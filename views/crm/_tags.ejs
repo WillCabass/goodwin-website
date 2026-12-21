@@ -1,0 +1,4 @@
+<%# tag chips: hand-made tags first, then tags from site listings (outlined, capped at max) %>
+<% if (list && list.length) { const own = list.filter(t => !t.auto), auto = list.filter(t => t.auto), more = Math.max(0, auto.length - max); %>
+<div class="tags"><% for (const t of own) { %><a class="tag" translate="no" style="--tg:<%= t.color %>" href="<%= href + t.id %>"><%= t.name %></a><% } %><% for (const t of auto.slice(0, max)) { %><a class="tag auto" style="--tg:<%= t.color %>" href="<%= href + t.id %>" title="From the listing"><%= t.name %></a><% } %><% if (more) { %><span class="tag more">+<%= more %></span><% } %></div>
+<% } %>

@@ -429,6 +429,7 @@ async function onCreated(leadId, actor = 'website') {
     if (a) { db.prepare('UPDATE leads SET assigned_to=? WHERE id=?').run(a.id, leadId); logEvent(leadId, 'assign', `Assigned to ${a.name} (${a.why})`, 'system'); }
   }
   if (!['saved_search', 'account'].includes(l0.kind)) require('./crm-tasks').onCreated(leadId); // follow-up plan for "New"
+  if (l0.listing_id) require('./crm-tags').syncListing(leadId); // tags from the listing: area, type, price band…
   const l = getLead(leadId);
   const jobs = hooksFor('lead.created').map(h => sendHook(h, l, 'lead.created'));
   if (actor !== 'Kommo') jobs.push(sendKommo(l));
