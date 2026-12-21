@@ -35,7 +35,7 @@
       <a href="<%= u('/areas') %>" class="<%= path.match(/\/areas/) ? 'on' : '' %>"><%= t.areas %></a>
       <div class="dd"><button type="button"><%= t.collections %> ▾</button>
         <div class="dd-menu">
-          <% for (const k of ['hot','price-drop','high-yield','sea-view','under-3m','exclusive']) { %><a href="<%= u('/collections/' + k) %>"><%= d('collections', k) %></a><% } %>
+          <% for (const k of liveCollections) { %><a href="<%= u('/collections/' + k) %>"><%= d('collections', k) %></a><% } %>
         </div>
       </div>
       <div class="dd"><button type="button"><%= t.about %> ▾</button>
@@ -46,6 +46,9 @@
         </div>
       </div>
       <a href="<%= u('/contact') %>" class="<%= path.match(/\/contact/) ? 'on' : '' %>"><%= t.contact %></a>
+      <select class="nav-cur" aria-label="Currency" onchange="setCur(this.value)">
+        <% for (const c of Object.keys(CURRENCIES)) { %><option value="<%= c %>" <%= c === cur ? 'selected' : '' %>><%= CURRENCIES[c] %> <%= c %></option><% } %>
+      </select>
     </nav>
     <div class="hdr-tools">
       <select class="cur-sel" aria-label="Currency" onchange="setCur(this.value)">
