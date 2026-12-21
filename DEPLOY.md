@@ -20,11 +20,31 @@
 3. Автодеплой при каждом пуше в `main` (GitHub Actions, `.github/workflows/deploy.yml`):
    в репозитории Settings → Secrets: `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`; Settings → Variables: `DEPLOY_ENABLED=true`.
 
+## После первого запуска: реальные объекты с realgoodwin.com
+```bash
+cd /opt/goodwin-site
+# быстрый превью: фото берутся со старого сайта по ссылкам
+docker compose exec app npm run scrape:realgoodwin
+docker compose exec app npm run import:realgoodwin -- --remove-demo --remote-photos
+# полный перенос с загрузкой ~28 тыс. фото (несколько часов, можно перезапускать)
+docker compose exec -d app npm run import:realgoodwin -- --remove-demo
+# карта 301-редиректов старых URL
+docker compose exec app npm run redirects:realgoodwin
+```
+Каждая команда идёт через `docker compose exec app`, иначе она запустится на хосте, а не в контейнере.
+Тексты районов в уже существующую БД (без пересида): `docker compose exec app npm run content`.
+
 Бэкап: `docker compose exec app sh -c 'tar czf - /data' > backup-$(date +%F).tgz`
 
-## Вариант B: Render.com (без сервера)
-New → Blueprint → выбрать репозиторий (используется `render.yaml`). План Starter + диск 2 GB, около $8–9 в месяц.
-Потом в Settings → Custom Domain добавить `dev.realgoodwin.com` и CNAME у регистратора.
+## Вариант B: Render.com (бесплатно, для показа)
+1. https://dashboard.render.com → войти через GitHub → New → Blueprint → репозиторий `goodwin-website`, ветка `main`.
+   Render возьмёт `render.yaml` (план Free, регион Singapore). В ADMIN_PASSWORD задать пароль админки.
+2. Через ~5 минут сайт откроется на `https://goodwin-website-xxxx.onrender.com`.
+   На старте база заполняется снимком realgoodwin.com из `seed-data/` (фото по ссылкам на старый CDN).
+3. Свой домен: Settings → Custom Domains → `dev.realgoodwin.com`, в Cloudflare `CNAME dev → <имя>.onrender.com`, DNS only.
+
+Ограничения Free: засыпает после 15 минут без посещений (первое открытие ~1 минута),
+диска нет, поэтому правки в админке и заявки пропадают при перезапуске. Для постоянного стенда нужен VPS (вариант A).
 
 ## Локально
 ```bash

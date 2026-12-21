@@ -11,7 +11,7 @@ router.get('/robots.txt', (req, res) => {
 
 router.get('/sitemap.xml', (req, res) => {
   const base = res.locals.baseUrl;
-  const paths = ['/', '/buy', '/rent', '/projects', '/list-your-property', '/contact'];
+  const paths = ['/', '/buy', '/rent', '/projects', '/areas', '/about', '/guide', '/list-your-property', '/contact'];
   const areas = db.prepare('SELECT slug FROM areas').all();
   for (const t of Object.keys(DICT.type)) paths.push('/buy/' + t, '/rent/' + t);
   for (const a of areas) paths.push('/buy/' + a.slug, '/rent/' + a.slug);

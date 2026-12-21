@@ -71,7 +71,6 @@ async function makeImg(id, kind, i, w, h, dir = UPLOAD_DIR, sizes = true) {
     imgs[k] = [];
     for (let i = 0; i < n; i++) { const id = `demo-${k}-${i}`; await makeImg(id, k, i); imgs[k].push(id); }
   }
-  await makeImg('hero.webp', 'tower', 2, 1920, 900, path.join(__dirname, '..', 'public', 'img'), false);
 
   db.exec('DELETE FROM leads; DELETE FROM listing_photos; DELETE FROM listings; DELETE FROM projects; DELETE FROM areas;');
 
@@ -90,23 +89,10 @@ async function makeImg(id, kind, i, w, h, dir = UPLOAD_DIR, sizes = true) {
   const agentIds = db.prepare(`SELECT id FROM users WHERE role='agent'`).all().map(r => r.id);
 
   // ---------- areas ----------
-  const areas = [
-    ['jomtien', 'Jomtien', 'Джомтьен', 12.8851, 100.8763, 'Long sandy beach, relaxed atmosphere and the widest choice of sea-view condos.', 'Длинный пляж, спокойная атмосфера и самый большой выбор кондо с видом на море.'],
-    ['pratumnak', 'Pratumnak Hill', 'Пратамнак', 12.9180, 100.8650, 'Quiet green hill between Pattaya and Jomtien with premium low-rise condos.', 'Тихий зелёный холм между Паттайей и Джомтьеном, премиальные малоэтажные кондо.'],
-    ['wongamat', 'Wongamat', 'Вонгамат', 12.9640, 100.8880, 'Prestigious beach in Naklua with luxury high-rise developments.', 'Престижный пляж в Наклуа с элитными высотками.'],
-    ['central-pattaya', 'Central Pattaya', 'Центральная Паттайя', 12.9330, 100.8830, 'Walk to the beach, malls and nightlife. Strong short-term rental demand.', 'Пешком до пляжа, ТЦ и ночной жизни. Высокий спрос на краткосрочную аренду.'],
-    ['north-pattaya', 'North Pattaya', 'Северная Паттайя', 12.9520, 100.8890, 'Close to Terminal 21 and Central Marina, popular with long-stay expats.', 'Рядом Terminal 21 и Central Marina, популярно у экспатов.'],
-    ['south-pattaya', 'South Pattaya', 'Южная Паттайя', 12.9200, 100.8780, 'Walking Street area and Bali Hai pier, affordable city condos.', 'Район Walking Street и пирса Бали Хай, доступные городские кондо.'],
-    ['east-pattaya', 'East Pattaya', 'Восточная Паттайя', 12.9200, 100.9400, 'Houses and pool villas with land, international schools and golf courses.', 'Дома и виллы с землёй, международные школы и гольф-поля.'],
-    ['naklua', 'Naklua', 'Наклуа', 12.9700, 100.8950, 'Authentic Thai neighbourhood with local markets and seafood.', 'Аутентичный тайский район с местными рынками и морепродуктами.'],
-    ['na-jomtien', 'Na Jomtien', 'На Джомтьен', 12.8200, 100.9000, 'Beachfront resorts and new developments south of Jomtien.', 'Курортные комплексы и новостройки на первой линии к югу от Джомтьена.'],
-    ['bang-saray', 'Bang Saray', 'Банг Сарай', 12.7600, 100.9100, 'Fishing village vibe, big plots and sea-view villas.', 'Атмосфера рыбацкой деревни, большие участки и виллы с видом на море.'],
-  ];
-  areas.forEach((a, i) => db.prepare(`INSERT INTO areas (slug,name_en,name_ru,lat,lng,intro_en,intro_ru,seo_en,seo_ru,sort) VALUES (?,?,?,?,?,?,?,?,?,?)`).run(
-    a[0], a[1], a[2], a[3], a[4], a[5], a[6],
-    `<h2>Buying property in ${a[1]}</h2><p>${a[5]} Foreigners can own condominium units freehold under the 49% foreign quota; houses are usually bought via a Thai company or on a 30-year lease.</p><h2>Prices and rental yield</h2><p>See the live market table on the home page — medians and yields are calculated from our current listings.</p>`,
-    `<h2>Покупка недвижимости: ${a[2]}</h2><p>${a[6]} Иностранцы могут владеть кондо в полной собственности в пределах 49% иностранной квоты; дома обычно оформляются на тайскую компанию или в долгосрочную аренду (лизхолд).</p>`,
-    i));
+  const AREAS = require('./content/areas');
+  const areas = AREAS.map(a => [a.slug, a.name_en, a.name_ru, a.lat, a.lng, a.intro_en, a.intro_ru]);
+  AREAS.forEach((a, i) => db.prepare(`INSERT INTO areas (slug,name_en,name_ru,lat,lng,intro_en,intro_ru,seo_en,seo_ru,faq_en,faq_ru,sort) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`).run(
+    a.slug, a.name_en, a.name_ru, a.lat, a.lng, a.intro_en, a.intro_ru, a.seo_en, a.seo_ru, JSON.stringify(a.faq_en), JSON.stringify(a.faq_ru), i));
   const areaId = Object.fromEntries(db.prepare('SELECT slug,id FROM areas').all().map(r => [r.slug, r.id]));
   const areaGeo = Object.fromEntries(areas.map(a => [a[0], [a[3], a[4]]]));
 

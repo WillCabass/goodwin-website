@@ -54,5 +54,31 @@ public/                css, js, images
 ## Deploy
 See [DEPLOY.md](DEPLOY.md): Docker + Caddy on a VPS (auto HTTPS, GitHub Actions auto-deploy) or Render.com blueprint.
 
+## Import from realgoodwin.com
+The current site (Nestopa, Next.js) renders all listing data into its public pages, so the import needs no API key.
+```bash
+npm run scrape:realgoodwin      # ~3 min, ~85 requests → data/import/realgoodwin.json (1415 listings, 432 projects, EN/RU/TH texts)
+npm run import:realgoodwin -- --remove-demo   # upsert into the DB and download photos (~28k, a few hours; re-runnable)
+npm run redirects:realgoodwin   # data/import/redirects.csv: every old URL (EN/RU/TH) → new URL, for 301s
+```
+Docker: `docker compose exec app npm run scrape:realgoodwin` etc. (files go to `$DATA_DIR/import`).
+Import options: `--no-photos` (data only), `--remote-photos` (link photos to the old CDN for a quick preview), `--refresh-photos`, `--limit N`.
+- Listings are matched by ref (`SU…`), projects by slug, so the import can be re-run to sync. Listing slugs are the old ones, so `/property/<slug>-<id>` URLs stay the same.
+- Old site marks sold/rented units as "not available" → imported as `sold` / `rented` (hidden from the site, visible in the CMS).
+- The old site only has sub-districts (Nong Prue, Na Kluea…). Areas are split by coordinates into Jomtien / Pratumnak / Wongamat / … — the boxes are in `src/importers/realgoodwin/areas.js`.
+- Descriptions are converted from HTML to plain text. Thai texts stay in the JSON for a future TH version. Address, unit number, garages, short-term price and the old location go to the private note.
+
 ## Next steps (not in prototype)
-Import of current realgoodwin.com listings, blog/articles section, Thai/Chinese languages, XML feed for portals (DDproperty, FazWaz), Kommo API (two-way), image CDN, backups.
+Blog/articles section, Thai/Chinese languages, XML feed for portals (DDproperty, FazWaz), Kommo API (two-way), image CDN, backups.
+
+## Brand (Goodwin Properties)
+- Logo from realgoodwin.com: `public/img/logo.png|webp` (on light), `logo-white.png|webp` (on dark), favicons `favicon-32.png`, `apple-touch-icon.png`, `icon-512.png`, default share image `og-default.jpg`.
+- Colours (from the logo and the current site theme): teal `#00A89E` (accents), deep teal `#007B64` (buttons, links), `#00827A` (teal buttons with white text, AA contrast), near-black `#0B0908` (text), dark green-black `#0D1F1C` (hero overlay, footer, CMS sidebar), warm greys `#F5F5F4` / `#E7E5E3`. Variables at the top of `public/css/site.css`.
+- Font: Open Sans (same as realgoodwin.com).
+- Hero photo `public/img/hero-pattaya.webp` is the one used on realgoodwin.com.
+
+## Content pages
+- `/about`, `/guide` (buyer's guide for foreigners with FAQ + FAQPage schema), `/areas` (area hub). Texts EN/RU in `src/content/pages.js`.
+- District landing pages `/buy/<area>` get a long SEO text and FAQ (FAQPage JSON-LD) from `src/content/areas.js`; editable in Admin → Areas (FAQ as `Question :: Answer` per line).
+- `npm run content` applies bundled texts and brand settings to an existing DB without touching listings (fills only empty/demo fields; `-- --force` overwrites).
+blog/articles section, Thai/Chinese languages, XML feed for portals (DDproperty, FazWaz), Kommo API (two-way), image CDN, backups.

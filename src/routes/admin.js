@@ -215,9 +215,13 @@ router.get('/areas', (req, res) => {
   const rows = db.prepare(`SELECT a.*, (SELECT COUNT(*) FROM listings l WHERE l.area_id=a.id) n FROM areas a ORDER BY sort, name_en`).all();
   res.render('admin/areas', { title: 'Areas', rows, edit: req.query.edit ? db.prepare('SELECT * FROM areas WHERE id=?').get(req.query.edit) : null });
 });
+// FAQ is edited as "Question :: Answer", one per line, stored as JSON [[q, a], ...]
+function parseFaq(text) {
+  return JSON.stringify(String(text || '').split('\n').map(l => l.split('::').map(x => x.trim())).filter(p => p.length >= 2 && p[0] && p[1]).map(p => [p[0], p.slice(1).join(' :: ')]));
+}
 router.post('/areas/save', (req, res) => {
   const b = req.body, id = toInt(b.id);
-  const v = { name_en: b.name_en, name_ru: b.name_ru || null, slug: slugify(b.slug || b.name_en), intro_en: b.intro_en || null, intro_ru: b.intro_ru || null, seo_en: b.seo_en || null, seo_ru: b.seo_ru || null, lat: toFloat(b.lat), lng: toFloat(b.lng), sort: toInt(b.sort) || 0 };
+  const v = { name_en: b.name_en, name_ru: b.name_ru || null, slug: slugify(b.slug || b.name_en), intro_en: b.intro_en || null, intro_ru: b.intro_ru || null, seo_en: b.seo_en || null, seo_ru: b.seo_ru || null, faq_en: parseFaq(b.faq_en), faq_ru: parseFaq(b.faq_ru), lat: toFloat(b.lat), lng: toFloat(b.lng), sort: toInt(b.sort) || 0 };
   if (id) { v.id = id; db.prepare(`UPDATE areas SET ${Object.keys(v).filter(k => k !== 'id').map(k => `${k}=@${k}`).join(',')} WHERE id=@id`).run(v); }
   else db.prepare(`INSERT INTO areas (${Object.keys(v).join(',')}) VALUES (${Object.keys(v).map(k => '@' + k).join(',')})`).run(v);
   flash(req, 'Saved');

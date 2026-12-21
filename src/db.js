@@ -108,6 +108,14 @@ CREATE TABLE IF NOT EXISTS leads (
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT);
 `);
 
+// Lightweight migrations: add columns that newer versions need.
+function addColumn(table, col, type) {
+  const cols = db.prepare(`PRAGMA table_info(${table})`).all().map(c => c.name);
+  if (!cols.includes(col)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${type}`);
+}
+addColumn('areas', 'faq_en', "TEXT DEFAULT '[]'");
+addColumn('areas', 'faq_ru', "TEXT DEFAULT '[]'");
+
 const DEFAULT_SETTINGS = {
   company_name: 'Goodwin Properties',
   tagline_en: 'Your trusted real estate partner in Pattaya',
@@ -118,12 +126,13 @@ const DEFAULT_SETTINGS = {
   telegram: '',
   email: 'info@realgoodwin.com',
   address: '29/1124 Riviera Jomtien CU17, Moo 12, Nongprue, Banglamung, Chonburi 20150',
-  facebook: 'https://www.facebook.com/',
-  instagram: 'https://www.instagram.com/',
+  facebook: 'https://www.facebook.com/realgoodwin.thai',
+  instagram: 'https://www.instagram.com/realgoodwin.thai/',
   youtube: '',
   google_rating: '4.9',
   google_reviews: '120',
-  years: '10',
+  founded: '2014',
+  years: String(new Date().getFullYear() - 2014),
   rate_USD: '0.0295',
   rate_EUR: '0.0272',
   rate_RUB: '2.65',

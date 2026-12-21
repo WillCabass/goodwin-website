@@ -1,0 +1,17 @@
+<%- include('partials/head') %>
+<section class="page-hero">
+  <div class="wrap">
+    <div class="crumbs light"><a href="<%= u('/') %>"><%= t.home %></a> › <%= t.guide %></div>
+    <h1><%= c.title %></h1>
+    <p class="lead"><%= c.lead %></p>
+  </div>
+</section>
+<section class="wrap sec two">
+  <article class="prose">
+    <% for (const [h, html] of c.sections) { %><h2><%= h %></h2><%- html %><% } %>
+    <%- include('partials/faq', { faqItems: c.faq }) %>
+    <p class="small muted"><%= lang==='ru'?'Информация носит справочный характер и не является юридической консультацией. Перед сделкой уточняйте актуальные ставки.':'This guide is general information, not legal advice. Check current rates before a transaction.' %></p>
+  </article>
+  <div class="panel sticky"><%- include('partials/lead-form', { leadOpts: { kind: 'callback', title: lang==='ru'?'Бесплатная консультация':'Free consultation' } }) %></div>
+</section>
+<%- include('partials/foot') %>

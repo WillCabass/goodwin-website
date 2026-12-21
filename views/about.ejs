@@ -1,0 +1,39 @@
+<%- include('partials/head') %>
+<section class="page-hero">
+  <div class="wrap">
+    <div class="crumbs light"><a href="<%= u('/') %>"><%= t.home %></a> › <%= t.about %></div>
+    <h1><%= c.title %></h1>
+    <p class="lead"><%= c.lead %></p>
+    <div class="stats">
+      <div><b><%= settings.founded || 2014 %></b><span><%= lang==='ru'?'год основания':'founded' %></span></div>
+      <div><b><%= settings.years %>+</b><span><%= t.years_on_market %></span></div>
+      <div><b><%= total %></b><span><%= t.properties_word %></span></div>
+      <div><b>3</b><span><%= lang==='ru'?'языка: RU · EN · TH':'languages: EN · RU · TH' %></span></div>
+    </div>
+  </div>
+</section>
+<section class="wrap sec two">
+  <div class="prose"><%- c.body %>
+    <div class="services">
+      <% for (const [h, p] of c.services) { %><div><h3><%= h %></h3><p class="muted"><%= p %></p></div><% } %>
+    </div>
+  </div>
+  <div class="panel">
+    <h3><%= lang==='ru'?'Наш офис':'Our office' %></h3>
+    <p class="muted"><%= settings.address %></p>
+    <div class="contact-btns">
+      <a class="btn" href="tel:<%= settings.phone.replace(/\s/g,'') %>" data-track="call">📞 <%= settings.phone %></a>
+      <a class="btn btn-wa" href="https://wa.me/<%= settings.whatsapp %>" target="_blank" rel="noopener" data-track="whatsapp">WhatsApp</a>
+      <a class="btn btn-line" href="https://line.me/R/ti/p/<%= encodeURIComponent(settings.line_id) %>" target="_blank" rel="noopener" data-track="line">LINE</a>
+    </div>
+    <%- include('partials/lead-form', { leadOpts: { kind: 'callback', title: lang==='ru'?'Задайте вопрос':'Ask us anything' } }) %>
+  </div>
+</section>
+<% if (team.length) { %>
+<section class="sec band"><div class="wrap">
+  <div class="sec-h"><h2><%= lang==='ru'?'Команда':'Our team' %></h2></div>
+  <div class="team"><% for (const m of team) { %><div class="member"><img src="<%= img(m.photo) %>" alt="<%= m.name %>" loading="lazy"><b><%= m.name %></b><span class="small muted"><%= m.languages || '' %></span><% if (m.whatsapp) { %><a class="small" href="https://wa.me/<%= m.whatsapp %>" target="_blank" rel="noopener" data-track="whatsapp">WhatsApp</a><% } %></div><% } %></div>
+</div></section>
+<% } %>
+<script type="application/ld+json"><%- JSON.stringify({ '@context': 'https://schema.org', '@type': 'RealEstateAgent', name: 'Goodwin Properties', legalName: 'Goodwin Properties Co., Ltd.', url: baseUrl, telephone: settings.phone, foundingDate: settings.founded || '2014', address: { '@type': 'PostalAddress', streetAddress: '29/1124 Riviera Jomtien CU17, Moo 12', addressLocality: 'Nongprue, Banglamung', addressRegion: 'Chonburi', postalCode: '20150', addressCountry: 'TH' }, areaServed: 'Pattaya', knowsLanguage: ['en', 'ru', 'th'], sameAs: [settings.facebook, settings.instagram].filter(Boolean) }).replace(/</g, '\\u003c') %></script>
+<%- include('partials/foot') %>

@@ -14,6 +14,9 @@
     <label>Intro RU<textarea name="intro_ru" rows="2"><%= e.intro_ru || '' %></textarea></label>
     <label>SEO text EN (HTML)<textarea name="seo_en" rows="6"><%= e.seo_en || '' %></textarea></label>
     <label>SEO text RU (HTML)<textarea name="seo_ru" rows="6"><%= e.seo_ru || '' %></textarea></label>
+    <% const faqText = (j) => { try { return JSON.parse(j || '[]').map(x => x[0] + ' :: ' + x[1]).join('\n'); } catch { return ''; } }; %>
+    <label>FAQ EN <span class="muted small">one per line: Question :: Answer (shown on the page + FAQ rich results)</span><textarea name="faq_en" rows="4"><%= faqText(e.faq_en) %></textarea></label>
+    <label>FAQ RU<textarea name="faq_ru" rows="4"><%= faqText(e.faq_ru) %></textarea></label>
     <button class="btn">💾 Save</button> <% if (edit) { %><a href="/admin/areas">Cancel</a><% } %>
   </form>
 </div>
