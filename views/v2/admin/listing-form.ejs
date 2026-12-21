@@ -54,6 +54,12 @@
         </div>
       </section>
 
+      <section class="ed-sec" id="s-verify"><h2>Checked <i class="qh" tabindex="0" data-tip="Call the owner or check the unit, then tick this. The site shows a “Verified” badge with the date for the number of days set in Settings → Listing page.">?</i></h2>
+        <% const vd = l.verified_at ? Math.floor((Date.now() - new Date(String(l.verified_at).replace(' ', 'T') + 'Z')) / 864e5) : null; %>
+        <label class="sw"><input type="checkbox" name="verified_now" value="1"><i></i><span>Checked today<small>The property is available and the price is current</small></span></label>
+        <p class="hint"><%= l.verified_at ? `Last check: ${fmtDate(l.verified_at, 'date')} (${vd === 0 ? 'today' : vd + ' days ago'})` : 'Never checked yet — no “Verified” badge on the site.' %></p>
+      </section>
+
       <section class="ed-sec" id="s-params"><h2>Parameters</h2>
         <div class="g4">
           <label><span class="lb">Bedrooms <small>· 0 = studio</small></span><input name="bedrooms" type="number" min="0" value="<%= l.bedrooms ?? '' %>"></label>

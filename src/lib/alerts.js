@@ -43,7 +43,8 @@ for (const [k, v] of Object.entries({
   alerts_line_token: '', alerts_line_secret: '', alerts_line_id: '',
 })) db.prepare('INSERT OR IGNORE INTO settings(key,value) VALUES (?,?)').run(k, v);
 
-const FILTER_KEYS = ['deal', 'type', 'area', 'pmin', 'pmax', 'beds', 'ownership', 'view', 'smin', 'pet', 'q', 'collection', 'project'];
+const FILTER_KEYS = ['deal', 'type', 'area', 'pmin', 'pmax', 'beds', 'ownership', 'view', 'smin', 'pet', 'q', 'collection', 'project', 'poly', 'watch', 'watch_price'];
+// watch = one listing id: "Tell me when the price drops" (Zillow / Rightmove style). watch_price = last price we told the buyer about.
 const tgToken = s => s.alerts_tg_token || s.telegram_bot_token;
 
 // ---------- Channels available on the site ----------
@@ -62,7 +63,11 @@ function filtersFromUrl(pathname, qs) {
   if (segs[0] === 'ru') segs.shift();
   const f = {};
   const q = new URLSearchParams(String(qs || '').replace(/^\?/, ''));
-  for (const k of FILTER_KEYS) {
+  if (segs[0] === 'property' && segs[1] && q.get('watch')) {
+    const l = db.prepare('SELECT id, deal, price_sale, price_rent FROM listings WHERE slug=?').get(segs[1]);
+    if (l) return { watch: l.id, watch_price: (l.deal === 'rent' ? l.price_rent : l.price_sale || l.price_rent) || 0, deal: l.deal === 'rent' ? 'rent' : 'sale' };
+  }
+  for (const k of FILTER_KEYS.filter(k => k !== 'watch' && k !== 'watch_price')) {
     const all = q.getAll(k).map(v => String(v).slice(0, 60)).filter(Boolean);
     if (all.length) f[k] = ['type', 'area', 'beds', 'ownership', 'view'].includes(k) ? all : all[0];
   }
@@ -88,6 +93,7 @@ function filtersFromUrl(pathname, qs) {
 // Public URL of the search (path + query) for "see all" links
 function urlFor(f, lang) {
   const pre = lang === 'ru' ? '/ru' : '';
+  if (f.watch) { const l = db.prepare('SELECT slug FROM listings WHERE id=?').get(f.watch); return pre + (l ? '/property/' + l.slug : '/'); }
   const q = new URLSearchParams();
   let p;
   if (f.collection) p = '/collections/' + f.collection;
@@ -97,7 +103,7 @@ function urlFor(f, lang) {
     if (types.length === 1) p += '/' + types[0]; else types.forEach(t => q.append('type', t));
     if (areas.length === 1) p += '/' + areas[0]; else areas.forEach(a => q.append('area', a));
   }
-  for (const k of ['pmin', 'pmax', 'smin', 'pet', 'q', 'project']) if (f[k]) q.set(k, f[k]);
+  for (const k of ['pmin', 'pmax', 'smin', 'pet', 'q', 'project', 'poly']) if (f[k]) q.set(k, f[k]);
   for (const k of ['beds', 'ownership', 'view']) [].concat(f[k] || []).forEach(v => q.append(k, v));
   const s = q.toString();
   return pre + p + (s ? '?' + s : '');
@@ -106,6 +112,10 @@ function urlFor(f, lang) {
 // Human-readable description: "Condos for sale · Jomtien · up to ฿5M · 2 BR"
 function label(f, lang = 'en', cur = 'THB', s = getSettings()) {
   const R = lang === 'ru';
+  if (f.watch) {
+    const l = db.prepare('SELECT ref, title_en, title_ru FROM listings WHERE id=?').get(f.watch) || {};
+    return (R ? 'Снижение цены: ' : 'Price drop: ') + (loc(l, 'title', lang) || '') + (l.ref ? ' (' + l.ref + ')' : '');
+  }
   const parts = [];
   const types = [].concat(f.type || []);
   const what = types.length ? types.map(t => d('type', t, lang, true)).join(', ') : (R ? 'Недвижимость' : 'Property');
@@ -126,10 +136,12 @@ function label(f, lang = 'en', cur = 'THB', s = getSettings()) {
   if (f.smin) parts.push((R ? 'от ' : 'from ') + f.smin + ' m²');
   if (f.pet) parts.push(R ? 'с питомцами' : 'pets OK');
   if (f.q) parts.push('“' + f.q + '”');
+  if (f.poly) parts.push(R ? 'область на карте' : 'area on the map');
   return parts.join(' · ');
 }
 
 function countMatches(f) {
+  if (f.watch) return 1;
   const { sql, params } = buildWhere(f);
   return db.prepare(`SELECT COUNT(*) n ${BASE} ${sql}`).get(params).n;
 }
@@ -189,8 +201,8 @@ async function activate(row, extra = {}) {
   }
   // welcome message with current best matches
   const f = JSON.parse(row.filters || '{}');
-  const rows = search({ ...f, per: 3, sort: 'new' }).rows;
-  const total = countMatches(f);
+  const rows = f.watch ? watched(f.watch) : search({ ...f, per: 3, sort: 'new' }).rows;
+  const total = f.watch ? 0 : countMatches(f);
   await deliver(row, rows, { welcome: true, total }).catch(e => console.warn('[alerts] welcome: ' + e.message));
   markSent(row.id, rows);
   return row;
@@ -203,6 +215,24 @@ function markSent(id, rows) {
 }
 
 // ---------- Matching job ----------
+function watched(id) {
+  const { COLS } = require('./search');
+  return db.prepare(`SELECT ${COLS} ${BASE} WHERE l.id = ? AND l.status IN ('published','reserved')`).all(id);
+}
+// price-drop watch: send the listing again when its price is lower than the last price we sent
+function watchDrop(row) {
+  const f = JSON.parse(row.filters || '{}');
+  const [l] = watched(f.watch);
+  if (!l) return null;
+  const price = (l.deal === 'rent' ? l.price_rent : l.price_sale || l.price_rent) || 0;
+  if (price && f.watch_price && price < f.watch_price) {
+    const was = f.watch_price;
+    f.watch_price = price; // saved only after the message went out
+    return { rows: [l], was, filters: JSON.stringify(f) };
+  }
+  if (price > (f.watch_price || 0)) { f.watch_price = price; db.prepare('UPDATE saved_searches SET filters=? WHERE id=?').run(JSON.stringify(f), row.id); }
+  return null;
+}
 function newMatches(row, limit = 10) {
   const f = JSON.parse(row.filters || '{}');
   const since = (row.confirmed_at || row.created_at || '').replace('T', ' ').slice(0, 19);
@@ -226,13 +256,16 @@ async function runOnce({ force = false } = {}) {
       if (!ch[row.channel]) continue;
       if (!force && row.frequency === 'daily' && row.last_checked_at && Date.now() - Date.parse(row.last_checked_at + (row.last_checked_at.includes('Z') ? '' : 'Z')) < 23.5 * 3600 * 1000) continue;
       stats.checked++;
-      const rows = newMatches(row, 10);
+      const isWatch = !!JSON.parse(row.filters || '{}').watch;
+      const drop = isWatch ? watchDrop(row) : null;
+      const rows = isWatch ? (drop ? drop.rows : []) : newMatches(row, 10);
       db.prepare('UPDATE saved_searches SET last_checked_at=? WHERE id=?').run(new Date().toISOString(), row.id);
       if (!rows.length) continue;
       const more = rows.length > 10;
       const send = rows.slice(0, 10);
       try {
-        await deliver(row, send, { more });
+        await deliver(row, send, { more, drop: drop ? drop.was : null });
+        if (drop) db.prepare('UPDATE saved_searches SET filters=? WHERE id=?').run(drop.filters, row.id);
         markSent(row.id, send);
         db.prepare('UPDATE saved_searches SET last_sent_at=?, sent_count=sent_count+? WHERE id=?').run(new Date().toISOString(), send.length, row.id);
         stats.sent++; stats.listings += send.length;
@@ -271,8 +304,14 @@ function item(row, l) {
     img: img ? (/^https?:/.test(img) ? img : row.base_url + img) : null,
   };
 }
-function texts(row, { welcome, total, more } = {}) {
+function texts(row, { welcome, total, more, drop } = {}) {
   const R = row.lang === 'ru';
+  if (JSON.parse(row.filters || '{}').watch) return {
+    subject: welcome ? (R ? `Следим за ценой: ${row.label}` : `Watching the price: ${row.label}`) : (R ? `Цена снизилась: ${row.label}` : `Price reduced: ${row.label}`),
+    intro: welcome ? (R ? 'Готово! Напишем, как только цена на этот объект снизится.' : 'Done! We will tell you as soon as the price of this property goes down.')
+      : (R ? `Хорошая новость: цена снизилась${drop ? ' (было ' + money(drop, row.cur || 'THB', getSettings()) + ')' : ''}.` : `Good news: the price went down${drop ? ' (was ' + money(drop, row.cur || 'THB', getSettings()) + ')' : ''}.`),
+    now: '', all: R ? 'Открыть объект' : 'Open the listing', unsub: R ? 'Отписаться' : 'Unsubscribe', more: '',
+  };
   return {
     subject: welcome ? (R ? `Подписка оформлена: ${row.label}` : `Alert is on: ${row.label}`) : (R ? `Новые объекты: ${row.label}` : `New listings: ${row.label}`),
     intro: welcome
@@ -453,5 +492,5 @@ async function onLineEvents(events) {
 
 module.exports = {
   channels, filtersFromUrl, urlFor, label, countMatches, create, byToken, activate, unsubscribe, runOnce, start,
-  onTelegramUpdate, connectTelegram, lineSignatureOk, onLineEvents, testEmail, tgToken, newMatches,
+  onTelegramUpdate, connectTelegram, lineSignatureOk, onLineEvents, testEmail, tgToken, newMatches, mailer,
 };

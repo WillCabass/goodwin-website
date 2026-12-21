@@ -31,7 +31,8 @@
       const q = new URLSearchParams({ path: target.path, search: target.search, lang: LANG, cur: document.body.dataset.cur || 'THB' });
       fetch('/api/alerts/preview?' + q).then(r => r.json()).then(j => {
         $('[data-al=label]', sh).textContent = j.label;
-        $('[data-al=count]', sh).textContent = (I.now || '') + j.count;
+        $('[data-al=count]', sh).textContent = j.count == null ? (I.watch || '') : (I.now || '') + j.count;
+        $('[data-al=form] .al-freq', sh).hidden = !!j.watch;
       }).catch(() => {});
       track('alert_open');
     });

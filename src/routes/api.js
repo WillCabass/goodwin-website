@@ -113,6 +113,17 @@ router.get('/map', (req, res) => {
   })));
 });
 
+// Buyer account: favourites follow the buyer between devices (src/lib/buyer-account.js)
+router.post('/account/favs', (req, res) => {
+  const BA = require('../lib/buyer-account');
+  const b = BA.current(req);
+  if (!b) return res.json({ ok: false, signed: false });
+  const body = req.body || {};
+  if (body.id) BA.setFav(b.id, toInt(body.id), !!body.on);
+  const ids = Array.isArray(body.merge) ? BA.mergeFavs(b.id, body.merge) : BA.favIds(b.id);
+  res.json({ ok: true, ids });
+});
+
 // Server-rendered cards for favorites / compare (ids stored in localStorage)
 router.get('/cards', (req, res) => {
   setLang(req, res);

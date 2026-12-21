@@ -2,6 +2,24 @@
 const { db } = require('../db');
 const { toInt, arr } = require('./util');
 
+// Map search: "Draw area" sends ?poly=lat,lng;lat,lng;… (Zillow / Rightmove style). in_poly() is a SQLite function.
+function parsePoly(v) {
+  const pts = String(v || '').split(';').map(s => s.split(',').map(Number)).filter(p => p.length === 2 && p.every(Number.isFinite) && Math.abs(p[0]) <= 90 && Math.abs(p[1]) <= 180);
+  return pts.length >= 3 && pts.length <= 200 ? pts : null;
+}
+const polyCache = new Map();
+db.function('in_poly', { deterministic: true }, (lat, lng, poly) => {
+  if (lat == null || lng == null) return 0;
+  let pts = polyCache.get(poly);
+  if (!pts) { pts = parsePoly(poly) || []; if (polyCache.size > 200) polyCache.clear(); polyCache.set(poly, pts); }
+  let inside = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const [yi, xi] = pts[i], [yj, xj] = pts[j];
+    if ((yi > lat) !== (yj > lat) && lng < (xj - xi) * (lat - yi) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside ? 1 : 0;
+});
+
 const PUBLIC_STATUSES = ['published', 'reserved'];
 
 const SORTS = {
@@ -47,6 +65,14 @@ function buildWhere(f, opts = {}) {
   const smin = toInt(f.smin);
   if (smin) { where.push('l.area_sqm >= @smin'); p.smin = smin; }
   if (f.pet) where.push('l.pet_friendly = 1');
+  const poly = parsePoly(f.poly);
+  if (poly) {
+    const la = poly.map(p => p[0]), ln = poly.map(p => p[1]);
+    Object.assign(p, { plat0: Math.min(...la), plat1: Math.max(...la), plng0: Math.min(...ln), plng1: Math.max(...ln), poly: poly.map(x => x.join(',')).join(';') });
+    where.push('l.lat BETWEEN @plat0 AND @plat1 AND l.lng BETWEEN @plng0 AND @plng1 AND in_poly(l.lat, l.lng, @poly) = 1');
+  }
+  if (f.check === 'stale') { where.push(`l.status IN ('published','reserved') AND ` + require('./listing-extras').staleSql()); }
+  if (f.verified) where.push(`l.verified_at IS NOT NULL AND ` + require('./listing-extras').staleSql().replace(/^\(/, '(NOT (').replace(/\)$/, '))'));
 
   if (f.q) {
     where.push(`(l.ref LIKE @q OR l.title_en LIKE @q OR l.title_ru LIKE @q OR pr.name LIKE @q OR a.name_en LIKE @q)`);
@@ -128,4 +154,4 @@ function median(csv) {
   return a.length % 2 ? a[m] : Math.round((a[m - 1] + a[m]) / 2);
 }
 
-module.exports = { search, getListing, liveCollections, marketStats, buildWhere, BASE, COLS };
+module.exports = { parsePoly, search, getListing, liveCollections, marketStats, buildWhere, BASE, COLS };

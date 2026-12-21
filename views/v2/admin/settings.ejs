@@ -1,6 +1,6 @@
 <%- include('_head', { section: 'settings' }) %>
 <%
-  const KNOWN = ['company_name','tagline_en','tagline_ru','founded','years','google_rating','google_reviews','phone','whatsapp','line_id','telegram','email','address','facebook','instagram','youtube','kommo_webhook','telegram_bot_token','telegram_chat_id','tg_notify','gtm_id','meta_pixel_id','head_code','rate_USD','rate_EUR','rate_RUB','rate_CNY','timezone','date_format','time_format','default_currency','session_hours','admin_per_page','listing_default_status','listing_default_deal','listing_default_type'];
+  const KNOWN = ['company_name','tagline_en','tagline_ru','founded','years','google_rating','google_reviews','phone','whatsapp','line_id','telegram','email','address','facebook','instagram','youtube','kommo_webhook','telegram_bot_token','telegram_chat_id','tg_notify','gtm_id','meta_pixel_id','head_code','rate_USD','rate_EUR','rate_RUB','rate_CNY','timezone','date_format','time_format','default_currency','session_hours','admin_per_page','listing_default_status','listing_default_deal','listing_default_type','verify_days','fair_price_on','fair_badge_pct','fair_min_count','price_drop_auto','nearby_on','poi_json','buyer_accounts'];
   const sel = (name, label, opts, o = {}) => `<label><span class="lb">${label}</span><select name="${name}">${opts.map(([v, t]) => `<option value="${esc(v)}"${String(s[name]) === String(v) ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>${o.help ? `<span class="help">${o.help}</span>` : ''}</label>`;
   const extra = Object.keys(s).filter(k => !KNOWN.includes(k) && !/^crm_|token|secret|api_key|_config$|_cache$/.test(k));
   const on = v => v && String(v).trim() !== '';
@@ -12,6 +12,7 @@
     ['forms', 'Forms & leads', 'inbox', on(s.kommo_webhook) || on(s.telegram_bot_token)],
     ['analytics', 'Analytics', 'trend', !!s.analytics_config],
     ['seo', 'SEO', 'search', true],
+    ['listing', 'Listing page', 'shield', true],
     ['currency', 'Currency', 'globe', true],
     ['more', 'More', 'settings', on(s.head_code)],
   ];
@@ -104,6 +105,28 @@
       </div>
       <div class="set-sec"><h3>Search Console</h3><p>Submit <code><%= baseUrl %>/sitemap.xml</code> in Google Search Console → Sitemaps. One-click submission is being added separately.</p>
         <a class="btn ghost" href="https://search.google.com/search-console/sitemaps" target="_blank" rel="noopener"><%- icon('external') %> Open Search Console</a>
+      </div>
+    </section>
+
+    <section class="set-pane" data-set-pane="listing" hidden>
+      <h2>Listing page</h2><p class="sub">Trust and price blocks that the big portals show: “Verified”, “Good price”, price history and what’s nearby.</p>
+      <div class="set-sec"><h3>“Verified” badge</h3><p>An agent opens a listing, checks that it is still available and the price is right, and ticks “Checked today”. The badge stays for this many days, then the listing appears in Listings → Needs check.</p>
+        <div class="g2"><%- sel('verify_days', 'Badge lasts', [['7', '7 days'], ['14', '14 days'], ['30', '30 days'], ['60', '60 days'], ['90', '90 days']]) %></div>
+      </div>
+      <div class="set-sec"><h3>Price per m² against the market</h3><p>We compare the price per m² with the median of the same project (or the same type in the same area) from listings on this site. Cheaper by the set % → “Good price” badge on the card.</p>
+        <div class="g3"><%- sel('fair_price_on', 'Show the comparison', [['1', 'On'], ['0', 'Off']]) %>
+        <%- sel('fair_badge_pct', '“Good price” when cheaper by', [['5', '5% or more'], ['10', '10% or more'], ['15', '15% or more'], ['20', '20% or more']]) %>
+        <%- sel('fair_min_count', 'Compare only with at least', [['3', '3 listings'], ['5', '5 listings'], ['10', '10 listings']]) %></div>
+      </div>
+      <div class="set-sec"><h3>Price history</h3><p>Every price change is saved automatically, from the CMS, the import, the sync or Claude. The listing page shows the history once the price has changed at least once.</p>
+        <div class="g2"><%- sel('price_drop_auto', 'When the sale price goes down', [['1', 'Show the old price crossed out (Price drop)'], ['0', 'Do nothing, I fill “Old price” by hand']]) %></div>
+      </div>
+      <div class="set-sec"><h3>What’s nearby</h3><p>Distance and rough travel time from the listing to the nearest beach, mall, hospital and the airports. Leave the list empty to use the built-in Pattaya places.</p>
+        <div class="g2"><%- sel('nearby_on', 'Show the block', [['1', 'On'], ['0', 'Off']]) %></div>
+        <%- fld('poi_json', 'Your own places (JSON)', { area: true, code: true, rows: 6, ph: '[{"cat":"school","name_en":"Regents International School","name_ru":"Школа Regents","lat":12.95,"lng":100.97}]', help: 'cat: beach, mall, hospital, school, airport, nightlife, market, transport. Take lat / lng from Google Maps: right-click a place → the first line.' }) %>
+      </div>
+      <div class="set-sec"><h3>Buyer accounts</h3><p>Visitors sign in with Google or an email link (no password) and keep saved homes and alerts on all devices. Google sign-in uses the same Google keys as the team login; the email link needs email sending (Buyers → Email). Every new account appears in Leads.</p>
+        <div class="g2"><%- sel('buyer_accounts', 'Sign-in on the site', [['1', 'On'], ['0', 'Off']]) %></div>
       </div>
     </section>
 

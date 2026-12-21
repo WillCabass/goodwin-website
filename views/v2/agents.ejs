@@ -1,0 +1,21 @@
+<%- include('partials/head') %>
+<% const R = lang === 'ru'; %>
+<section class="phero">
+  <span class="glow a"></span><span class="gridbg"></span>
+  <div class="w">
+    <div class="crumbs"><a href="<%= u('/') %>"><%= t.home %></a><%- icon('right') %><%= R ? 'Агенты' : 'Agents' %></div>
+    <h1 class="h1"><%= seo.h1 || (R ? 'Наши агенты' : 'Our agents') %></h1>
+    <p class="lead"><%= R ? 'Выберите агента, который говорит на вашем языке, и напишите ему напрямую.' : 'Pick an agent who speaks your language and message them directly.' %></p>
+  </div>
+</section>
+<section class="sec tight"><div class="w">
+  <% if (agents.length) { %><div class="ag-grid"><% for (const a of agents) { %>
+    <a class="ag-card" href="<%= u('/agents/' + a.ref_code) %>">
+      <img src="<%= img(a.photo) %>" alt="<%= a.name %>" loading="lazy">
+      <div><b><%= a.name %></b><small><%= (R ? a.title_ru : a.title_en) || (R ? 'Агент по недвижимости' : 'Property agent') %></small>
+        <% if (a.languages) { %><span class="ag-lang"><%- icon('globe') %> <%= a.languages %></span><% } %>
+        <span class="ag-n"><%= a.n %> <%= R ? 'объектов' : 'listings' %><%= a.done ? ' · ' + a.done + (R ? ' сделок' : ' closed') : '' %></span></div>
+    </a>
+  <% } %></div><% } else { %><div class="empty"><p><%= R ? 'Скоро здесь появятся наши агенты.' : 'Our agents will appear here soon.' %></p></div><% } %>
+</div></section>
+<%- include('partials/foot', { ctaBg: 'var(--bg)' }) %>

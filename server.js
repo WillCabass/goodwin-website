@@ -27,6 +27,7 @@ if (NOINDEX) app.use((req, res, next) => { res.set('X-Robots-Tag', 'noindex, nof
 app.use(require('./src/lib/insights').perf); // dashboard: site speed per hour
 app.get('/healthz', (req, res) => res.type('text/plain').send('ok'));
 redirects.seedOnce();
+require('./src/lib/listing-extras'); // price history trigger + verified column, before anything writes listings
 app.use(require('./src/lib/domain').middleware); // Admin → SEO → Domain & SSL: main host, https, HSTS
 app.use(redirects.middleware); // Admin → SEO → Redirects, plus trailing-slash cleanup
 app.use('/api/alerts', require('./src/routes/alerts-api')); // saved searches + Telegram/LINE webhooks (own body parsers)
@@ -76,6 +77,10 @@ app.use((req, res, next) => {
   res.locals.alertChannels = require('./src/lib/alerts').channels(res.locals.settings);
   res.locals.intl = require('./src/lib/integrations').intlConfig(res.locals.settings); // cookie consent, video viewings, WeChat/Baidu
   res.locals.moneyIn = (v, c, o) => money(v, c, res.locals.settings, o);
+  // listing trust badges: "Verified" and "Good price" (src/lib/listing-extras.js)
+  const LX = require('./src/lib/listing-extras');
+  res.locals.buyer = require('./src/lib/buyer-account').current(req); // signed-in site visitor (/account)
+  res.locals.lx = { verified: l => LX.verified(l, res.locals.settings), goodPrice: l => LX.goodPrice(l, res.locals.settings) };
   next();
 });
 app.use(require('./src/routes/integrations-public')); // /cal/<token>.ics, /feeds/leads.csv (Admin → Integrations)
@@ -97,7 +102,7 @@ for (const lang of LANGS.slice().reverse()) {
     res.locals.altUrl = (l) => ((l === 'en' ? '' : '/' + l) + rest).replace(/\/(\?|$)/, '$1') || '/';
     attachSeo(req, res);
     next();
-  }, require('./src/routes/public'), require('./src/routes/buyers')); // buyers: /tools, PDF, alert confirm/unsubscribe
+  }, require('./src/routes/public'), require('./src/routes/buyers'), require('./src/routes/account')); // account: buyer login, favourites; /agents profiles // buyers: /tools, PDF, alert confirm/unsubscribe
 }
 
 app.use((req, res) => {

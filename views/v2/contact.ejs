@@ -20,6 +20,6 @@
 </section>
 <% if (team.length) { %><section class="sec"><div class="w">
   <div class="sec-h r"><div><p class="kicker"><%= R?'Люди':'People' %></p><h2 class="h2"><%= R?'Команда':'Our team' %></h2></div></div>
-  <div class="team" data-stagger><% for (const m of team) { %><div class="member r"><div class="ph"><img src="<%= img(m.photo) %>" alt="<%= m.name %>" loading="lazy"></div><b><%= m.name %></b><span class="small muted"><%= m.languages || '' %></span><% if (m.whatsapp) { %><a class="link small" href="https://wa.me/<%= m.whatsapp %>" target="_blank" rel="noopener" data-track="whatsapp"><%- icon('chat') %> WhatsApp</a><% } %></div><% } %></div>
+  <div class="team" data-stagger><% for (const m of team) { %><div class="member r"><div class="ph"><img src="<%= img(m.photo) %>" alt="<%= m.name %>" loading="lazy"></div><% if (m.profile) { %><a href="<%= u('/agents/' + m.profile) %>"><b><%= m.name %></b></a><% } else { %><b><%= m.name %></b><% } %><span class="small muted"><%= m.languages || '' %></span><% if (m.whatsapp) { %><a class="link small" href="https://wa.me/<%= m.whatsapp %>" target="_blank" rel="noopener" data-track="whatsapp"><%- icon('chat') %> WhatsApp</a><% } %></div><% } %></div>
 </div></section><% } %>
 <%- include('partials/foot', { ctaBg: '#fff' }) %>
