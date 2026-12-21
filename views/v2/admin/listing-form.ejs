@@ -25,12 +25,20 @@
           <label><span class="lb">Status<i class="qh" tabindex="0" data-tip="Draft = only you see it. Published = visible on the site. Reserved, Sold, Rented = shown with a badge and hidden from search.">?</i></span><select name="status"><% for (const s of ['draft','published','reserved','sold','rented']) { %><option <%= sel(l.status,s) %>><%= s %></option><% } %></select></label>
           <label><span class="lb">Ref<i class="qh" tabindex="0" data-tip="Your internal object number. Clients can search by it and it appears in WhatsApp messages from the site.">?</i></span><input name="ref" value="<%= l.ref || '' %>" placeholder="auto"></label>
         </div>
-        <div class="lt" data-tabs><button type="button" class="on" data-tab="en">English</button><button type="button" data-tab="ru">Русский</button></div>
+        <details class="ai-desc"><summary><%- icon('sparkle') %> Write title & description with AI — English, Русский, ไทย</summary>
+          <label><span class="lb">Notes for AI (optional)<i class="qh" tabindex="0" data-tip="Anything not in the fields: renovated 2024, corner unit, 5 min to the beach, owner can sell furniture… AI uses only what you write here and in the form — it never invents facts.">?</i></span><textarea name="ai_notes" rows="3" placeholder="corner unit, renovated in 2024, 5 min walk to Jomtien beach, big balcony…"></textarea></label>
+          <button type="button" class="btn sm" data-ai-describe><%- icon('sparkle') %> Write EN + RU + TH</button>
+          <p class="hint">Fill in type, bedrooms, area, price and amenities first. AI replaces the texts in all three tabs — check them and press Save.</p>
+        </details>
+        <div class="lt" data-tabs><button type="button" class="on" data-tab="en">English</button><button type="button" data-tab="ru">Русский</button><button type="button" data-tab="th">ไทย</button></div>
         <div data-pane="en"><label><span class="lb">Title <span class="cnt-c" data-count-for="title_en" data-max="70"></span></span><input name="title_en" required value="<%= l.title_en || '' %>" placeholder="2BR sea-view condo in Riviera Jomtien" data-preview="title"></label>
           <label><span class="lb">Description</span><textarea name="description_en" rows="10"><%= l.description_en || '' %></textarea></label></div>
         <div data-pane="ru" hidden><label><span class="lb">Заголовок</span><input name="title_ru" value="<%= l.title_ru || '' %>"></label>
           <label><span class="lb">Описание</span><textarea name="description_ru" rows="10"><%= l.description_ru || '' %></textarea></label>
           <% if (l.id) { %><button type="button" class="btn ghost sm" data-ai-translate="listing:<%= l.id %>" data-lang="ru"><%- icon('sparkle') %> Translate from English with AI</button><% } %></div>
+        <div data-pane="th" hidden><p class="hint">Thai texts are used for Thai property portals and feeds; they appear on the site once the Thai version is switched on.</p>
+          <label><span class="lb">ชื่อประกาศ (title)</span><input name="title_th" value="<%= l.title_th || '' %>"></label>
+          <label><span class="lb">รายละเอียด (description)</span><textarea name="description_th" rows="10"><%= l.description_th || '' %></textarea></label></div>
       </section>
 
       <section class="ed-sec" id="s-price"><h2>Price <small>THB</small></h2>

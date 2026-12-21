@@ -105,7 +105,7 @@ const HELP_ROUTES = [
   [/^\/leads\/?$/, 'leads'], [/^\/users\/?$/, 'users'], [/^\/settings\/?$/, 'settings'],
   [/^\/seo\/?$/, 'seo-pages'], [/^\/seo\/page$/, 'seo-page'], [/^\/seo\/redirects$/, 'seo-redirects'],
   [/^\/seo\/audit$/, 'seo-audit'], [/^\/seo\/settings$/, 'seo-settings'], [/^\/seo\/gsc$/, 'seo-gsc'],
-  [/^\/ai\/?$/, 'ai-assistant'], [/^\/ai\/mcp$/, 'ai-mcp'], [/^\/ai\/bots$/, 'ai-bots'], [/^\/setup\/?$/, 'setup'],
+  [/^\/ai\/?$/, 'ai-assistant'], [/^\/ai\/mcp$/, 'ai-mcp'], [/^\/ai\/bots$/, 'ai-bots'], [/^\/ai\/bulk$/, 'ai-bulk'], [/^\/ai\/reply$/, 'ai-reply'], [/^\/setup\/?$/, 'setup'],
 ];
 router.use((req, res, next) => {
   const hit = HELP_ROUTES.find(([re]) => re.test(req.path));
@@ -185,6 +185,9 @@ router.post('/listings/save', upload.array('photos', 40), async (req, res) => {
     ref, deal: b.deal, type, status,
     title_en: (b.title_en || '').trim() || 'Untitled', title_ru: b.title_ru || null,
     description_en: b.description_en || null, description_ru: b.description_ru || null,
+    // Thai: only forms that have the fields change it
+    title_th: 'title_th' in b ? (b.title_th || null) : (existing ? existing.title_th : null),
+    description_th: 'description_th' in b ? (b.description_th || null) : (existing ? existing.description_th : null),
     price_sale: priceSale, price_rent: toInt(b.price_rent), price_old: priceOld,
     bedrooms: toInt(b.bedrooms) ?? 0, bathrooms: toInt(b.bathrooms) ?? 1,
     area_sqm: toFloat(b.area_sqm), land_sqm: toFloat(b.land_sqm),

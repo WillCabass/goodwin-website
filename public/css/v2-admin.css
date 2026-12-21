@@ -475,4 +475,4 @@ details.setup-step .badge.ok { background: #d1fae5; color: #047857; }
 .copyrow{margin:8px 0}.copyrow .muted{margin-bottom:2px}
 .setup-banner{display:flex;align-items:center;gap:14px;background:#f0fbfa;border:1px solid #bfe9e5;border-radius:12px;padding:12px 16px;margin:0 0 16px;text-decoration:none;color:inherit}
 .setup-banner .bar{flex:0 0 160px;height:8px;background:#e2e8f0;border-radius:6px;overflow:hidden}.setup-banner .bar i{display:block;height:100%;background:#00A89E}
-@media (max-width:1500px){.tb{gap:16px}.tb nav a{padding:0 9px;letter-spacing:.03em}}
+@media (max-width:1500px){.tb{gap:14px}.tb nav a{padding:0 7px;letter-spacing:.02em}}
