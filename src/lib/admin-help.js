@@ -129,7 +129,8 @@ module.exports = {
     title: 'Site settings',
     steps: [
       'Fill these in once when the site is launched. They are used on every page.',
-      'Main: company name and slogans. Contacts: phone, WhatsApp, LINE, Telegram, email and social links.',
+      'General: your time zone and date format, the default currency for visitors, what a new listing starts with and how long you stay signed in.',
+      'Company: company name and slogans. Contacts: phone, WhatsApp, LINE, Telegram, email and social links.',
       'Forms & leads: Telegram alerts about new requests. CRM connections (Kommo, webhooks, API) are in CRM → Integrations.',
       'Analytics: Google Tag Manager, Google Analytics and Meta Pixel IDs. Paste only the ID, not the whole code.',
       'Press Save at the bottom. Changes appear on the site immediately.',

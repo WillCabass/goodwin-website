@@ -45,7 +45,7 @@ app.use(session({
 // Shared template helpers
 app.use((req, res, next) => {
   const settings = getSettings();
-  const cur = CURRENCIES[req.cookies.cur] ? req.cookies.cur : 'THB';
+  const cur = CURRENCIES[req.cookies.cur] ? req.cookies.cur : (CURRENCIES[settings.default_currency] ? settings.default_currency : 'THB');
   Object.assign(res.locals, {
     settings, cur, CURRENCIES, LANGS, esc, json, img: src, TYPES: Object.keys(DICT.type), AMENITIES: Object.keys(DICT.amenity),
     money: (v, o) => money(v, cur, settings, o),

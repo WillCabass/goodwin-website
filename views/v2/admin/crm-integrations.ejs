@@ -45,7 +45,7 @@
     <% } %>
     <div class="crm-btns"><button class="btn acc"><%- icon('save') %> Save & check</button></div>
   </form>
-  <% if (k.on) { %><form method="post" action="/admin/crm/kommo/test" class="crm-btns"><button class="btn ghost">Send test lead</button><% if (kommoLast) { %><span class="small <%= kommoLast.ok ? 'ok' : 'bad' %>">Last: <%= kommoLast.created_at.slice(5, 16) %> · <%= kommoLast.ok ? 'OK' : 'Error' %> · <%= (kommoLast.response || '').slice(0, 140) %></span><% } %></form><% } %>
+  <% if (k.on) { %><form method="post" action="/admin/crm/kommo/test" class="crm-btns"><button class="btn ghost">Send test lead</button><% if (kommoLast) { %><span class="small <%= kommoLast.ok ? 'ok' : 'bad' %>">Last: <%= fmtDate(kommoLast.created_at, 'short') %> · <%= kommoLast.ok ? 'OK' : 'Error' %> · <%= (kommoLast.response || '').slice(0, 140) %></span><% } %></form><% } %>
   <div class="crm-copy"><span class="lb">Kommo → website (paste in Kommo Web hooks, event “Lead status changed”)</span>
     <div class="crm-link"><code data-copy-src><%= hookUrl %></code><button type="button" class="btn sm ghost" data-copy>Copy</button>
       <form method="post" action="/admin/crm/tokens" style="display:inline"><input type="hidden" name="which" value="kommo"><button class="btn sm ghost" title="Create a new secret if the old link leaked">New link</button></form></div>
@@ -147,7 +147,7 @@ curl -X POST <%= origin %>/api/crm/status \
 <!-- ================= LOG ================= -->
 <section class="set-sec" id="log"><h3>Delivery log</h3><p>The last 40 calls to Kommo and webhooks. Open a lead to send it again.</p>
   <% if (log.length) { %><table class="ltbl small"><tr><th>When</th><th>Lead</th><th>Where</th><th>Event</th><th>Result</th></tr>
-  <% for (const d of log) { %><tr><td class="nowrap"><%= d.created_at.slice(5, 16) %></td><td><a class="lnk" href="/admin/leads/<%= d.lead_id %>">#<%= d.lead_id %></a> <%= d.name || '' %></td>
+  <% for (const d of log) { %><tr><td class="nowrap"><%= fmtDate(d.created_at, 'short') %></td><td><a class="lnk" href="/admin/leads/<%= d.lead_id %>">#<%= d.lead_id %></a> <%= d.name || '' %></td>
     <td><%= d.target === 'kommo' ? 'Kommo' : ((hooks.find(x => 'hook:' + x.id === d.target) || {}).name || d.target) %></td><td><%= d.event %><%= d.attempt > 1 ? ' · try ' + d.attempt : '' %></td>
     <td><span class="st st-<%= d.ok ? 'won' : 'lost' %>"><%= d.ok ? 'OK' : 'Error' %> <%= d.code || '' %></span> <span class="muted"><%= (d.response || '').slice(0, 100) %></span></td></tr><% } %></table>
   <% } else { %><p class="muted small">Nothing sent yet.</p><% } %>

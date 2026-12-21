@@ -44,7 +44,7 @@
         <div class="crm-dr-top">
           <div class="pl"><% if (l.phone) { %><a class="btn sm ghost" href="tel:<%= l.phone %>"><%- icon('phone') %> <%= l.phone %></a><a class="btn sm ghost" href="https://wa.me/<%= l.phone.replace(/\D/g,'') %>" target="_blank">WhatsApp</a><% } %><% if (l.email) { %><a class="btn sm ghost" href="mailto:<%= l.email %>"><%= l.email %></a><% } %></div>
           <% if (l.message) { %><p class="crm-msg"><%= l.message %></p><% } %>
-          <p class="small muted"><b><%= chLabel(l.channel) %></b><%= l.source_label && l.source_label !== chLabel(l.channel) ? ' · ' + l.source_label : '' %><%= l.utm_campaign ? ' · ' + l.utm_campaign : '' %><%= l.utm_term ? ' · ' + l.utm_term : '' %> · <%= l.kind %><%= l.ref ? ' · ' + l.ref : '' %> · <%= l.created_at.slice(0, 16) %></p>
+          <p class="small muted"><b><%= chLabel(l.channel) %></b><%= l.source_label && l.source_label !== chLabel(l.channel) ? ' · ' + l.source_label : '' %><%= l.utm_campaign ? ' · ' + l.utm_campaign : '' %><%= l.utm_term ? ' · ' + l.utm_term : '' %> · <%= l.kind %><%= l.ref ? ' · ' + l.ref : '' %> · <%= fmtDate(l.created_at) %></p>
           <a class="lnk small" href="/admin/leads/<%= l.id %>">Open the full card: history, all UTM tags, sync with other CRMs →</a>
         </div>
         <%- include('_crm-reply', { l }) %>
@@ -60,7 +60,7 @@
 <table class="ltbl">
 <tr><th>Date</th><th>Contact</th><th>Source</th><th>Form / listing</th><th>Message</th><th>Stage · quality</th><th>Agent</th></tr>
 <% for (const l of rows) { %><tr data-filter-text="<%= [l.name, l.phone, l.email, l.message, l.ref, l.utm_campaign, l.source_label].join(' ').toLowerCase() %>">
-  <td class="nowrap small muted"><a class="lnk" href="/admin/leads/<%= l.id %>">#<%= l.id %></a><br><%= l.created_at.slice(0,16) %></td>
+  <td class="nowrap small muted"><a class="lnk" href="/admin/leads/<%= l.id %>">#<%= l.id %></a><br><%= fmtDate(l.created_at) %></td>
   <td><a href="/admin/leads/<%= l.id %>"><b><%= l.name || '—' %></b></a><br><a class="lnk" href="tel:<%= l.phone %>"><%= l.phone %></a><% if (l.phone) { %> · <a class="lnk" href="https://wa.me/<%= (l.phone||'').replace(/\D/g,'') %>" target="_blank">WA</a><% } %><br><span class="muted small"><%= l.email || '' %></span></td>
   <td class="small"><span class="tag src ch-<%= l.channel %>"><%= chLabel(l.channel) %></span><br><span class="muted"><%= [l.utm_source, l.utm_medium].filter(Boolean).join(' / ') %></span><% if (l.utm_campaign) { %><br><%= l.utm_campaign %><% } %><% if (l.utm_term) { %><br><span class="muted"><%= l.utm_term %></span><% } %></td>
   <td class="small"><%= l.kind %><% if (l.ref) { %><br><a class="lnk" href="/admin/listings/<%= l.listing_id %>"><%= l.ref %></a><% } %></td>
