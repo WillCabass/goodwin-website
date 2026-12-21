@@ -36,7 +36,7 @@
     <p>Every new lead from the website or a chat bot is posted to your team chat in seconds: name, phone, listing, ad campaign and a link to the lead. Connect one or several.</p></div>
   <div class="acts"><a class="btn ghost sm" href="#teams">Teams</a><a class="btn ghost sm" href="#wecom">WeCom</a><a class="btn ghost sm" href="#feishu">Feishu</a><a class="btn ghost sm" href="#dingtalk">DingTalk</a></div>
 </div>
-<div class="in-start">Use <b>Telegram</b>? It is set up in <a href="/admin/settings#forms">Settings → Forms & leads</a>. The chats below work the same way.</div>
+<div class="in-start">Use <b>Telegram</b>? It is set up in <a href="/admin/crm/telegram">CRM → Telegram</a>. The chats below work the same way.</div>
 <% for (const [k, c] of Object.entries(CHATS)) { const v = s[c.key] || ''; %>
 <section class="set-sec" id="<%= k %>"><h3><%= c.name %><% if (c.region) { %> <small class="muted" style="font-weight:400;font-size:13px">· <%= c.region %></small><% } %> <span class="in-st st-<%= v ? 'on' : 'off' %>"><i></i><%= v ? 'Connected' : 'Not connected' %></span></h3>
   <details class="crm-how" <%= v ? '' : 'open' %>><summary>Step by step: connect <%= c.name %> (3 minutes)</summary><ol><% for (const st of STEPS[k]) { %><li><%- st %></li><% } %></ol></details>

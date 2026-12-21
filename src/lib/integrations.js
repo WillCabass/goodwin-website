@@ -309,6 +309,7 @@ function catalogue(me) {
   const activeHook = re => hooks.some(h => h.active && re.test(h.url));
   const aiOn = (() => { try { return require('./ai').enabled(s); } catch { return false; } })();
   const bots = (() => { try { return require('./bots').list().filter(b => b.enabled).length; } catch { return 0; } })();
+  const tgChats = (() => { try { return require('./tg-notify').conf().chats.filter(c => c.active !== false).length; } catch { return on(s.telegram_chat_id) ? 1 : 0; } })();
   const mk = (() => { try { return require('./marketing').config(); } catch { return {}; } })();
   const intl = intlConfig(s);
   const canvaTok = me ? userToken(me.id, 'canva') : null;
@@ -323,7 +324,7 @@ function catalogue(me) {
     { id: 'api', cat: 'crm', name: 'Website API', lg: '{}', c: '#7a5af8', d: 'Your developer or another system can create and update leads with a token.', ...st(on(s.crm_api_token), 'Token created', 'Not used'), href: '/admin/crm/integrations#api' },
     { id: 'sheets', cat: 'crm', name: 'Google Sheets', lg: '▦', c: '#0F9D58', d: 'A live table of leads that updates itself. Handy for owner reports and agent bonuses.', ...st(on(s.sheets_token), 'Feed ready', 'Not set up'), href: '/admin/integrations/sheets', here: true },
 
-    { id: 'telegram', cat: 'alerts', name: 'Telegram', lg: 'T', c: '#2AABEE', d: 'A message to your Telegram group about every new lead, in seconds.', ...st(on(s.telegram_bot_token) && on(s.telegram_chat_id)), href: '/admin/settings#forms' },
+    { id: 'telegram', cat: 'alerts', name: 'Telegram', lg: 'T', c: '#2AABEE', d: 'New leads, stage changes, slow replies and a morning digest in your Telegram chats, with buttons to take a lead.', ...st(on(s.telegram_bot_token) && tgChats > 0, tgChats + ' chat(s) connected'), href: '/admin/crm/telegram' },
     { id: 'slack', cat: 'alerts', name: 'Slack', lg: 'S', c: '#4A154B', d: 'New leads posted to a Slack channel of your team.', ...st(on(s.notify_slack_url)), href: '/admin/integrations/chat#slack', here: true },
     { id: 'gchat', cat: 'alerts', name: 'Google Chat', lg: 'GC', c: '#00AC47', d: 'New leads posted to a Google Chat space (Google Workspace).', ...st(on(s.notify_gchat_url)), href: '/admin/integrations/chat#gchat', here: true },
     { id: 'teams', cat: 'alerts', name: 'Microsoft Teams', lg: 'T', c: '#5B5FC7', d: 'New leads posted to a Teams channel. Popular with UK, EU and US offices.', ...st(on(s.notify_teams_url)), href: '/admin/integrations/chat#teams', here: true },

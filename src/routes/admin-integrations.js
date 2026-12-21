@@ -25,7 +25,7 @@ router.get('/', (req, res) => {
   const visible = isManager(req) ? all : all.filter(x => ['calendar', 'canva'].includes(x.id));
   const q = String(req.query.q || '').trim().toLowerCase();
   const items = q ? visible.filter(x => (x.name + ' ' + x.d).toLowerCase().includes(q)) : visible;
-  page(res, 'integrations', { items, q, cats: I.CATEGORIES, counts: { on: visible.filter(x => x.state === 'on').length, total: visible.filter(x => x.state !== 'soon').length } });
+  page(res, 'integrations', { items, q, mgr: isManager(req), cats: I.CATEGORIES, counts: { on: visible.filter(x => x.state === 'on').length, total: visible.filter(x => x.state !== 'soon').length } });
 });
 
 // ---------- Viewings calendar ----------

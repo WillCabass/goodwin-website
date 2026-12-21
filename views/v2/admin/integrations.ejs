@@ -7,10 +7,10 @@
   <div class="acts"><span class="in-count"><b><%= counts.on %></b> of <%= counts.total %> connected</span></div>
 </div>
 <form class="in-search" method="get"><%- icon('search') %><input name="q" value="<%= q %>" placeholder="Find: Canva, calendar, Kommo, Slack…" autocomplete="off"><% if (q) { %><a href="/admin/integrations" class="lnk">Clear</a><% } %></form>
-<% if (!q) { %>
+<% if (!q && mgr) { %>
 <div class="in-start">
   <b>Where to start?</b> Most agencies connect these first:
-  <a href="/admin/settings#forms">1. Telegram alerts</a> → <a href="/admin/integrations/calendar">2. Viewings calendar</a> → <a href="/admin/integrations/canva">3. Canva</a> → <a href="/admin/analytics">4. Analytics</a> → <a href="/admin/crm/integrations#kommo">5. Your CRM</a>
+  <a href="/admin/crm/telegram">1. Telegram alerts</a> → <a href="/admin/integrations/calendar">2. Viewings calendar</a> → <a href="/admin/integrations/canva">3. Canva</a> → <a href="/admin/analytics">4. Analytics</a> → <a href="/admin/crm/integrations#kommo">5. Your CRM</a>
 </div><% } %>
 <% for (const c of cats) { const list = items.filter(x => x.cat === c.key); if (!list.length) continue; %>
 <section class="in-cat">
