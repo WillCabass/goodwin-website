@@ -20,6 +20,7 @@ function status(s) {
     ai: ai.enabled(),
     mcp: !!(s.mcp_token || process.env.MCP_TOKEN),
     bots: require('../lib/bots').list().some(b => b.enabled) || null,
+    buyers: Object.values(require('../lib/alerts').channels(s)).some(Boolean) || null,
     routine: null,
   };
 }
