@@ -26,6 +26,7 @@ if (NOINDEX) app.use((req, res, next) => { res.set('X-Robots-Tag', 'noindex, nof
 app.get('/healthz', (req, res) => res.type('text/plain').send('ok'));
 redirects.seedOnce();
 app.use(redirects.middleware); // Admin → SEO → Redirects, plus trailing-slash cleanup
+app.use('/api/alerts', require('./src/routes/alerts-api')); // saved searches + Telegram/LINE webhooks (own body parsers)
 
 app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 app.use(express.json({ limit: '1mb' }));
@@ -45,7 +46,7 @@ app.use(session({
 // Shared template helpers
 app.use((req, res, next) => {
   const settings = getSettings();
-  const cur = CURRENCIES[req.cookies.cur] ? req.cookies.cur : 'THB';
+  const cur = CURRENCIES[req.cookies.cur] ? req.cookies.cur : (CURRENCIES[settings.default_currency] ? settings.default_currency : 'THB');
   Object.assign(res.locals, {
     settings, cur, CURRENCIES, LANGS, esc, json, img: src, TYPES: Object.keys(DICT.type), AMENITIES: Object.keys(DICT.amenity),
     money: (v, o) => money(v, cur, settings, o),
@@ -59,6 +60,13 @@ app.use((req, res, next) => {
   next();
 });
 
+// Buyer tools: saved-search channels for the "Get alerts" buttons, price in any currency
+app.use((req, res, next) => {
+  res.locals.alertChannels = require('./src/lib/alerts').channels(res.locals.settings);
+  res.locals.moneyIn = (v, c, o) => money(v, c, res.locals.settings, o);
+  next();
+});
+app.use(require('./src/routes/feeds')); // Admin → Marketing: /feeds/<key>/… (Meta, Google, portals) and /media/… JPEG + share previews
 app.use('/api', require('./src/routes/api'));
 app.use('/admin', require('./src/routes/admin'));
 app.use('/', require('./src/routes/seo'));
@@ -76,7 +84,7 @@ for (const lang of LANGS.slice().reverse()) {
     res.locals.altUrl = (l) => ((l === 'en' ? '' : '/' + l) + rest).replace(/\/(\?|$)/, '$1') || '/';
     attachSeo(req, res);
     next();
-  }, require('./src/routes/public'));
+  }, require('./src/routes/public'), require('./src/routes/buyers')); // buyers: /tools, PDF, alert confirm/unsubscribe
 }
 
 app.use((req, res) => {
@@ -97,3 +105,7 @@ app.use((err, req, res, next) => {
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => console.log(`Goodwin site on http://localhost:${PORT}  (admin: /admin)`));
+// background jobs: daily currency rates, saved-search alerts every 15 minutes (Admin → Buyer tools)
+require('./src/lib/fx').start();
+require('./src/lib/alerts').start();
+require('./src/lib/autopost').start(); // Admin → Marketing → Autoposting (checks every minute)

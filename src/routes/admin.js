@@ -8,6 +8,7 @@ const { search } = require('../lib/search');
 const { processImage, removeImage } = require('../lib/images');
 const { slugify, toInt, toFloat, arr, json } = require('../lib/util');
 const oauth = require('../lib/oauth');
+const security = require('./admin-security');
 const redirects = require('../lib/redirects');
 const { LANGS } = require('../i18n');
 
@@ -59,11 +60,9 @@ router.post('/login', (req, res) => {
   if (!u || !bcrypt.compareSync(String(req.body.password || ''), u.password_hash)) {
     return res.status(401).render('admin/login', { title: 'Login', error: 'Wrong email or password' });
   }
-  req.session.regenerate(() => {
-    req.session.user = { id: u.id, name: u.name, email: u.email, role: u.role };
-    res.redirect('/admin');
-  });
+  security.completeLogin(req, res, u); // asks for the 2FA code when it is on
 });
+router.use(security.login); // /login/2fa
 // Sign in / sign up with Google, LINE, Microsoft (see src/lib/oauth.js)
 router.get('/auth/:provider', (req, res) => {
   const url = oauth.startUrl(req, req.params.provider);
@@ -77,11 +76,7 @@ router.get('/auth/:provider/callback', async (req, res) => {
       req.session.loginNotice = 'Your access request was received. An admin has to activate your account in Team before you can sign in.';
       return res.redirect('/admin/login');
     }
-    const u = r.user;
-    req.session.regenerate(() => {
-      req.session.user = { id: u.id, name: u.name, email: u.email, role: u.role };
-      res.redirect('/admin');
-    });
+    security.completeLogin(req, res, r.user);
   } catch (e) {
     if (!(e instanceof oauth.AuthError)) console.error(e);
     req.session.loginError = e instanceof oauth.AuthError ? e.message : 'Sign-in failed';
@@ -93,9 +88,14 @@ router.post('/logout', (req, res) => req.session.destroy(() => res.redirect('/ad
 router.use((req, res, next) => {
   if (!req.session.user) return res.redirect('/admin/login');
   res.locals.me = req.session.user;
+  // auto sign-out after inactivity: Settings → General → "Keep me signed in" (rolling)
+  const hrs = Math.min(720, Math.max(1, parseInt(getSettings().session_hours, 10) || 12));
+  req.session.cookie.maxAge = hrs * 3600 * 1000;
   res.locals.newLeads = db.prepare(`SELECT COUNT(*) n FROM leads WHERE status='new'`).get().n;
   next();
 });
+router.use(security.enforce); // Sign-in options → “Require two-step sign-in”
+router.use('/security', security.page);
 // "How this page works" box + guide helpers for every screen
 const HELP = require('../content/admin-help');
 const G = require('../lib/guide');
@@ -105,7 +105,7 @@ const HELP_ROUTES = [
   [/^\/leads\/?$/, 'leads'], [/^\/users\/?$/, 'users'], [/^\/settings\/?$/, 'settings'],
   [/^\/seo\/?$/, 'seo-pages'], [/^\/seo\/page$/, 'seo-page'], [/^\/seo\/redirects$/, 'seo-redirects'],
   [/^\/seo\/audit$/, 'seo-audit'], [/^\/seo\/settings$/, 'seo-settings'], [/^\/seo\/gsc$/, 'seo-gsc'],
-  [/^\/ai\/?$/, 'ai-assistant'], [/^\/ai\/mcp$/, 'ai-mcp'], [/^\/ai\/bots$/, 'ai-bots'], [/^\/ai\/bulk$/, 'ai-bulk'], [/^\/ai\/assistants$/, 'ai-assistants'], [/^\/ai\/chats$/, 'ai-chats'], [/^\/ai\/reply$/, 'ai-reply'], [/^\/setup\/?$/, 'setup'],
+  [/^\/ai\/?$/, 'ai-assistant'], [/^\/ai\/mcp$/, 'ai-mcp'], [/^\/ai\/bots$/, 'ai-bots'], [/^\/ai\/bulk$/, 'ai-bulk'], [/^\/ai\/assistants$/, 'ai-assistants'], [/^\/ai\/chats$/, 'ai-chats'], [/^\/ai\/reply$/, 'ai-reply'], [/^\/setup\/?$/, 'setup'], [/^\/buyers\/?$/, 'buyers'],
 ];
 router.use((req, res, next) => {
   const hit = HELP_ROUTES.find(([re]) => re.test(req.path));
@@ -116,6 +116,7 @@ router.use('/seo', require('./admin-seo'));
 router.use((req, res, next) => { res.locals.aiCopilot = require('../lib/assistant').copilotConfig; next(); });
 router.use('/ai', require('./admin-ai'));
 router.use('/setup', require('./admin-setup'));
+router.use('/buyers', require('./admin-buyers')); // saved searches, alert channels, PDF brochure, calculators
 const adminOnly = (req, res, next) => req.session.user.role === 'admin' ? next() : res.status(403).send('Admins only');
 
 // ---------- Dashboard ----------
@@ -129,8 +130,8 @@ router.get('/', (req, res) => {
     leadsNew: c(`SELECT COUNT(*) n FROM leads WHERE status='new'`),
     projects: c(`SELECT COUNT(*) n FROM projects`),
   };
-  const sources = db.prepare(`SELECT COALESCE(utm_source, CASE WHEN gclid IS NOT NULL THEN 'google (gclid)' WHEN fbclid IS NOT NULL THEN 'facebook (fbclid)' ELSE 'direct / organic' END) AS src, COUNT(*) n
-     FROM leads WHERE created_at >= datetime('now','-30 days') GROUP BY src ORDER BY n DESC`).all();
+  const CH = require('../lib/crm').CHANNELS;
+  const sources = db.prepare(`SELECT COALESCE(channel, 'direct') AS ch, COUNT(*) n FROM leads WHERE created_at >= datetime('now','-30 days') GROUP BY ch ORDER BY n DESC`).all().map(r => ({ src: CH[r.ch] || r.ch, n: r.n }));
   const top = db.prepare(`SELECT l.id, l.ref, l.title_en, l.views, (SELECT COUNT(*) FROM leads WHERE listing_id=l.id) AS leads FROM listings l ORDER BY l.views DESC LIMIT 8`).all();
   const leads = db.prepare(`SELECT ld.*, l.ref FROM leads ld LEFT JOIN listings l ON l.id=ld.listing_id ORDER BY ld.id DESC LIMIT 8`).all();
   const noPhotos = db.prepare(`SELECT id, ref, title_en FROM listings l WHERE status='published' AND NOT EXISTS (SELECT 1 FROM listing_photos p WHERE p.listing_id=l.id) LIMIT 10`).all();
@@ -139,7 +140,7 @@ router.get('/', (req, res) => {
 
 // ---------- Listings ----------
 router.get('/listings', (req, res) => {
-  const f = { ...req.query, per: 50 };
+  const f = { ...req.query, per: Math.min(200, Math.max(10, parseInt(getSettings().admin_per_page, 10) || 50)) };
   if (!f.sort) f.sort = 'new';
   const result = search(f, { admin: true });
   const agents = db.prepare('SELECT id,name FROM users ORDER BY name').all();
@@ -161,7 +162,7 @@ function nextRef(type) {
 }
 
 router.get('/listings/new', (req, res) => {
-  res.render('admin/listing-form', { title: 'New listing', l: { deal: 'sale', type: 'condo', status: 'draft', ownership: 'foreign', furnished: 'full', bedrooms: 1, bathrooms: 1, agent_id: req.session.user.id, amenities: '[]' }, photos: [], ...formData() });
+  res.render('admin/listing-form', { title: 'New listing', l: { deal: getSettings().listing_default_deal || 'sale', type: getSettings().listing_default_type || 'condo', status: getSettings().listing_default_status || 'draft', ownership: 'foreign', furnished: 'full', bedrooms: 1, bathrooms: 1, agent_id: req.session.user.id, amenities: '[]' }, photos: [], ...formData() });
 });
 router.get('/listings/:id', (req, res, next) => {
   const l = db.prepare('SELECT * FROM listings WHERE id=?').get(req.params.id);
@@ -330,31 +331,12 @@ router.post('/areas/save', (req, res) => {
 });
 router.post('/areas/:id/delete', adminOnly, (req, res) => { db.prepare('DELETE FROM areas WHERE id=?').run(req.params.id); res.redirect('/admin/areas'); });
 
-// ---------- Leads ----------
-router.get('/leads', (req, res) => {
-  const where = [], p = {};
-  if (req.query.status) { where.push('ld.status=@status'); p.status = req.query.status; }
-  if (req.query.kind) { where.push('ld.kind=@kind'); p.kind = req.query.kind; }
-  const rows = db.prepare(`SELECT ld.*, l.ref, l.title_en, u.name AS agent FROM leads ld LEFT JOIN listings l ON l.id=ld.listing_id LEFT JOIN users u ON u.id=ld.assigned_to ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY ld.id DESC LIMIT 300`).all(p);
-  const agents = db.prepare('SELECT id,name FROM users WHERE active=1').all();
-  res.render('admin/leads', { title: 'Leads', rows, agents, f: req.query });
-});
-router.post('/leads/:id', (req, res) => {
-  const before = db.prepare('SELECT status FROM leads WHERE id=?').get(req.params.id);
-  db.prepare('UPDATE leads SET status=COALESCE(@status,status), assigned_to=@assigned_to, note=@note WHERE id=@id').run({ id: req.params.id, status: req.body.status || null, assigned_to: toInt(req.body.assigned_to), note: req.body.note || null });
-  // offline conversions: In progress → qualify_lead, Won → close_convert_lead (GA4 Measurement Protocol)
-  if (before && req.body.status) analytics.onLeadStatus(Number(req.params.id), before.status, req.body.status);
-  res.redirect(req.get('referer') || '/admin/leads');
-});
+// ---------- Leads / CRM (src/routes/admin-crm.js) ----------
+router.use(require('./admin-crm'));
 
 // ---------- Analytics (GA4, Google Ads, GTM, Yandex Metrika, Meta Pixel) ----------
 router.use('/analytics', adminOnly, require('./admin-analytics'));
-router.get('/leads.csv', (req, res) => {
-  const rows = db.prepare(`SELECT ld.id, ld.created_at, ld.kind, ld.status, ld.name, ld.phone, ld.email, ld.messenger, l.ref, ld.message, ld.utm_source, ld.utm_medium, ld.utm_campaign, ld.utm_term, ld.utm_content, ld.gclid, ld.fbclid, ld.page_url FROM leads ld LEFT JOIN listings l ON l.id=ld.listing_id ORDER BY ld.id DESC`).all();
-  const cols = rows[0] ? Object.keys(rows[0]) : ['id'];
-  const csv = [cols.join(','), ...rows.map(r => cols.map(c => `"${String(r[c] ?? '').replace(/"/g, '""')}"`).join(','))].join('\n');
-  res.attachment('leads.csv').type('text/csv').send('\uFEFF' + csv);
-});
+router.use('/marketing', adminOnly, require('./admin-marketing'));
 
 // ---------- Team ----------
 router.get('/users', adminOnly, (req, res) => {
@@ -365,6 +347,7 @@ router.post('/users/save', adminOnly, upload.single('photo'), async (req, res) =
   const v = { name: b.name, email: String(b.email).toLowerCase().trim(), role: b.role === 'admin' ? 'admin' : 'agent', phone: b.phone || null, whatsapp: b.whatsapp || null, line_id: b.line_id || null, languages: b.languages || null, active: b.active ? 1 : 0 };
   if (req.file) v.photo = await processImage(req.file.buffer, 'u');
   if (b.password) v.password_hash = bcrypt.hashSync(b.password, 10);
+  if (id && b.reset_2fa) security.resetTwoFactor(id);
   try {
     if (id) { v.id = id; db.prepare(`UPDATE users SET ${Object.keys(v).filter(k => k !== 'id').map(k => `${k}=@${k}`).join(',')} WHERE id=@id`).run(v); }
     else {
@@ -389,6 +372,21 @@ router.post('/users/sign-in', adminOnly, (req, res) => {
 });
 
 // ---------- Settings ----------
+// App: mobile app for the CMS (coming soon). Store links appear once STORE_* env vars are set.
+router.get('/app', (req, res) => res.render('admin/app', { title: 'App', stores: { google: process.env.APP_GOOGLE_PLAY_URL || '', apple: process.env.APP_STORE_URL || '' } }));
+// Support: vendor contacts + system info to paste into a support request. Open to every role.
+router.get('/support', (req, res) => {
+  const n = (sql) => db.prepare(sql).get().n;
+  const sys = {
+    version: require('../../package.json').version,
+    node: process.version,
+    site: process.env.BASE_URL || `${req.protocol}://${req.get('host')}`,
+    listings: n('SELECT count(*) n FROM listings'),
+    leads: n('SELECT count(*) n FROM leads'),
+    uptimeH: Math.round(process.uptime() / 360) / 10,
+  };
+  res.render('admin/support', { title: 'Support', c: require('../lib/support').supportContacts(), sys });
+});
 router.get('/settings', adminOnly, (req, res) => res.render('admin/settings', { title: 'Settings', s: getSettings() }));
 router.post('/settings', adminOnly, (req, res) => {
   const allowed = Object.keys(getSettings());

@@ -189,6 +189,16 @@ const DEFAULT_SETTINGS = {
   gtm_id: '',
   meta_pixel_id: '',
   head_code: '',
+  // General (Admin → Settings → General)
+  timezone: 'Asia/Bangkok',
+  date_format: 'DD.MM.YYYY',
+  time_format: '24h',
+  default_currency: 'THB',
+  session_hours: '12',
+  admin_per_page: '50',
+  listing_default_status: 'draft',
+  listing_default_deal: 'sale',
+  listing_default_type: 'condo',
   // SEO (Admin → SEO)
   seo_title_suffix: ' | Goodwin Properties',
   seo_noindex_filters: '1',

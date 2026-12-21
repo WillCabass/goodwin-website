@@ -129,18 +129,10 @@ async function runTurn({ settings, model, effort, system, tools, messages, emit,
   return { text, usage };
 }
 
-// ---------- exchange rates (open.er-api.com, free, no key; cached 1 h; fallback: Settings → rates) ----------
-let rates = { at: 0, base: 'THB', rates: null, source: '' };
+// ---------- exchange rates: shared with the site's currency switcher and converter (src/lib/fx.js, auto-updated daily) ----------
 async function getRates(settings = getSettings()) {
-  if (rates.rates && Date.now() - rates.at < 3600e3) return rates;
-  try {
-    const r = await fetch('https://open.er-api.com/v6/latest/THB', { signal: AbortSignal.timeout(5000) });
-    const j = await r.json();
-    if (j.result === 'success' && j.rates) { rates = { at: Date.now(), base: 'THB', rates: j.rates, source: 'open.er-api.com, updated ' + j.time_last_update_utc }; return rates; }
-  } catch {}
-  const fb = { THB: 1 };
-  for (const k of ['USD', 'EUR', 'RUB', 'CNY']) if (settings['rate_' + k]) fb[k] = Number(settings['rate_' + k]);
-  return { at: Date.now(), base: 'THB', rates: fb, source: 'site settings (manual rates)' };
+  const fx = require('./fx');
+  return { base: 'THB', rates: fx.rates(settings), source: settings.fx_updated_at ? 'open.er-api.com, updated ' + settings.fx_updated_at.slice(0, 16).replace('T', ' ') + ' UTC' : 'site settings' };
 }
 
 // ---------- knowledge for the site bot ----------
@@ -307,19 +299,23 @@ function siteTools(ctx) {
         kind: 'ai_bot', name: a.name || '', phone: a.phone || '', email: a.email || '', messenger: a.messenger || '',
         message: `[${({ enquiry: 'Enquiry', viewing: 'Viewing', valuation: 'Valuation', list_property: 'List property', callback: 'Callback' })[a.kind || 'enquiry']} · AI bot] ${a.request}`,
         listing_id: l ? l.id : ctx.listingId || null, page_url: ctx.pageUrl || '', lang: ctx.lang,
-        utm_source: ctx.utm.utm_source || 'ai-bot', utm_medium: ctx.utm.utm_medium || null, utm_campaign: ctx.utm.utm_campaign || null,
-        utm_term: ctx.utm.utm_term || null, utm_content: ctx.utm.utm_content || null, gclid: ctx.utm.gclid || null, fbclid: ctx.utm.fbclid || null, referrer: ctx.utm.referrer || null,
+        // traffic source = the visitor's first touch (CRM channel); the form "ai_bot" marks that the AI bot collected it
+        ...Object.fromEntries(UTM_KEYS.map(k => [k, ctx.utm[k] || null])),
       };
-      const info = db.prepare(`INSERT INTO leads (kind,name,phone,email,messenger,message,listing_id,page_url,lang,utm_source,utm_medium,utm_campaign,utm_term,utm_content,gclid,fbclid,referrer)
-        VALUES (@kind,@name,@phone,@email,@messenger,@message,@listing_id,@page_url,@lang,@utm_source,@utm_medium,@utm_campaign,@utm_term,@utm_content,@gclid,@fbclid,@referrer)`).run(lead);
+      const info = db.prepare(`INSERT INTO leads (kind,name,phone,email,messenger,message,listing_id,page_url,lang,${UTM_KEYS.join(',')})
+        VALUES (@kind,@name,@phone,@email,@messenger,@message,@listing_id,@page_url,@lang,${UTM_KEYS.map(k => '@' + k).join(',')})`).run(lead);
       lead.id = Number(info.lastInsertRowid); ctx.leadId = lead.id;
-      require('./notify').forwardLead(lead).catch(() => {});
+      // CRM: channel, timeline, agent, webhooks and Kommo; then Telegram (same as site forms)
+      let crm = null; try { crm = require('./crm'); } catch {}
+      (crm ? crm.onCreated(lead.id, 'AI bot').catch(e => console.error('crm:', e.message)) : Promise.resolve()).then(() => require('./notify').forwardLead(lead)).catch(() => {});
       try { require('./analytics').onLeadCreated(lead, ctx.req); } catch {}
       emit('lead', { id: lead.id });
       return { ok: true, lead_id: lead.id, note: 'Request sent. Tell the visitor an agent will contact them soon (usually within 15 minutes in working hours).' };
     } });
   return t;
 }
+
+const UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'gclid', 'fbclid', 'yclid', 'ttclid', 'msclkid', 'referrer', 'landing_url', 'agent_ref'];
 
 // ---------- admin tools ----------
 const ADMIN_MAP = `CMS SCREENS (links you can give)
@@ -478,7 +474,7 @@ async function handleSite(req, res) {
   transcript.push({ role: 'user', text: message, at: new Date().toISOString() });
 
   const utm = {};
-  for (const k of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'gclid', 'fbclid', 'referrer']) if (b[k]) utm[k] = String(b[k]).slice(0, 300);
+  for (const k of UTM_KEYS) if (b[k]) utm[k] = String(b[k]).slice(0, k === 'landing_url' ? 500 : 300);
   const ctx = { lang, settings: s, c, req, utm, pageUrl, listingId, leadId: row?.lead_id || null };
   const cards = [];
   const emit = (ev, data) => { if (ev === 'cards') cards.push(...data); send(ev, data); };

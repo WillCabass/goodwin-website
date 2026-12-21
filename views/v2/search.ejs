@@ -97,6 +97,7 @@
         </select>
       </div>
     </div>
+    <% if (alertChannels.email || alertChannels.telegram || alertChannels.line) { %><div class="al-strip"><p><%- icon('bell') %> <%= R ? 'Получайте новые объекты по этому поиску первыми' : 'Be the first to see new listings for this search' %> <span class="muted small">(<%= ['email', 'telegram', 'line'].filter(k => alertChannels[k]).map(k => k === 'email' ? 'Email' : k === 'line' ? 'LINE' : 'Telegram').join(' · ') %>)</span></p><button type="button" class="btn btn-t sm al-btn" data-alert-open><%= R ? 'Подписаться' : 'Get alerts' %></button></div><% } %>
     <div id="map" class="map" hidden data-api="/api/map<%= qs({deal, type: seoType || query.type, area: area ? area.slug : query.area, collection, lang, page: "", sort: ""}) %>" data-prefix="<%= u('/property/') %>"></div>
     <% if (result.rows.length) { %>
     <div class="grid g3" id="list"><%- include('partials/cards', { rows: result.rows }) %></div>
@@ -121,4 +122,5 @@
     <% if (area && !seoType && deal === 'sale') { let fq = []; try { fq = JSON.parse(area['faq_' + lang] || area.faq_en || '[]'); } catch {} %><%- include('partials/faq', { faqItems: fq }) %><% } %>
   </section>
 </div>
-<%- include('partials/foot', { footExtra }) %>
+<%- include('partials/alert-modal') %>
+<%- include('partials/foot', { footExtra: footExtra + '<script src="/js/buyers.js" defer></script>' }) %>
