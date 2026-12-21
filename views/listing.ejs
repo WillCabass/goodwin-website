@@ -3,7 +3,7 @@
    const areaName = lang === 'ru' ? (l.area_name_ru || l.area_name_en) : l.area_name_en;
    const pageUrl = baseUrl + u('/property/' + l.slug);
    const waText = encodeURIComponent((lang==='ru'?'Здравствуйте! Интересует объект ':'Hi! I am interested in ') + l.ref + ' ' + pageUrl);
-   const ld = { '@context': 'https://schema.org', '@type': 'RealEstateListing', name: title, url: pageUrl, datePosted: l.published_at, image: photos.slice(0,5).map(p => baseUrl + img(p.file,'lg')),
+   const ld = { '@context': 'https://schema.org', '@type': 'RealEstateListing', name: title, url: pageUrl, datePosted: l.published_at, image: photos.slice(0,5).map(p => { const s = img(p.file,'lg'); return /^https?:/.test(s) ? s : baseUrl + s; }),
      offers: { '@type': 'Offer', price: l.price_sale || l.price_rent, priceCurrency: 'THB', availability: l.status === 'published' ? 'https://schema.org/InStock' : 'https://schema.org/SoldOut' },
      about: { '@type': l.type === 'condo' ? 'Apartment' : (l.type === 'land' ? 'Landform' : 'SingleFamilyResidence'), numberOfRooms: l.bedrooms, floorSize: l.area_sqm ? { '@type': 'QuantitativeValue', value: l.area_sqm, unitCode: 'MTK' } : undefined,
        address: { '@type': 'PostalAddress', addressLocality: areaName || 'Pattaya', addressRegion: 'Chonburi', addressCountry: 'TH' }, geo: l.lat ? { '@type': 'GeoCoordinates', latitude: l.lat, longitude: l.lng } : undefined } };
@@ -35,7 +35,7 @@
       <% if (l.exclusive) { %><span class="b b-gold"><%= t.exclusive %></span><% } %>
       <% if (drop) { %><span class="b b-green"><%= t.price_drop %> −<%= Math.round((1 - l.price_sale/l.price_old)*100) %>%</span><% } %>
     </div>
-    <h1><%= title %></h1>
+    <h1><%= seo.h1 || (title) %></h1>
     <p class="loc">📍 <% if (l.project_slug) { %><a href="<%= u('/projects/' + l.project_slug) %>"><%= l.project_name %></a> · <% } %><%= areaName || 'Pattaya' %>, Pattaya · <span class="muted"><%= t.ref %> <%= l.ref %></span></p>
 
     <div class="price-block">

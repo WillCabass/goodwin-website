@@ -10,6 +10,9 @@ const { T, LANGS, CURRENCIES, DICT, d, loc } = require('./src/i18n');
 const { money, esc, json } = require('./src/lib/util');
 const { src } = require('./src/lib/images');
 const { UPLOAD_DIR } = require('./src/lib/images');
+const redirects = require('./src/lib/redirects');
+const { attachSeo } = require('./src/lib/seo-page');
+const { splitLang } = require('./src/lib/seo');
 
 const app = express();
 app.set('view engine', 'ejs');
@@ -20,6 +23,8 @@ app.disable('x-powered-by');
 const NOINDEX = /^(1|true|yes)$/i.test(process.env.NOINDEX || '');
 if (NOINDEX) app.use((req, res, next) => { res.set('X-Robots-Tag', 'noindex, nofollow'); next(); });
 app.get('/healthz', (req, res) => res.type('text/plain').send('ok'));
+redirects.seedOnce();
+app.use(redirects.middleware); // Admin → SEO → Redirects, plus trailing-slash cleanup
 
 app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 app.use(express.json({ limit: '1mb' }));
@@ -61,14 +66,21 @@ for (const lang of LANGS.slice().reverse()) {
     // same page in another language
     const rest = req.originalUrl.replace(new RegExp('^' + prefix), '') || '/';
     res.locals.altUrl = (l) => ((l === 'en' ? '' : '/' + l) + rest).replace(/\/(\?|$)/, '$1') || '/';
+    attachSeo(req, res);
     next();
   }, require('./src/routes/public'));
 }
 
 app.use((req, res) => {
   res.status(404);
-  if (!res.locals.t) { res.locals.lang = 'en'; res.locals.t = T.en; res.locals.d = (g, k, p) => d(g, k, 'en', p); res.locals.loc = (o, f) => loc(o, f, 'en'); res.locals.u = p => p; res.locals.altUrl = () => '/'; }
-  res.render('404', { title: 'Not found' });
+  const sp = splitLang(req.path, LANGS);
+  if (!res.locals.t || res.locals.lang !== sp.lang) {
+    const lang = sp.lang, prefix = lang === 'en' ? '' : '/' + lang;
+    Object.assign(res.locals, { lang, t: T[lang], d: (g, k, p) => d(g, k, lang, p), loc: (o, f) => loc(o, f, lang), u: (p = '/') => (prefix + p).replace(/\/+$/, '') || '/', altUrl: l => (l === 'en' ? '/' : '/' + l) });
+  }
+  req.seoPath = sp.path;
+  attachSeo(req, res);
+  res.render('404', { title: res.locals.lang === 'ru' ? 'Страница не найдена' : 'Page not found', robots: 'noindex, follow' });
 });
 app.use((err, req, res, next) => {
   console.error(err);

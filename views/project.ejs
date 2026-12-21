@@ -5,7 +5,7 @@
   <img src="<%= img(p.cover, 'lg') %>" alt="<%= p.name %>">
   <div class="panel">
     <span class="b b-navy"><%= t['stage_' + p.stage] %></span>
-    <h1><%= p.name %></h1>
+    <h1><%= seo.h1 || (p.name) %></h1>
     <p class="loc">📍 <a href="<%= u('/buy/' + (p.area_slug||'')) %>"><%= lang==='ru' ? (p.area_name_ru||p.area_name_en) : p.area_name_en %></a>, Pattaya</p>
     <ul class="facts compact">
       <% if (p.developer) { %><li><span><%= t.developer %></span><b><%= p.developer %></b></li><% } %>

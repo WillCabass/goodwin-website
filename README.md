@@ -38,6 +38,18 @@ Env vars: `PORT`, `SESSION_SECRET` (set in production!), `BASE_URL` (e.g. https:
 - Listings: search/filter, inline status change, edit form (EN/RU tabs, prices, auto price-drop when price decreases, auto yield, parameters, amenities, drag & drop photo upload & ordering → WebP 1600/640, video/tour, coordinates paste, SEO slug/meta, placement flags, area/project/agent, private owner contacts & notes), duplicate, delete.
 - Projects, Areas (with intro + SEO texts EN/RU), Team (admin/agent roles, photo, contacts), Settings.
 
+## SEO (`/admin/seo`)
+Everything is managed from the CMS, no code changes needed:
+- **Pages & landing URLs** — title, meta description, H1, intro, SEO text, canonical, meta robots, Open Graph, extra JSON-LD and sitemap priority for *any* public URL in EN and RU (including filter landings like `/rent/villa/east-pattaya`). Shows what the live page outputs now and a Google snippet preview.
+- **Listings / projects** — SEO block in each form (EN/RU meta, H1, noindex, canonical, OG image, JSON-LD). Changing a slug creates 301 redirects automatically.
+- **Templates** — automatic meta for listings, projects and buy/rent/area landings with `{placeholders}`; site-name suffix.
+- **Redirects 301/302** — add/edit, CSV import/export, hit counter, chains flattened. The realgoodwin.com map (`seed-data/redirects.csv.gz`) is loaded on first start.
+- **robots.txt, sitemap.xml** (hreflang, images, only non-empty landings), Google/Yandex/Bing verification, default OG image.
+- **Audit** — duplicate titles, missing RU texts, thin descriptions, listings without photos, broken redirects.
+- Priority of every field: URL override → object fields → template → built-in default. Filtered search URLs (`?beds=…`) get `noindex, follow`; `NOINDEX=1` env blocks indexing on staging.
+- schema.org: RealEstateAgent + WebSite (home), RealEstateListing, ApartmentComplex, BreadcrumbList, FAQPage (areas).
+- **AI (Claude)** — “Generate with AI” for meta/H1/SEO texts and “Translate” EN→RU in listings. Add a Claude API key in SEO → Settings (or env `ANTHROPIC_API_KEY`); output goes into the form for review.
+
 ## Structure
 ```
 server.js              app, i18n/currency middleware

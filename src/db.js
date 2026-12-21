@@ -116,6 +116,43 @@ function addColumn(table, col, type) {
 addColumn('areas', 'faq_en', "TEXT DEFAULT '[]'");
 addColumn('areas', 'faq_ru', "TEXT DEFAULT '[]'");
 
+// SEO: per-entity overrides (EN fields of listings reuse the old meta_title / meta_description columns)
+for (const [t, cols] of Object.entries({
+  listings: ['meta_title_ru', 'meta_description_ru', 'h1_en', 'h1_ru', 'canonical', 'og_image', 'schema_json'],
+  projects: ['meta_title_en', 'meta_title_ru', 'meta_description_en', 'meta_description_ru', 'h1_en', 'h1_ru', 'canonical', 'og_image', 'schema_json'],
+})) for (const c of cols) addColumn(t, c, 'TEXT');
+addColumn('listings', 'noindex', 'INTEGER DEFAULT 0');
+addColumn('projects', 'noindex', 'INTEGER DEFAULT 0');
+addColumn('projects', 'updated_at', 'TEXT');
+
+db.exec(`
+-- SEO override for any public URL (path without the language prefix, e.g. /buy/condo/jomtien)
+CREATE TABLE IF NOT EXISTS seo_pages (
+  id INTEGER PRIMARY KEY,
+  path TEXT NOT NULL,
+  lang TEXT NOT NULL,
+  title TEXT, description TEXT, h1 TEXT,
+  intro TEXT, text_html TEXT,
+  canonical TEXT, robots TEXT,
+  og_title TEXT, og_description TEXT, og_image TEXT,
+  schema_json TEXT,
+  in_sitemap INTEGER DEFAULT 1, priority REAL, changefreq TEXT,
+  updated_at TEXT DEFAULT (datetime('now')),
+  UNIQUE(path, lang)
+);
+-- 301/302 redirects; from_path is stored decoded (UTF-8), without trailing slash
+CREATE TABLE IF NOT EXISTS redirects (
+  id INTEGER PRIMARY KEY,
+  from_path TEXT UNIQUE NOT NULL,
+  to_path TEXT NOT NULL,
+  code INTEGER NOT NULL DEFAULT 301,
+  note TEXT,
+  hits INTEGER DEFAULT 0,
+  last_hit TEXT,
+  created_at TEXT DEFAULT (datetime('now'))
+);
+`);
+
 const DEFAULT_SETTINGS = {
   company_name: 'Goodwin Properties',
   tagline_en: 'Your trusted real estate partner in Pattaya',
@@ -143,6 +180,23 @@ const DEFAULT_SETTINGS = {
   gtm_id: '',
   meta_pixel_id: '',
   head_code: '',
+  // SEO (Admin → SEO)
+  seo_title_suffix: ' | Goodwin Properties',
+  seo_noindex_filters: '1',
+  seo_sitemap_listings: '1',
+  seo_sitemap_sold: '0',
+  seo_sitemap_landings: '1',
+  seo_sitemap_images: '1',
+  robots_txt: '',
+  google_site_verification: '',
+  yandex_verification: '',
+  bing_verification: '',
+  og_default_image: '',
+  twitter_site: '',
+  // AI (Claude API) for SEO texts and translations
+  anthropic_api_key: '',
+  ai_model: 'claude-opus-5-5',
+  ai_effort: 'low',
 };
 const insSetting = db.prepare('INSERT OR IGNORE INTO settings(key,value) VALUES (?,?)');
 for (const [k, v] of Object.entries(DEFAULT_SETTINGS)) insSetting.run(k, v);

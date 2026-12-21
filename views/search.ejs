@@ -8,7 +8,7 @@
 %>
 <div class="wrap crumbs"><a href="<%= u('/') %>"><%= t.home %></a> › <a href="<%= u(deal === 'rent' ? '/rent' : '/buy') %>"><%= deal === 'rent' ? t.rent : t.buy %></a><% if (seoType) { %> › <%= d('type', seoType, true) %><% } %><% if (area) { %> › <%= loc(area,'name') %><% } %></div>
 <div class="wrap search-head">
-  <h1><%= h1 %></h1>
+  <h1><%= seo.h1 || (h1) %></h1>
   <% if (intro) { %><p class="lead"><%= intro %></p><% } %>
   <div class="chips">
     <% if (!collection) { for (const k of TYPES) { %><a class="chip <%= seoType===k?'on':'' %>" href="<%= u((deal==='rent'?'/rent/':'/buy/') + k + (area ? '/' + area.slug : '')) %>"><%= d('type', k, true) %></a><% } } %>
