@@ -80,7 +80,7 @@ router.get('/agents/:code', (req, res, next) => {
   }];
   res.render('v2/agent', {
     title: R ? `${a.name}, агент по недвижимости в Паттайе` : `${a.name}, real estate agent in Pattaya`,
-    metaDescription: (R ? a.bio_ru : a.bio_en) ? SEO.plain(R ? a.bio_ru : a.bio_en, 155) : (R ? `${a.name}: объекты, языки и контакты. Напишите агенту напрямую в WhatsApp или LINE.` : `${a.name}: listings, languages and contacts. Message the agent directly on WhatsApp or LINE.`),
+    metaDescription: ((a['bio_' + lang] || a.bio_en)) ? SEO.plain((a['bio_' + lang] || a.bio_en), 155) : (R ? `${a.name}: объекты, языки и контакты. Напишите агенту напрямую в WhatsApp или LINE.` : `${a.name}: listings, languages and contacts. Message the agent directly on WhatsApp or LINE.`),
     a, listings, done, ld,
   });
 });

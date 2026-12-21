@@ -1,9 +1,9 @@
 <% const footExtra = `<script src="${asset('/js/buyers.js')}" defer></script>`;
    const R = lang === 'ru';
    const title = loc(l, 'title'); const descr = loc(l, 'description');
-   const areaName = R ? (l.area_name_ru || l.area_name_en) : l.area_name_en;
+   const areaName = (l['area_name_' + lang] || l.area_name_en);
    const pageUrl = baseUrl + u('/property/' + l.slug);
-   const waText = encodeURIComponent((R?'Здравствуйте! Интересует объект ':'Hi! I am interested in ') + l.ref + ' ' + pageUrl);
+   const waText = encodeURIComponent(tr('Hi! I am interested in ', 'Здравствуйте! Интересует объект ', 'สวัสดีครับ/ค่ะ สนใจทรัพย์รหัส ') + l.ref + ' ' + pageUrl);
    const ld = { '@context': 'https://schema.org', '@type': 'RealEstateListing', name: title, url: pageUrl, datePosted: l.published_at, image: photos.slice(0,5).map(p => baseUrl + img(p.file,'lg')),
      offers: { '@type': 'Offer', price: l.price_sale || l.price_rent, priceCurrency: 'THB', availability: l.status === 'published' ? 'https://schema.org/InStock' : 'https://schema.org/SoldOut' },
      about: { '@type': l.type === 'condo' ? 'Apartment' : (l.type === 'land' ? 'Landform' : 'SingleFamilyResidence'), numberOfRooms: l.bedrooms, floorSize: l.area_sqm ? { '@type': 'QuantitativeValue', value: l.area_sqm, unitCode: 'MTK' } : undefined,
@@ -136,7 +136,7 @@
           <a class="btn btn-l" href="https://line.me/R/ti/p/<%= encodeURIComponent((agent && agent.line_id) || settings.line_id) %>" target="_blank" rel="noopener" data-track="line">LINE</a>
           <a class="btn btn-s full2" href="tel:<%= ((agent && agent.phone) || settings.phone).replace(/\s/g,'') %>" data-track="call"><%- icon('phone') %> <%= (agent && agent.phone) || settings.phone %></a>
         </div>
-        <%- include('partials/lead-form', { leadOpts: { kind: 'viewing', listingId: l.id, title: t.book_viewing, email: false, message: (R?'Хочу посмотреть объект ':'I would like to view ') + l.ref } }) %>
+        <%- include('partials/lead-form', { leadOpts: { kind: 'viewing', listingId: l.id, title: t.book_viewing, email: false, message: tr('I would like to view ', 'Хочу посмотреть объект ', 'ต้องการนัดชมทรัพย์รหัส ') + l.ref } }) %>
         <% if (intl.video) { %><button type="button" class="btn btn-s full ix-video" data-video-open>▶ <%= R ? 'Видеопоказ онлайн' : 'Live video viewing' %> <small style="opacity:.7;font-weight:400"><%= intl.video_channels.slice(0, 3).map(x => x.replace(' video', '')).join(', ') %></small></button><% } %>
         <p class="side-note"><%- icon('shield') %><%= R ? 'Проверка документов и сопровождение сделки — бесплатно для покупателя.' : 'Title check and transaction support are free for buyers.' %></p>
       </div>

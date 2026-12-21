@@ -121,7 +121,7 @@
     </div>
 
     <% if (seoText) { %><article class="seo"><%- seoText %></article><% } %>
-    <% if (area && !seoType && deal === 'sale') { let fq = []; try { fq = JSON.parse(area['faq_' + lang] || area.faq_en || '[]'); } catch {} %><%- include('partials/faq', { faqItems: fq }) %><% } %>
+    <% if (area && !seoType && deal === 'sale') { let fq = []; try { fq = JSON.parse(area['faq_' + lang] || '[]'); } catch {} if (!fq.length) { try { fq = JSON.parse(area.faq_en || '[]'); } catch {} } %><%- include('partials/faq', { faqItems: fq }) %><% } %>
   </section>
 </div>
 <%- include('partials/alert-modal') %>

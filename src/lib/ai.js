@@ -153,4 +153,32 @@ Input (JSON):
 ${JSON.stringify(input, null, 2)}`, schema, { maxTokens: 16000, images });
 }
 
-module.exports = { enabled, seoMeta, seoPage, translate, describeListing, autofillListing, leadReply, DEFAULT_MODEL };
+
+// Interface strings of the CMS / site → another language (Admin → Settings → Languages → "Translate the rest with AI").
+// list: English strings, returns translations in the same order.
+function translateUi(list, lang) {
+  const schema = { type: 'object', additionalProperties: false, required: ['t'], properties: { t: { type: 'array', items: { type: 'string' } } } };
+  return ask(`Translate these interface strings of a real estate website and its admin panel (CMS) from English to ${LANG_NAME[lang] || lang}.
+Rules: return exactly ${list.length} strings in "t", in the same order. Short, natural UI wording used in modern apps (buttons are verbs, labels are nouns). Keep emoji, arrows (→ ←), symbols (฿ % m² ·), placeholders in {braces}, numbers, brand and product names (Goodwin, WhatsApp, LINE, Telegram, Google, Meta, Canva, Kommo, Claude, SEO, CRM, UTM, URL, JSON) unchanged. A string that starts or ends with a space, comma or dash is a fragment of a sentence: keep that punctuation. If a string is a code, a URL or a proper name, return it unchanged.${lang === 'th' ? ' Thai: polite neutral Thai used in Thai apps and property portals; no ครับ/ค่ะ in labels.' : ''}${lang === 'ru' ? ' Russian: «объект» for listing, «заявка» for lead, «Сохранить» for Save.' : ''}
+
+Strings (JSON):
+${JSON.stringify(list)}`, schema, { maxTokens: 16000 }).then(r => {
+    if (!Array.isArray(r.t) || r.t.length !== list.length) throw Object.assign(new Error('AI returned a different number of strings'), { status: 422 });
+    return r.t;
+  });
+}
+
+// Listing / project texts from one language into several at once (form suggestions, "press OK to accept").
+// fields: { title, description, meta_title, meta_description, h1 } (any subset, non-empty); to: ['ru', 'th']
+function translateFields(fields, from, to, kind = 'listing') {
+  const keys = Object.keys(fields).filter(k => String(fields[k] || '').trim());
+  const one = { type: 'object', additionalProperties: false, required: keys, properties: Object.fromEntries(keys.map(k => [k, { type: 'string' }])) };
+  const schema = { type: 'object', additionalProperties: false, required: to, properties: Object.fromEntries(to.map(l => [l, one])) };
+  return ask(`Translate this real estate ${kind === 'project' ? 'project' : 'listing'} from ${LANG_NAME[from]} into ${to.map(l => LANG_NAME[l]).join(' and ')}.
+Keep the meaning, facts, numbers, prices (฿), line breaks, bullet lines ("• ") and paragraph structure; make it read naturally for local buyers, not word-for-word. Keep project and building names in their usual spelling (Latin for Thai). meta_title stays under 60 characters, meta_description 140–160 characters. Thai: natural Thai used on Thai property portals. Russian: natural Russian used by Russian-speaking buyers in Thailand ("кондо", "Джомтьен", "Паттайя").
+
+Source (JSON):
+${JSON.stringify(Object.fromEntries(keys.map(k => [k, fields[k]])), null, 2)}`, schema, { maxTokens: 16000 });
+}
+
+module.exports = { enabled, seoMeta, seoPage, translate, translateUi, translateFields, describeListing, autofillListing, leadReply, DEFAULT_MODEL };

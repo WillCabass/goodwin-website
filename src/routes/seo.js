@@ -1,7 +1,7 @@
 // sitemap.xml and robots.txt — both controlled from Admin → SEO → Settings
 const express = require('express');
 const { db, getSettings } = require('../db');
-const { DICT, LANGS } = require('../i18n');
+const { DICT, siteLangs } = require('../i18n');
 const { src: img } = require('../lib/images');
 const { normPath } = require('../lib/seo');
 const router = express.Router();
@@ -73,7 +73,7 @@ router.get('/sitemap.xml', (req, res) => {
 
   const urls = [];
   for (const e of entries) {
-    const langs = LANGS.filter(l => {
+    const langs = siteLangs(getSettings()).filter(l => {
       const o = ov[e.path]?.[l];
       return !(o && (o.in_sitemap === 0 || /noindex/.test(o.robots || '') || (o.canonical && normPath(o.canonical) !== normPath(langPath(l, e.path)))));
     });

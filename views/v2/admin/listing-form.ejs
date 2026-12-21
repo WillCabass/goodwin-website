@@ -14,7 +14,7 @@
   </div>
 </div>
 <% if (RO) { %><div class="help-tip" style="margin:0 0 24px;border-left:3px solid var(--warn)"><b>View only.</b> <%= RO %> To change it, ask the agent or a sales manager.</div><% } else if (!P.publish) { %><div class="help-tip" style="margin:0 0 24px">You can create and edit listings, but your role can't publish them. Save as usual: a manager will check the listing and put it on the site.</div><% } %>
-<form method="post" action="/admin/listings/save" enctype="multipart/form-data" class="f" id="lform" data-dirty>
+<form method="post" action="/admin/listings/save" enctype="multipart/form-data" class="f" id="lform" data-dirty data-tr-form="listing" data-ai="<%= aiOn ? 1 : 0 %>">
   <input type="hidden" name="id" value="<%= l.id || '' %>">
   <div class="ed">
     <nav class="ed-nav" data-spy>
@@ -34,15 +34,17 @@
           <button type="button" class="btn sm" data-ai-describe><%- icon('sparkle') %> Write EN + RU + TH</button>
           <p class="hint">Fill in type, bedrooms, area, price and amenities first. AI replaces the texts in all three tabs — check them and press Save.</p>
         </details>
-        <div class="lt" data-tabs><button type="button" class="on" data-tab="en">English</button><button type="button" data-tab="ru">Русский</button><button type="button" data-tab="th">ไทย</button></div>
+        <% const TL = { ru: ['Заголовок', 'Описание'], th: ['ชื่อประกาศ', 'รายละเอียด'] }; %>
+        <div class="lt" data-tabs data-tr-tabs><button type="button" class="on" data-tab="en" translate="no">English</button><% for (const x of ['ru', 'th']) { %><button type="button" data-tab="<%= x %>" translate="no"><%= LANG_META[x].native %><i class="tr-dot" data-tr-dot="<%= x %>"></i></button><% } %></div>
         <div data-pane="en"><label><span class="lb">Title <span class="cnt-c" data-count-for="title_en" data-max="70"></span></span><input name="title_en" required value="<%= l.title_en || '' %>" placeholder="2BR sea-view condo in Riviera Jomtien" data-preview="title"></label>
           <label><span class="lb">Description</span><textarea name="description_en" rows="10"><%= l.description_en || '' %></textarea></label></div>
-        <div data-pane="ru" hidden><label><span class="lb">Заголовок</span><input name="title_ru" value="<%= l.title_ru || '' %>"></label>
-          <label><span class="lb">Описание</span><textarea name="description_ru" rows="10"><%= l.description_ru || '' %></textarea></label>
-          <% if (l.id) { %><button type="button" class="btn ghost sm" data-ai-translate="listing:<%= l.id %>" data-lang="ru"><%- icon('sparkle') %> Translate from English with AI</button><% } %></div>
-        <div data-pane="th" hidden><p class="hint">Thai texts are used for Thai property portals and feeds; they appear on the site once the Thai version is switched on.</p>
-          <label><span class="lb">ชื่อประกาศ (title)</span><input name="title_th" value="<%= l.title_th || '' %>"></label>
-          <label><span class="lb">รายละเอียด (description)</span><textarea name="description_th" rows="10"><%= l.description_th || '' %></textarea></label></div>
+        <% for (const x of ['ru', 'th']) { %>
+        <div data-pane="<%= x %>" hidden data-tr-pane="<%= x %>">
+          <%- include('_ai-translate', { x }) %>
+          <label><span class="lb" translate="no"><%= TL[x][0] %> <small>· <%= LANG_META[x].name %></small></span><input name="title_<%= x %>" value="<%= l['title_' + x] || '' %>" data-tr-field="title"></label>
+          <label><span class="lb" translate="no"><%= TL[x][1] %> <small>· <%= LANG_META[x].name %></small></span><textarea name="description_<%= x %>" rows="10" data-tr-field="description"><%= l['description_' + x] || '' %></textarea></label>
+        </div>
+        <% } %>
       </section>
 
       <section class="ed-sec" id="s-price"><h2>Price <small>THB</small></h2>
@@ -101,7 +103,7 @@
       <section class="ed-sec" id="s-seo" style="border:0"><h2>SEO</h2>
         <label><span class="lb">URL slug<i class="qh" tabindex="0" data-tip="The address of the page, e.g. /property/sea-view-condo-jomtien. Created automatically from the title; change it only before the page is indexed.">?</i></span><input name="slug" value="<%= l.slug || '' %>" placeholder="auto from title + ref"></label>
         <% if (l.id) { %><label class="sw"><input type="checkbox" name="keep_slug" checked><i></i><span>Keep current URL<small>Recommended once indexed. If you change it, a 301 from the old URL is created automatically.</small></span></label><% } %>
-        <%- include('_seo-fields', { o: l, fields: { en: { title: 'meta_title', description: 'meta_description' }, ru: { title: 'meta_title_ru', description: 'meta_description_ru' } }, urls: { en: baseUrl + '/property/' + (l.slug || '…'), ru: baseUrl + '/ru/property/' + (l.slug || '…') }, aiTarget: l.id ? 'listing:' + l.id : '' }) %>
+        <%- include('_seo-fields', { o: l, fields: { en: { title: 'meta_title', description: 'meta_description' }, ru: { title: 'meta_title_ru', description: 'meta_description_ru' }, th: { title: 'meta_title_th', description: 'meta_description_th' } }, urls: { en: baseUrl + '/property/' + (l.slug || '…'), ru: baseUrl + '/ru/property/' + (l.slug || '…'), th: baseUrl + '/th/property/' + (l.slug || '…') }, aiTarget: l.id ? 'listing:' + l.id : '' }) %>
       </section>
     </div>
 

@@ -12,7 +12,7 @@
   <% if (agents.length) { %><div class="ag-grid"><% for (const a of agents) { %>
     <a class="ag-card" href="<%= u('/agents/' + a.ref_code) %>">
       <img src="<%= img(a.photo) %>" alt="<%= a.name %>" loading="lazy">
-      <div><b><%= a.name %></b><small><%= (R ? a.title_ru : a.title_en) || (R ? 'Агент по недвижимости' : 'Property agent') %></small>
+      <div><b><%= a.name %></b><small><%= ((a['title_' + lang] || a.title_en)) || (R ? 'Агент по недвижимости' : 'Property agent') %></small>
         <% if (a.languages) { %><span class="ag-lang"><%- icon('globe') %> <%= a.languages %></span><% } %>
         <span class="ag-n"><%= a.n %> <%= R ? 'объектов' : 'listings' %><%= a.done ? ' · ' + a.done + (R ? ' сделок' : ' closed') : '' %></span></div>
     </a>

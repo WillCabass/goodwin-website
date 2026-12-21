@@ -97,7 +97,7 @@ const BASE = `
   LEFT JOIN projects pr ON pr.id = l.project_id
 `;
 const COLS = `
-  l.*, a.slug AS area_slug, a.name_en AS area_name_en, a.name_ru AS area_name_ru,
+  l.*, a.slug AS area_slug, a.name_en AS area_name_en, a.name_ru AS area_name_ru, a.name_th AS area_name_th,
   pr.slug AS project_slug, pr.name AS project_name,
   (SELECT file FROM listing_photos ph WHERE ph.listing_id = l.id ORDER BY sort, id LIMIT 1) AS cover,
   (SELECT COUNT(*) FROM listing_photos ph WHERE ph.listing_id = l.id) AS photo_count
@@ -133,7 +133,7 @@ function getListing(where, param) {
 
 function marketStats() {
   return db.prepare(`
-    SELECT a.slug, a.name_en, a.name_ru,
+    SELECT a.slug, a.name_en, a.name_ru, a.name_th,
       SUM(CASE WHEN l.deal IN ('sale','both') THEN 1 ELSE 0 END) AS n_sale,
       SUM(CASE WHEN l.deal IN ('rent','both') THEN 1 ELSE 0 END) AS n_rent,
       GROUP_CONCAT(CASE WHEN l.deal IN ('sale','both') THEN l.price_sale END) AS sale_prices,

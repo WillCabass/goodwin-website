@@ -238,7 +238,7 @@ function newMatches(row, limit = 10) {
   const since = (row.confirmed_at || row.created_at || '').replace('T', ' ').slice(0, 19);
   const { sql, params } = buildWhere(f);
   const where = (sql ? sql + ' AND ' : 'WHERE ') + `replace(COALESCE(l.published_at, l.created_at), 'T', ' ') >= @since_ AND l.status='published' AND l.id NOT IN (SELECT listing_id FROM saved_search_sent WHERE search_id=@sid_)`;
-  const rows = db.prepare(`SELECT l.*, a.slug AS area_slug, a.name_en AS area_name_en, a.name_ru AS area_name_ru,
+  const rows = db.prepare(`SELECT l.*, a.slug AS area_slug, a.name_en AS area_name_en, a.name_ru AS area_name_ru, a.name_th AS area_name_th,
       (SELECT file FROM listing_photos ph WHERE ph.listing_id = l.id ORDER BY sort, id LIMIT 1) AS cover
       ${BASE} ${where} ORDER BY COALESCE(l.published_at, l.created_at) DESC LIMIT ${limit + 1}`).all({ ...params, since_: since, sid_: row.id });
   return rows;

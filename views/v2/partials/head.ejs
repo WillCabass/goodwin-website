@@ -15,8 +15,8 @@
 <meta property="og:description" content="<%= S.ogDescription %>">
 <meta property="og:url" content="<%= S.canonical %>">
 <meta property="og:site_name" content="<%= settings.company_name %>">
-<meta property="og:locale" content="<%= lang === 'ru' ? 'ru_RU' : 'en_US' %>">
-<% for (const l of LANGS.filter(x => x !== lang)) { %><meta property="og:locale:alternate" content="<%= l === 'ru' ? 'ru_RU' : 'en_US' %>">
+<meta property="og:locale" content="<%= LANG_META[lang].locale %>">
+<% for (const l of LANGS.filter(x => x !== lang)) { %><meta property="og:locale:alternate" content="<%= LANG_META[l].locale %>">
 <% } %><meta property="og:image" content="<%= S.ogImage %>">
 <% if (/\/media\/og\//.test(S.ogImage)) { %><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:type" content="image/jpeg">
 <% } %><meta property="og:image:alt" content="<%= S.ogTitle %>">
@@ -64,7 +64,7 @@
       <select class="cur" aria-label="Currency" onchange="setCur(this.value)">
         <% for (const c of Object.keys(CURRENCIES)) { %><option value="<%= c %>" <%= c === cur ? 'selected' : '' %>><%= CURRENCIES[c] %> <%= c %></option><% } %>
       </select>
-      <% if (settings.buyer_accounts !== '0') { %><a class="ic-btn acc-ic<%= locals.buyer ? ' on' : '' %>" href="<%= u('/account') %>" aria-label="<%= lang==='ru' ? 'Личный кабинет' : 'My account' %>"><%- icon('user') %></a><% } %>
+      <% if (settings.buyer_accounts !== '0') { %><a class="ic-btn acc-ic<%= locals.buyer ? ' on' : '' %>" href="<%= u('/account') %>" aria-label="<%= tr('My account', 'Личный кабинет', 'บัญชีของฉัน') %>"><%- icon('user') %></a><% } %>
       <a class="ic-btn" href="<%= u('/favorites') %>" aria-label="<%= t.favorites %>"><%- icon('heart') %><span class="fav-count" hidden>0</span></a>
       <a class="btn btn-w sm hide-m" href="https://wa.me/<%= settings.whatsapp %>" target="_blank" rel="noopener" data-track="whatsapp"><%- icon('chat') %> WhatsApp</a>
       <button class="ic-btn burger" type="button" aria-label="Menu" data-menu><%- icon('menu') %></button>

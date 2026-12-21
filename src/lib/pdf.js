@@ -40,7 +40,7 @@ async function loadImage(ref, w, h, fit = 'cover') {
 }
 
 function listingData(slug) {
-  return db.prepare(`SELECT l.*, a.name_en AS area_name_en, a.name_ru AS area_name_ru, p.name AS project_name
+  return db.prepare(`SELECT l.*, a.name_en AS area_name_en, a.name_ru AS area_name_ru, a.name_th AS area_name_th, p.name AS project_name
     FROM listings l LEFT JOIN areas a ON a.id=l.area_id LEFT JOIN projects p ON p.id=l.project_id WHERE l.slug=?`).get(slug);
 }
 
@@ -108,7 +108,7 @@ async function listingPdf(slug, opts = {}) {
   y += 326;
 
   const title = loc(l, 'title', lang);
-  const areaName = R ? (l.area_name_ru || l.area_name_en) : l.area_name_en;
+  const areaName = (l['area_name_' + lang] || l.area_name_en);
   doc.font('B').fontSize(19).fillColor(INK).text(title, M, y, { width: CW - 190 });
   const afterTitle = doc.y;
   doc.font('R').fontSize(9.5).fillColor(MUTED).text([l.project_name, (areaName || 'Pattaya') + ', Pattaya', `${t.ref} ${l.ref}`].filter(Boolean).join('  ·  '), M, afterTitle + 4, { width: CW - 190 });
