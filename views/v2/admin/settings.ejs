@@ -1,11 +1,13 @@
 <%- include('_head', { section: 'settings' }) %>
 <%
-  const KNOWN = ['company_name','tagline_en','tagline_ru','founded','years','google_rating','google_reviews','phone','whatsapp','line_id','telegram','email','address','facebook','instagram','youtube','kommo_webhook','telegram_bot_token','telegram_chat_id','gtm_id','meta_pixel_id','head_code','rate_USD','rate_EUR','rate_RUB','rate_CNY'];
-  const extra = Object.keys(s).filter(k => !KNOWN.includes(k));
+  const KNOWN = ['company_name','tagline_en','tagline_ru','founded','years','google_rating','google_reviews','phone','whatsapp','line_id','telegram','email','address','facebook','instagram','youtube','kommo_webhook','telegram_bot_token','telegram_chat_id','gtm_id','meta_pixel_id','head_code','rate_USD','rate_EUR','rate_RUB','rate_CNY','timezone','date_format','time_format','default_currency','session_hours','admin_per_page','listing_default_status','listing_default_deal','listing_default_type'];
+  const sel = (name, label, opts, o = {}) => `<label><span class="lb">${label}</span><select name="${name}">${opts.map(([v, t]) => `<option value="${esc(v)}"${String(s[name]) === String(v) ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>${o.help ? `<span class="help">${o.help}</span>` : ''}</label>`;
+  const extra = Object.keys(s).filter(k => !KNOWN.includes(k) && !/^crm_|token|secret|api_key|_config$|_cache$/.test(k));
   const on = v => v && String(v).trim() !== '';
   const fld = (name, label, o = {}) => `<label><span class="lb">${label}${o.hint ? ` <small>· ${o.hint}</small>` : ''}</span>${o.area ? `<textarea name="${name}" rows="${o.rows || 4}" class="${o.code ? 'code' : ''}" placeholder="${esc(o.ph || '')}">${esc(s[name] ?? '')}</textarea>` : `<input name="${name}" value="${esc(s[name] ?? '')}" placeholder="${esc(o.ph || '')}"${o.type ? ` type="${o.type}"` : ''}>`}${o.help ? `<span class="help">${o.help}</span>` : ''}</label>`;
   const TABS = [
-    ['main', 'Main', 'home', true],
+    ['general', 'General', 'grid', true],
+    ['main', 'Company', 'home', true],
     ['contacts', 'Contacts', 'phone', on(s.phone) && on(s.whatsapp)],
     ['forms', 'Forms & leads', 'inbox', on(s.kommo_webhook) || on(s.telegram_bot_token)],
     ['analytics', 'Analytics', 'trend', !!s.analytics_config],
@@ -15,7 +17,7 @@
   ];
 %>
 <div class="phd">
-  <div><h1>Site settings</h1><p>Company details, contacts, lead routing, analytics and code. Changes apply to the whole site right after saving.</p></div>
+  <div><h1>Settings</h1><p>General CMS settings, company details, contacts, lead routing, analytics and code. Changes apply right after saving.</p></div>
   <div class="acts"><a class="btn ghost" href="/" target="_blank"><%- icon('external') %> Open site</a></div>
 </div>
 <form method="post" class="f" data-dirty data-settings>
@@ -24,8 +26,31 @@
     <% for (const [k, lbl, ic, ok] of TABS) { %><a href="#<%= k %>" data-set-tab="<%= k %>"><%- icon(ic) %><%= lbl %><span class="dot <%= ok ? '' : 'off' %>" title="<%= ok ? 'Configured' : 'Not configured' %>"></span></a><% } %>
   </nav>
   <div>
-    <section class="set-pane" data-set-pane="main">
-      <h2>Main</h2><p class="sub">How the company is named and presented across the site and in search results.</p>
+    <section class="set-pane" data-set-pane="general">
+      <h2>General</h2><p class="sub">Basic settings of the CMS: time, formats, defaults for new objects and how long you stay signed in.</p>
+      <div class="set-sec"><h3>Time & dates</h3><p>All dates in the CMS (leads, listings, the dashboard) are shown in this time zone and format.</p>
+        <div class="g2"><%- sel('timezone', 'Time zone', TIMEZONES.map(z => [z, z.replace('_', ' ') + ' · now ' + fmtDate(new Date(), 'time') ])) %>
+        <%- sel('date_format', 'Date format', DATE_FORMATS.map(f => [f, f + '  →  ' + fmtDate(new Date(), 'date') ])) %></div>
+        <div class="g2"><%- sel('time_format', 'Time format', [['24h', '24-hour · 18:30'], ['12h', '12-hour · 6:30 PM']]) %>
+        <label><span class="lb">Right now</span><input value="<%= fmtDate(new Date()) %>" disabled><span class="help">Save to see the new format here.</span></label></div>
+      </div>
+      <div class="set-sec"><h3>Currency</h3><p>Prices are always stored in Thai baht. This is the currency a visitor sees first; they can switch it in the header.</p>
+        <div class="g2"><%- sel('default_currency', 'Default currency on the website', Object.keys(CURRENCIES).map(c => [c, CURRENCIES[c] + ' ' + c])) %></div>
+      </div>
+      <div class="set-sec"><h3>New listings</h3><p>What a new listing starts with when you press “Add listing”.</p>
+        <div class="g3"><%- sel('listing_default_status', 'Status', [['draft', 'Draft · hidden until published'], ['published', 'Published at once']]) %>
+        <%- sel('listing_default_deal', 'Deal', [['sale', 'Sale'], ['rent', 'Rent'], ['both', 'Sale + rent']]) %>
+        <%- sel('listing_default_type', 'Type', TYPES.map(k => [k, k.charAt(0).toUpperCase() + k.slice(1)])) %></div>
+        <div class="g2"><%- sel('admin_per_page', 'Listings per page in the CMS', [['25', '25'], ['50', '50'], ['100', '100'], ['200', '200']]) %></div>
+      </div>
+      <div class="set-sec"><h3>Sign-in</h3><p>After this much time without activity you are signed out automatically. Shorter is safer on shared computers.</p>
+        <div class="g2"><%- sel('session_hours', 'Keep me signed in', [['2', '2 hours'], ['8', '8 hours (a work day)'], ['12', '12 hours'], ['24', '1 day'], ['168', '1 week'], ['720', '30 days']]) %></div>
+        <p class="help">Theme (light / dark) and “Sign out” are in the menu under your avatar, top right. Password and two-step login are in Team → Sign-in options.</p>
+      </div>
+    </section>
+
+    <section class="set-pane" data-set-pane="main" hidden>
+      <h2>Company</h2><p class="sub">How the company is named and presented across the site and in search results.</p>
       <div class="set-sec"><h3>Company</h3><p>Shown in the page titles, footer and structured data.</p>
         <%- fld('company_name', 'Company name') %>
         <div class="g2"><%- fld('tagline_en', 'Tagline EN', { help: 'Title of the home page in search results' }) %><%- fld('tagline_ru', 'Tagline RU') %></div>
@@ -50,12 +75,12 @@
     <section class="set-pane" data-set-pane="forms" hidden>
       <h2>Forms & leads</h2><p class="sub">Where leads from all site forms go. Every lead is always saved in Leads; the services below get a copy instantly.</p>
       <div class="svc-list">
-        <a class="svc" href="#kommo" data-jump><span class="lg" style="background:#4C8BF5">K</span><span><b>Kommo / webhook</b><small class="<%= on(s.kommo_webhook) ? 'on' : 'off' %>"><%= on(s.kommo_webhook) ? '● Connected' : 'Not connected' %></small></span></a>
+        <a class="svc" href="/admin/crm/integrations"><span class="lg" style="background:#4C8BF5">K</span><span><b>Kommo / webhook</b><small class="off"><%= 'CRM → Integrations' %></small></span></a>
         <a class="svc" href="#tg" data-jump><span class="lg" style="background:#2AABEE">T</span><span><b>Telegram bot</b><small class="<%= on(s.telegram_bot_token) && on(s.telegram_chat_id) ? 'on' : 'off' %>"><%= on(s.telegram_bot_token) && on(s.telegram_chat_id) ? '● Connected' : 'Not connected' %></small></span></a>
         <a class="svc" href="/admin/leads"><span class="lg" style="background:#111">G</span><span><b>Goodwin CMS</b><small class="on">● Always on</small></span></a>
       </div>
-      <div class="set-sec" id="kommo"><h3>Webhook · Kommo, Make, Zapier, n8n</h3><p>Every lead is POSTed as JSON: name, phone, email, messenger, message, listing_ref, price, page_url, utm_*, gclid, fbclid.</p>
-        <%- fld('kommo_webhook', 'Webhook URL', { ph: 'https://…' }) %>
+      <div class="set-sec" id="kommo"><h3>Kommo, Bitrix24, webhooks and API</h3><p>CRM connections moved to their own page with step-by-step guides: Kommo in both directions, webhooks for Make / Zapier / n8n / Bitrix24, an API for any CRM and Google Ads offline conversions.</p>
+        <a class="btn ghost" href="/admin/crm/integrations">Open CRM → Integrations</a>
       </div>
       <div class="set-sec" id="tg"><h3>Telegram notifications</h3><p>Create a bot with @BotFather, add it to your team chat and paste the token and chat ID.</p>
         <div class="g2"><%- fld('telegram_bot_token', 'Bot token') %><%- fld('telegram_chat_id', 'Chat ID', { ph: '-100…' }) %></div>

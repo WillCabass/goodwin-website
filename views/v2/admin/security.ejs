@@ -1,0 +1,88 @@
+<%- include('_head', { section: 'security' }) %>
+<%
+  const prov = id => providers[id] || id;
+  const confirmField = (name) => hasPassword
+    ? `<label><span class="lb">Current password <small>· to confirm it's you</small></span><input name="current_password" type="password" required autocomplete="current-password"></label>`
+    : (u.totp_secret ? `<label><span class="lb">Code from the authenticator app <small>· to confirm it's you</small></span><input name="confirm_code" inputmode="numeric" autocomplete="one-time-code" required placeholder="123 456"></label>` : '');
+%>
+<div class="phd">
+  <div><h1>Security</h1><p>Your own login: email, password and two-step sign-in. Changes apply only to your account (<%= u.email %>).</p></div>
+</div>
+<% if (forced) { %><div class="box warn" style="margin-bottom:28px"><b>Your company requires two-step sign-in.</b> Turn it on below to continue using the CMS. It takes 2 minutes and a phone.</div><% } %>
+<% if (error) { %><div class="box warn" style="margin-bottom:28px;border-color:rgba(226,70,63,.5);background:rgba(226,70,63,.06);color:var(--bad)"><%= error %></div><% } %>
+
+<% if (backup) { %>
+<section class="box" style="margin-bottom:36px;border-color:var(--ink)">
+  <h2 style="margin:0 0 6px">Save your backup codes now</h2>
+  <p class="muted" style="margin:0 0 14px">If you lose your phone, each code lets you sign in once instead of the app code. This is the only time they are shown. Print them, or keep them in a password manager.</p>
+  <pre class="codes" id="bk"><%= backup.join('\n') %></pre>
+  <p><button type="button" class="btn ghost sm" data-copy-el="bk"><%- icon('copy') %> Copy codes</button> <button type="button" class="btn ghost sm" onclick="window.print()">Print</button></p>
+</section>
+<% } %>
+
+<div class="cols even">
+<div>
+  <section class="blk" id="twofa"><div class="blk-h"><h2>Two-step sign-in</h2><span class="st <%= u.totp_secret ? 'st-published' : 'st-draft' %>"><%= u.totp_secret ? 'On' : 'Off' %></span></div>
+  <% if (u.totp_secret) { %>
+    <p>After your password (or Google / LINE / Microsoft) the CMS asks for a 6-digit code from the app on your phone. Even if someone learns your password, they cannot get in without your phone.</p>
+    <p class="muted small">Turned on <%= u.totp_enabled_at ? fmtDate(u.totp_enabled_at, 'date') : '' %> · backup codes left: <b><%= backupLeft %></b><%= backupLeft <= 2 ? ' — create new ones' : '' %></p>
+    <form method="post" action="/admin/security/2fa/backup" class="f" style="margin-top:22px">
+      <label><span class="lb">Code from the app</span><input name="confirm_code" inputmode="numeric" autocomplete="one-time-code" required placeholder="123 456"></label>
+      <p><button class="btn ghost">New backup codes</button>
+      <% if (!required) { %><button class="btn danger" formaction="/admin/security/2fa/disable" onclick="return confirm('Turn off two-step sign-in?')">Turn off</button><% } %></p>
+      <% if (required) { %><p class="help">Your company requires two-step sign-in, so it cannot be turned off. Lost your phone? Ask an admin to reset it in Team.</p><% } %>
+    </form>
+  <% } else if (setup) { %>
+    <ol class="steps">
+      <li>Install <b>Google Authenticator</b> on your phone (<a href="https://apps.apple.com/app/google-authenticator/id388497605" target="_blank" rel="noopener">iPhone</a> · <a href="https://play.google.com/store/apps/details?id=com.google.android.apps.authenticator2" target="_blank" rel="noopener">Android</a>). Microsoft Authenticator, 1Password or Authy work too.</li>
+      <li>In the app press <b>+</b> → <b>Scan a QR code</b> and point the camera at this code:
+        <div class="qr"><%- setup.qr %></div>
+        <span class="muted small">Can't scan? Choose “Enter a setup key” and type: <code id="sk"><%= setup.secret %></code> <button type="button" class="btn ghost sm" data-copy-el="sk">Copy</button></span></li>
+      <li>The app now shows a 6-digit code that changes every 30 seconds. Type the current code here:
+        <form method="post" action="/admin/security/2fa/enable" class="f" style="margin-top:12px">
+          <label><span class="lb">6-digit code</span><input name="code" inputmode="numeric" autocomplete="one-time-code" required autofocus placeholder="123 456" maxlength="7"></label>
+          <p><button class="btn acc"><%- icon('shield') %> Turn on</button> <button class="btn ghost" formaction="/admin/security/2fa/cancel" formnovalidate>Cancel</button></p>
+        </form></li>
+    </ol>
+  <% } else { %>
+    <p>Protect your account with a second step: after the password the CMS asks for a 6-digit code from <b>Google Authenticator</b> on your phone. Recommended for everyone, especially admins.</p>
+    <form method="post" action="/admin/security/2fa/start"><button class="btn acc"><%- icon('shield') %> Set up two-step sign-in</button></form>
+  <% } %>
+  </section>
+
+  <section class="blk"><div class="blk-h"><h2>Linked accounts</h2></div>
+    <% if (identities.length) { %><div class="rows">
+      <% for (const i of identities) { %><div class="row"><span class="ava"><%= prov(i.provider).slice(0, 1) %></span><div class="tt"><h3><%= prov(i.provider) %></h3><div class="meta"><span><%= i.email %></span><span>linked <%= i.created_at ? fmtDate(i.created_at, 'date') : '' %></span></div></div>
+        <form method="post" action="/admin/security/unlink" class="ra" onsubmit="return confirm('Unlink <%= prov(i.provider) %>?')"><input type="hidden" name="provider" value="<%= i.provider %>"><button class="btn ghost sm">Unlink</button></form></div><% } %>
+    </div><% } else { %><p class="muted">None yet. When “Continue with Google / LINE / Microsoft” is turned on, signing in with an account that has your email links it here automatically.</p><% } %>
+  </section>
+</div>
+<div>
+  <section class="blk"><div class="blk-h"><h2><%= hasPassword ? 'Change password' : 'Set a password' %></h2></div>
+    <% if (!hasPassword) { %><p class="muted small">You sign in with Google / LINE / Microsoft. A password lets you sign in with your email too.</p><% } %>
+    <form method="post" action="/admin/security/password" class="f">
+      <input type="email" name="username" value="<%= u.email %>" autocomplete="username" hidden>
+      <%- confirmField() %>
+      <label><span class="lb">New password <small>· at least 8 characters</small></span><input name="new_password" type="password" minlength="8" required autocomplete="new-password"></label>
+      <label><span class="lb">New password again</span><input name="new_password2" type="password" minlength="8" required autocomplete="new-password"></label>
+      <button class="btn acc"><%- icon('save') %> <%= hasPassword ? 'Change password' : 'Set password' %></button>
+    </form>
+  </section>
+  <section class="blk"><div class="blk-h"><h2>Email</h2></div>
+    <p class="muted small">Your login and where the CMS identifies you. Linked Google / LINE / Microsoft accounts keep working after the change.</p>
+    <form method="post" action="/admin/security/email" class="f">
+      <label><span class="lb">Email</span><input name="email" type="email" required value="<%= u.email %>" autocomplete="email"></label>
+      <%- confirmField() %>
+      <button class="btn acc"><%- icon('save') %> Change email</button>
+    </form>
+  </section>
+</div>
+</div>
+<script>
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-copy-el]'); if (!b) return;
+  const t = document.getElementById(b.dataset.copyEl).textContent.replace(/ /g, b.dataset.copyEl === 'sk' ? '' : ' ');
+  navigator.clipboard.writeText(t).then(() => { const o = b.innerHTML; b.textContent = 'Copied ✓'; setTimeout(() => { b.innerHTML = o; }, 1500); });
+});
+</script>
+<%- include('_foot') %>

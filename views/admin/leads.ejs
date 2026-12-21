@@ -10,7 +10,7 @@
   <td class="nowrap small"><%= l.created_at.slice(0,16) %></td>
   <td><b><%= l.name || '—' %></b><br><a href="tel:<%= l.phone %>"><%= l.phone %></a><% if (l.phone) { %> · <a href="https://wa.me/<%= (l.phone||'').replace(/\D/g,'') %>" target="_blank">WA</a><% } %><br><span class="muted small"><%= l.email || '' %> <%= l.messenger ? '· prefers ' + l.messenger : '' %></span></td>
   <td><%= l.kind %><% if (l.ref) { %><br><a href="/admin/listings/<%= l.listing_id %>"><%= l.ref %></a><% } %></td>
-  <td class="msg"><%= l.message || '' %></td>
+  <td class="msg"><%= l.message || '' %><br><a class="small" href="/admin/ai/reply?lead=<%= l.id %>">✨ AI reply draft</a></td>
   <td class="small"><b><%= l.utm_source || (l.gclid ? 'google' : (l.fbclid ? 'facebook' : 'direct')) %></b><%= l.utm_medium ? ' / ' + l.utm_medium : '' %><br><span class="muted"><%= l.utm_campaign || '' %><%= l.utm_term ? ' · ' + l.utm_term : '' %></span><% if (l.gclid) { %><br><span class="muted">gclid ✓</span><% } %><% if (l.forwarded) { %><br><span class="muted">→ <%= l.forwarded %></span><% } %></td>
   <td><form method="post" action="/admin/leads/<%= l.id %>" class="lead-upd">
     <select name="status" class="st-sel st-<%= l.status %>"><% for (const s of ['new','in_progress','won','lost','spam']) { %><option <%= l.status===s?'selected':'' %>><%= s %></option><% } %></select>

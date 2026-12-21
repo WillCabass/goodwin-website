@@ -122,6 +122,9 @@ for (const [t, cols] of Object.entries({
   projects: ['meta_title_en', 'meta_title_ru', 'meta_description_en', 'meta_description_ru', 'h1_en', 'h1_ru', 'canonical', 'og_image', 'schema_json'],
 })) for (const c of cols) addColumn(t, c, 'TEXT');
 addColumn('listings', 'noindex', 'INTEGER DEFAULT 0');
+// Thai texts (AI → EN/RU/TH descriptions; used by portals/feeds, shown on the site once Thai is enabled)
+addColumn('listings', 'title_th', 'TEXT');
+addColumn('listings', 'description_th', 'TEXT');
 addColumn('projects', 'noindex', 'INTEGER DEFAULT 0');
 addColumn('projects', 'updated_at', 'TEXT');
 
@@ -186,6 +189,16 @@ const DEFAULT_SETTINGS = {
   gtm_id: '',
   meta_pixel_id: '',
   head_code: '',
+  // General (Admin → Settings → General)
+  timezone: 'Asia/Bangkok',
+  date_format: 'DD.MM.YYYY',
+  time_format: '24h',
+  default_currency: 'THB',
+  session_hours: '12',
+  admin_per_page: '50',
+  listing_default_status: 'draft',
+  listing_default_deal: 'sale',
+  listing_default_type: 'condo',
   // SEO (Admin → SEO)
   seo_title_suffix: ' | Goodwin Properties',
   seo_noindex_filters: '1',

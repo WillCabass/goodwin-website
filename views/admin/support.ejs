@@ -1,0 +1,15 @@
+<%- include('_head') %>
+<h1>Support</h1>
+<section class="card"><h2><%= c.name %></h2>
+  <p>We speak <%= c.languages %>.<% if (c.hours) { %> Working hours: <%= c.hours %>.<% } %></p>
+  <ul>
+    <% if (c.whatsapp) { %><li>WhatsApp: <a href="https://wa.me/<%= c.whatsapp %>" target="_blank" rel="noopener"><%= c.phone %></a></li><% } %>
+    <% if (c.line) { %><li>LINE: <a href="https://line.me/ti/p/~<%= c.line %>" target="_blank" rel="noopener"><%= c.line %></a></li><% } %>
+    <% if (c.telegram) { %><li>Telegram: <a href="https://t.me/<%= c.telegram %>" target="_blank" rel="noopener">@<%= c.telegram %></a></li><% } %>
+    <% if (c.tel) { %><li>Phone: <a href="tel:<%= c.tel %>"><%= c.phone %></a></li><% } %>
+    <% if (c.email) { %><li>Email: <a href="mailto:<%= c.email %>"><%= c.email %></a></li><% } %>
+    <li>Office: <%= c.address %></li>
+  </ul>
+  <p>System: <%= sys.site %> · v<%= sys.version %> · <%= sys.listings %> listings · <%= sys.leads %> leads</p>
+</section>
+<%- include('_foot') %>

@@ -146,6 +146,22 @@ module.exports = {
       steps: ['Нажмите <b>＋ Add a bot</b>, выберите сервис и вставьте его код установки. Подсказка покажет, где взять код в этом сервисе.', 'Выберите, где показывать: страницы, язык сайта, устройства, задержку. Отметьте <b>Show on the site</b> и нажмите <b>Save</b>.', 'Чтобы заявки из бота попадали в <a href="/admin/leads">Leads</a> (и в Kommo/Telegram), создайте токен в блоке <b>Leads from bots</b> и добавьте в бота шаг JSON API / External Request — инструкция справа.'],
       tips: ['Бота можно выключить и включить одним кликом в списке — код удалять не нужно.', 'Переезжаете на другой сайт? <b>Download JSON</b> здесь и <b>Import</b> там.'] },
   },
+  'ai-bulk': {
+    en: { what: 'AI writes titles and descriptions in English, Russian and Thai for many listings at once, in the background.',
+      steps: ['Choose what to do: add missing Russian/Thai texts or rewrite short English descriptions.', 'Start with 10–20 listings, then open a few and check them.', 'Run the rest. You can close the page — the work continues on the server.'],
+      tips: ['Only empty fields are filled, so texts written by your team stay as they are.', 'For one listing use the ✨ button in the listing form instead.'] },
+    ru: { what: 'AI пишет заголовки и описания на английском, русском и тайском сразу для многих объектов, в фоне.',
+      steps: ['Выберите, что сделать: добавить недостающие русские/тайские тексты или переписать короткие английские описания.', 'Начните с 10–20 объектов, потом откройте несколько и проверьте.', 'Запустите остальные. Страницу можно закрыть — работа продолжится на сервере.'],
+      tips: ['Заполняются только пустые поля, поэтому тексты вашей команды остаются как есть.', 'Для одного объекта используйте кнопку ✨ в карточке объекта.'] },
+  },
+  'ai-reply': {
+    en: { what: 'Claude drafts the first answer to this lead: in the client’s language, with similar listings and questions to qualify the client.',
+      steps: ['Choose the channel (WhatsApp, LINE, email…) and the tone, press <b>Write a reply</b>.', 'Read and edit the text — you are responsible for what is sent.', 'Press <b>Open in WhatsApp</b> / LINE / email, or <b>Copy</b>.'],
+      tips: ['Not happy? Press <b>Write another version</b>.', 'AI uses only facts from the lead and the listings — check prices and availability anyway.'] },
+    ru: { what: 'Claude пишет черновик первого ответа на заявку: на языке клиента, с похожими объектами и уточняющими вопросами.',
+      steps: ['Выберите канал (WhatsApp, LINE, email…) и тон, нажмите <b>Write a reply</b>.', 'Прочитайте и поправьте текст — отправляете вы.', 'Нажмите <b>Open in WhatsApp</b> / LINE / email или <b>Copy</b>.'],
+      tips: ['Не понравилось? Нажмите <b>Write another version</b>.', 'AI использует только факты из заявки и объектов — но цены и наличие всё равно проверьте.'] },
+  },
   setup: {
     en: { what: 'Everything to set up once, in order. Green ✓ — done. Open a step to see exactly what to click.',
       steps: ['Go from top to bottom. Steps marked “optional” can be skipped.', 'Values with a <b>Copy</b> button are already filled in for your site — just copy and paste them.'],

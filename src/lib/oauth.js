@@ -10,6 +10,7 @@
 //   AUTH_ALLOWED_DOMAINS   comma-separated, e.g. "realgoodwin.com"
 //   AUTH_ALLOWED_EMAILS    comma-separated, e.g. "owner@gmail.com"
 //   AUTH_DEFAULT_ROLE      agent | admin
+//   AUTH_REQUIRE_2FA       (empty) | admins | all   — two-step sign-in required (src/routes/admin-security.js)
 const crypto = require('crypto');
 const { db, getSettings, setSetting } = require('../db');
 
@@ -88,6 +89,7 @@ const POLICY_FIELDS = {
   auth_allowed_domains: 'AUTH_ALLOWED_DOMAINS',
   auth_allowed_emails: 'AUTH_ALLOWED_EMAILS',
   auth_default_role: 'AUTH_DEFAULT_ROLE',
+  auth_require_2fa: 'AUTH_REQUIRE_2FA', // '' | admins | all  (Admin → Security)
 };
 
 // Linked external accounts. One CMS user can link several providers.
@@ -113,6 +115,7 @@ function policy(s = getSettings()) {
     domains: list(raw.auth_allowed_domains),
     emails: list(raw.auth_allowed_emails),
     defaultRole: raw.auth_default_role === 'admin' ? 'admin' : 'agent',
+    require2fa: ['admins', 'all'].includes(raw.auth_require_2fa) ? raw.auth_require_2fa : '',
     raw, fromEnv,
   };
 }

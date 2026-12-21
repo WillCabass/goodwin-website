@@ -146,4 +146,136 @@ router.post('/bots/token', adminOnly, (req, res) => {
   res.redirect('/admin/ai/bots#api');
 });
 
+// ---------- AI: listing texts EN / RU / TH at once ----------
+// Uses the current form values (works for unsaved listings too); nothing is saved here.
+function describeFacts(f) {
+  const n = v => (v === '' || v == null ? undefined : Number(v));
+  const area = f.area_id ? db.prepare('SELECT name_en, name_ru FROM areas WHERE id=?').get(f.area_id) : null;
+  const proj = f.project_id ? db.prepare('SELECT name, developer, completion_year, floors, facilities FROM projects WHERE id=?').get(f.project_id) : null;
+  const amen = [].concat(f.amenities || []).filter(Boolean);
+  const d = (g, k) => (k && DICT[g] && DICT[g][k] ? DICT[g][k].en : k || undefined);
+  return {
+    deal: f.deal, type: d('type', f.type), bedrooms: n(f.bedrooms), bathrooms: n(f.bathrooms), size_sqm: n(f.area_sqm), land_sqm: n(f.land_sqm),
+    floor: n(f.floor), floors_in_building: n(f.floors_total), view: f.view || undefined, furnished: f.furnished || undefined,
+    ownership: f.deal === 'rent' ? undefined : d('ownership', f.ownership), pet_friendly: f.pet_friendly ? true : undefined,
+    price_thb: f.deal === 'rent' ? undefined : n(f.price_sale), rent_thb_per_month: n(f.price_rent),
+    amenities: amen.map(a => d('amenity', a)), area: area ? area.name_en : undefined, city: 'Pattaya',
+    project: proj ? { name: proj.name, developer: proj.developer || undefined, completion_year: proj.completion_year || undefined, floors: proj.floors || undefined, facilities: JSON.parse(proj.facilities || '[]') } : undefined,
+    current_title_en: f.title_en || undefined, current_description_en: SEO.plain(f.description_en || '', 3000) || undefined,
+    current_title_ru: f.title_ru || undefined, current_description_ru: SEO.plain(f.description_ru || '', 3000) || undefined,
+    agent_notes: f.ai_notes || undefined,
+  };
+}
+router.post('/describe', express.json({ limit: '1mb' }), async (req, res) => {
+  try {
+    const f = (req.body && req.body.form) || {};
+    if (!f.type && !f.title_en && !f.description_en && !f.ai_notes) throw Object.assign(new Error('Fill in at least the type, bedrooms and area, or write a few notes'), { status: 400 });
+    res.json({ ok: true, ...(await ai.describeListing(describeFacts(f))) });
+  } catch (e) { res.status(e.status && e.status < 600 ? e.status : 500).json({ ok: false, error: e.message }); }
+});
+
+// ---------- AI: draft reply to a lead (UI: lead card in CRM; fallback page /admin/ai/reply?lead=ID) ----------
+const STATUS_TXT = { published: 'available', reserved: 'reserved', sold: 'sold', rented: 'rented out', draft: 'not published' };
+function listingBrief(l, base) {
+  return { id: l.id, ref: l.ref, title: l.title_en, title_ru: l.title_ru || undefined, deal: l.deal, type: l.type, bedrooms: l.bedrooms, size_sqm: l.area_sqm,
+    price_thb: l.price_sale || undefined, rent_thb_month: l.price_rent || undefined, area: l.area_en, status: STATUS_TXT[l.status] || l.status, url: base + '/property/' + l.slug };
+}
+function replyContext(leadId, base, channel, tone) {
+  const lead = db.prepare('SELECT * FROM leads WHERE id=?').get(leadId);
+  if (!lead) throw Object.assign(new Error('Lead not found'), { status: 404 });
+  const q = `SELECT l.*, a.name_en AS area_en FROM listings l LEFT JOIN areas a ON a.id=l.area_id`;
+  const listing = lead.listing_id ? db.prepare(q + ' WHERE l.id=?').get(lead.listing_id) : null;
+  let similar = [];
+  if (listing) {
+    similar = db.prepare(q + ` WHERE l.status='published' AND l.id<>? AND l.deal=? AND l.type=? AND ABS(l.bedrooms-?)<=1
+      ORDER BY (l.area_id IS ?) DESC, ABS(COALESCE(l.price_sale,l.price_rent,0) - ?) LIMIT 5`).all(listing.id, listing.deal, listing.type, listing.bedrooms || 0, listing.area_id, listing.price_sale || listing.price_rent || 0);
+  } else {
+    similar = db.prepare(q + ` WHERE l.status='published' ORDER BY l.featured DESC, l.views DESC LIMIT 5`).all();
+  }
+  const s = getSettings();
+  const agent = db.prepare('SELECT name, phone, whatsapp, line_id FROM users WHERE id=?').get(lead.assigned_to || (listing && listing.agent_id) || 0);
+  const ctx = {
+    channel, tone,
+    lead: { name: lead.name || undefined, message: lead.message || undefined, form: lead.kind, preferred_messenger: lead.messenger || undefined, lang: lead.lang || undefined, created_at: lead.created_at, page: lead.page_url || undefined },
+    listing: listing ? listingBrief(listing, base) : undefined,
+    similar: similar.map(l => listingBrief(l, base)),
+    agent: { name: agent ? agent.name : (s.company_name || 'Goodwin Properties') + ' team', phone: (agent && agent.phone) || s.phone || undefined },
+    company: { name: s.company_name || 'Goodwin Properties', phone: s.phone || undefined, whatsapp: s.whatsapp || undefined, website: base },
+  };
+  return { lead, ctx };
+}
+async function leadReply(req) {
+  const b = { ...req.query, ...(req.body || {}) };
+  const ld = db.prepare('SELECT phone, email, messenger FROM leads WHERE id=?').get(parseInt(b.lead_id || b.lead, 10)) || {};
+  const m = ld.messenger || '';
+  const channel = ['whatsapp', 'line', 'telegram', 'email', 'sms'].includes(b.channel) ? b.channel
+    : /line/i.test(m) ? 'line' : /telegram/i.test(m) ? 'telegram' : !ld.phone && ld.email ? 'email' : 'whatsapp';
+  const tone = ['friendly', 'formal', 'short'].includes(b.tone) ? b.tone : 'friendly';
+  const { lead, ctx } = replyContext(parseInt(b.lead_id || b.lead, 10), res_base(req), channel, tone === 'short' ? 'friendly, very short (max 60 words)' : tone);
+  const out = await ai.leadReply(ctx);
+  const byRef = new Map(ctx.similar.concat(ctx.listing ? [ctx.listing] : []).map(x => [String(x.ref), x]));
+  const suggested = (out.suggested_refs || []).map(r => byRef.get(String(r))).filter(Boolean);
+  return { lead, channel, out, suggested };
+}
+const res_base = req => process.env.BASE_URL || `${req.protocol}://${req.get('host')}`;
+router.post('/lead-reply', express.json(), async (req, res) => {
+  try {
+    const { channel, out, suggested } = await leadReply(req);
+    res.json({ ok: true, channel, lang: out.lang, subject: out.subject || undefined, text: out.text,
+      suggested_listing_ids: suggested.map(x => x.id), suggested: suggested.map(x => ({ id: x.id, ref: x.ref, title: x.title, url: x.url })) });
+  } catch (e) { res.status(e.status && e.status < 600 ? e.status : 500).json({ ok: false, error: e.message }); }
+});
+router.get('/reply', async (req, res) => {
+  const lead = db.prepare('SELECT * FROM leads WHERE id=?').get(req.query.lead);
+  if (!lead) return res.status(404).send('Lead not found');
+  let r = null, error = null;
+  if (req.query.go) { try { r = await leadReply(req); } catch (e) { error = e.message; } }
+  res.render('admin/ai-reply', { title: 'Leads', lead, r, error, q: req.query, aiOn: ai.enabled() });
+});
+
+// ---------- AI: bulk texts for many listings ----------
+// Fills only EMPTY fields (EN description, RU, TH) — never overwrites text a person wrote. Runs in the background.
+const bulk = { running: false, done: 0, total: 0, errors: 0, last: '', started: null, stop: false };
+function bulkQuery(kind) {
+  const w = { ru: "(l.title_ru IS NULL OR l.title_ru='' OR l.description_ru IS NULL OR l.description_ru='')",
+    th: "(l.title_th IS NULL OR l.title_th='' OR l.description_th IS NULL OR l.description_th='')",
+    short: "(l.description_en IS NULL OR LENGTH(l.description_en) < 300)" }[kind] || '1=0';
+  return `FROM listings l WHERE l.status IN ('published','reserved') AND ${w}`;
+}
+router.get('/bulk', adminOnly, (req, res) => {
+  const counts = Object.fromEntries(['short', 'ru', 'th'].map(k => [k, db.prepare('SELECT COUNT(*) n ' + bulkQuery(k)).get().n]));
+  res.render('admin/ai-bulk', { title: 'AI', tab: 'bulk', counts, bulk, aiOn: ai.enabled(), s: getSettings() });
+});
+router.get('/bulk/status', adminOnly, (req, res) => res.json(bulk));
+router.post('/bulk/stop', adminOnly, (req, res) => { bulk.stop = true; res.redirect('/admin/ai/bulk'); });
+router.post('/bulk/start', adminOnly, (req, res) => {
+  if (bulk.running) return res.redirect('/admin/ai/bulk');
+  if (!ai.enabled()) { flash(req, 'Add the Claude API key first'); return res.redirect('/admin/ai'); }
+  const kind = ['short', 'ru', 'th'].includes(req.body.kind) ? req.body.kind : 'ru';
+  const limit = Math.max(1, Math.min(2000, parseInt(req.body.limit, 10) || 20));
+  const ids = db.prepare('SELECT l.id ' + bulkQuery(kind) + ' ORDER BY l.views DESC, l.id DESC LIMIT ?').all(limit).map(r => r.id);
+  Object.assign(bulk, { running: true, done: 0, total: ids.length, errors: 0, last: '', started: new Date().toISOString(), stop: false, kind });
+  (async () => {
+    for (const id of ids) {
+      if (bulk.stop) break;
+      try {
+        const l = db.prepare('SELECT * FROM listings WHERE id=?').get(id);
+        const out = await ai.describeListing(describeFacts({ ...l, amenities: JSON.parse(l.amenities || '[]') }));
+        const set = {};
+        const empty = k => !String(l[k] || '').trim();
+        if (kind === 'short') { set.description_en = out.description_en; if (empty('title_en') || l.title_en === 'Untitled') set.title_en = out.title_en; }
+        for (const lg of ['ru', 'th']) for (const f of ['title', 'description']) if (empty(f + '_' + lg)) set[f + '_' + lg] = out[f + '_' + lg];
+        if (Object.keys(set).length) {
+          db.prepare(`UPDATE listings SET ${Object.keys(set).map(k => k + '=@' + k).join(',')}, updated_at=datetime('now') WHERE id=@id`).run({ ...set, id });
+          db.prepare('INSERT INTO change_log (source, action, target, detail) VALUES (?,?,?,?)').run('ai-bulk', 'listing texts', 'listing:' + id, Object.keys(set).join(', '));
+        }
+        bulk.last = l.ref + ' — ' + (out.title_en || '');
+      } catch (e) { bulk.errors++; bulk.last = 'Error: ' + e.message; if (/not set up|401|authentication/i.test(e.message)) break; }
+      bulk.done++;
+    }
+    bulk.running = false;
+  })();
+  res.redirect('/admin/ai/bulk');
+});
+
 module.exports = router;
