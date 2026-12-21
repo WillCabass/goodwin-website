@@ -56,6 +56,8 @@ Everything is managed from the CMS, no code changes needed:
 ## AI (`/admin/ai`)
 - **AI buttons** — Claude API key, model, effort, test button (src/routes/admin-ai.js, src/lib/ai.js).
 - **Claude chat & MCP** — token for `/mcp` (accepts `Authorization: Bearer`, raw `Authorization` or `x-api-key`), read-only mode, change log.
+- **Listing texts EN/RU/TH** — “✨ Write EN + RU + TH” in the listing form (POST /admin/ai/describe, uses the current form values + optional notes; fills the EN/RU/TH tabs). Thai is stored in `listings.title_th/description_th` (for portals/feeds; not shown on the site until a Thai version exists). **Bulk texts** (/admin/ai/bulk) fills only empty fields in the background, logged in change_log.
+- **Lead reply drafts** — POST /admin/ai/lead-reply `{lead_id, channel: whatsapp|line|telegram|email|sms, tone: friendly|formal|short}` → `{text, subject?, lang, suggested_listing_ids[], suggested[]}`; written in the client's language with similar listings. Fallback page /admin/ai/reply?lead=ID (Copy / open WhatsApp, LINE, email).
 - **Chat bots on the site** — install codes of any chat/bot service (Chatfuel, Tidio, Jivo, Crisp, Botpress, Voiceflow, Chatbase, custom) with rules: pages, language, device, delay; injected before `</body>` (src/lib/bots.js). Import/export as JSON. Bots send leads to `POST /api/bot-lead` (token: Bearer / `x-api-key` / `?token=`; JSON, form or GET) → Leads + Kommo/Telegram routing. Unknown fields are added to the lead text; `ref` links a listing.
 
 ## Help for clients

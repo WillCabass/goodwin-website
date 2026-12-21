@@ -1,0 +1,20 @@
+<%# Quick qualification form: status, quality, lost reason, deal value, agent, note. Used in the board drawer and on the lead page. %>
+<form method="post" action="/admin/leads/<%= l.id %>" class="f crm-q" data-crm-form>
+  <span class="lb">Stage</span>
+  <div class="segr crm-st"><% for (const s of STATUSES) { %><label title="<%= s.hint %>"><input type="radio" name="status" value="<%= s.key %>" <%= l.status === s.key ? 'checked' : '' %>><span><i class="st st-<%= s.key %>"></i><%= s.label %></span></label><% } %></div>
+  <div class="crm-lost" data-lost <%= l.status === 'lost' ? '' : 'hidden' %>>
+    <label><span class="lb">Why lost? <small>· helps ads learn which leads are bad</small></span>
+      <select name="lost_reason"><option value="">— choose a reason —</option><% for (const r of LOST_REASONS) { %><option value="<%= r.key %>" <%= l.lost_reason === r.key ? 'selected' : '' %>><%= r.label %><%= r.quality === 'good' ? ' (target lead)' : '' %></option><% } %></select></label>
+  </div>
+  <span class="lb">Lead quality <small>· set automatically from the stage, change it if needed</small></span>
+  <div class="segr crm-ql">
+    <label><input type="radio" name="quality" value="auto" <%= !l.quality_manual ? 'checked' : '' %>><span>Auto<%= !l.quality_manual && l.quality ? ': ' + (QUALITY.find(q => q.key === l.quality) || {}).label : '' %></span></label>
+    <% for (const q of QUALITY) { %><label title="<%= q.hint %>"><input type="radio" name="quality" value="<%= q.key %>" <%= l.quality_manual && l.quality === q.key ? 'checked' : '' %>><span class="q-<%= q.key %>"><%= q.key === 'good' ? '👍' : q.key === 'bad' ? '👎' : '🚫' %> <%= q.label %></span></label><% } %>
+  </div>
+  <div class="g2" style="margin-top:18px">
+    <label data-value><span class="lb">Deal value, THB <small>· for Won: sent to Google & Meta</small></span><input name="deal_value" inputmode="numeric" value="<%= l.deal_value || '' %>" placeholder="e.g. 4 500 000"></label>
+    <label><span class="lb">Agent</span><select name="assigned_to"><option value="">— nobody —</option><% for (const a of agents) { %><option value="<%= a.id %>" <%= l.assigned_to === a.id ? 'selected' : '' %>><%= a.name %></option><% } %></select></label>
+  </div>
+  <label><span class="lb">Note <small>· only your team sees it</small></span><textarea name="note" rows="3" placeholder="Budget, dates, what the client wants…"><%= l.note || '' %></textarea></label>
+  <button class="btn acc full"><%- icon('save') %> Save</button>
+</form>

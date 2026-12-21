@@ -1,45 +1,54 @@
 <%- include('_head', { section: 'leads', wide: true }) %>
-<% const STS = [['new','New'],['in_progress','In progress'],['won','Won'],['lost','Lost'],['spam','Spam']];
-   const src = l => l.utm_source || (l.gclid ? 'google' : (l.fbclid ? 'facebook' : 'direct'));
-   const ini = n => (n || '?').split(' ').map(x => x[0]).join('').slice(0,2).toUpperCase(); %>
+<% const chLabel = k => CHANNELS[k] || k || 'Direct';
+   const qMeta = { good: ['👍', 'Target'], bad: ['👎', 'Not target'], spam: ['🚫', 'Spam'] };
+   const ini = n => (n || '?').split(' ').map(x => x[0]).join('').slice(0,2).toUpperCase();
+   const ago = t => { const m = Math.round((Date.now() - new Date(t.replace(' ', 'T') + 'Z')) / 60000); return m < 60 ? m + ' min' : m < 1440 ? Math.round(m / 60) + ' h' : Math.round(m / 1440) + ' d'; };
+   const qs = o => { const u = new URLSearchParams(Object.entries({ ...f, ...o }).filter(([, v]) => v)); return u.toString() ? '?' + u : ''; };
+   const pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '—'; %>
 <div class="phd">
-  <div><h1>Leads <span class="cnt"><%= rows.length %></span></h1><p>Every form on the site lands here with its source (UTM, gclid, fbclid). Drag a card to change its status, click it for details.</p></div>
-  <div class="acts"><a class="btn ghost" href="/admin/leads.csv"><%- icon('download') %> Export CSV</a></div>
+  <div><h1>CRM <span class="cnt"><%= rows.length %></span></h1><p>Every request from the site, calls and other CRMs in one place: where it came from, who handles it and whether it was a real client.</p></div>
+  <div class="acts"><a class="btn ghost" href="/admin/leads.csv<%= qs({}) %>"><%- icon('download') %> CSV</a><a class="btn acc" href="/admin/leads/new"><%- icon('plus') %> Add lead</a></div>
+</div>
+<%- include('_crm-tabs', { tab: 'leads' }) %>
+<div class="crm-kpis">
+  <a href="/admin/leads?days=30"><b><%= today.n || 0 %></b><span>Leads · 30 days</span></a>
+  <a href="/admin/leads?status=new" class="<%= today.fresh ? 'hl' : '' %>"><b><%= today.fresh || 0 %></b><span>Waiting for reply</span></a>
+  <a href="/admin/leads?quality=good&days=30"><b><%= pct(today.good || 0, today.n) %></b><span>Target leads</span></a>
+  <a href="/admin/leads?status=won&days=30"><b><%= today.won || 0 %></b><span>Deals · 30 days</span></a>
+  <a href="/admin/crm/report"><b>→</b><span>Which ads bring clients</span></a>
 </div>
 <form class="toolbar" method="get" data-autosubmit>
-  <label class="search"><%- icon('search') %><input placeholder="Filter by name, phone, message…" data-filter-rows></label>
-  <select class="fsel <%= f.kind ? 'set' : '' %>" name="kind"><option value="">Any form</option><% for (const s of ['enquiry','viewing','request','valuation','list_property','callback']) { %><option <%= f.kind===s?'selected':'' %>><%= s %></option><% } %></select>
-  <select class="fsel <%= f.status ? 'set' : '' %>" name="status"><option value="">Any status</option><% for (const [s, lbl] of STS) { %><option value="<%= s %>" <%= f.status===s?'selected':'' %>><%= lbl %></option><% } %></select>
+  <label class="search"><%- icon('search') %><input name="q" value="<%= f.q || '' %>" placeholder="Name, phone, message, campaign, ref…" data-filter-rows></label>
+  <select class="fsel <%= f.agent ? 'set' : '' %>" name="agent"><option value="">Everyone</option><option value="me" <%= f.agent==='me'?'selected':'' %>>My leads</option><option value="none" <%= f.agent==='none'?'selected':'' %>>Nobody assigned</option><% for (const a of agents) { %><option value="<%= a.id %>" <%= String(f.agent)===String(a.id)?'selected':'' %>><%= a.name %></option><% } %></select>
+  <select class="fsel <%= f.channel ? 'set' : '' %>" name="channel"><option value="">Any source</option><% for (const c of channels) { %><option value="<%= c.k %>" <%= f.channel===c.k?'selected':'' %>><%= chLabel(c.k) %> (<%= c.n %>)</option><% } %></select>
+  <select class="fsel <%= f.quality ? 'set' : '' %>" name="quality"><option value="">Any quality</option><option value="none" <%= f.quality==='none'?'selected':'' %>>Not rated</option><% for (const q of QUALITY) { %><option value="<%= q.key %>" <%= f.quality===q.key?'selected':'' %>><%= q.label %></option><% } %></select>
+  <select class="fsel <%= f.status ? 'set' : '' %>" name="status"><option value="">Any stage</option><% for (const s of STATUSES) { %><option value="<%= s.key %>" <%= f.status===s.key?'selected':'' %>><%= s.label %></option><% } %></select>
+  <select class="fsel <%= f.kind ? 'set' : '' %>" name="kind"><option value="">Any form</option><% for (const s of ['enquiry','viewing','request','valuation','list_property','callback','chatbot']) { %><option <%= f.kind===s?'selected':'' %>><%= s %></option><% } %></select>
+  <select class="fsel <%= f.days ? 'set' : '' %>" name="days"><option value="">All time</option><% for (const [d, lbl] of [['1','Today'],['7','7 days'],['30','30 days'],['90','90 days']]) { %><option value="<%= d %>" <%= f.days===d?'selected':'' %>><%= lbl %></option><% } %></select>
+  <% if (Object.values(f).some(Boolean)) { %><a class="lnk small" href="/admin/leads">Reset</a><% } %>
   <div class="vt" data-view-toggle data-key="gw_leads_view"><button type="button" class="on" data-v="board" title="Board"><%- icon('board') %></button><button type="button" data-v="table" title="Table"><%- icon('table') %></button></div>
 </form>
 
-<div class="board" data-view="board">
-  <% for (const [s, lbl] of STS) { const list = rows.filter(l => l.status === s); %>
-  <div class="col" data-col="<%= s %>">
-    <div class="col-h"><b><span class="st st-<%= s %>"></span> <%= lbl %></b><span data-col-n><%= list.length %></span></div>
+<div class="board crm-board" data-view="board" data-crm>
+  <% for (const s of STATUSES) { const list = rows.filter(l => l.status === s.key); %>
+  <div class="col" data-col="<%= s.key %>">
+    <div class="col-h" title="<%= s.hint %>"><b><span class="st st-<%= s.key %>"></span> <%= s.label %></b><span data-col-n><%= list.length %></span></div>
     <% for (const l of list) { %>
-    <div class="lcard" draggable="true" data-lead="<%= l.id %>" data-assigned="<%= l.assigned_to || '' %>" data-note="<%= l.note || '' %>" data-filter-text="<%= [l.name, l.phone, l.email, l.message, l.ref].join(' ').toLowerCase() %>">
-      <h4><%= l.name || 'No name' %></h4>
-      <div class="pl"><a href="tel:<%= l.phone %>"><%= l.phone %></a><% if (l.phone) { %><a class="wa" href="https://wa.me/<%= (l.phone||'').replace(/\D/g,'') %>" target="_blank">WhatsApp</a><% } %><% if (l.messenger) { %><span class="muted">prefers <%= l.messenger %></span><% } %></div>
+    <div class="lcard <%= l.status === 'new' && (Date.now() - new Date(l.created_at.replace(' ', 'T') + 'Z')) > 3600e3 ? 'late' : '' %>" draggable="true" data-lead="<%= l.id %>" data-filter-text="<%= [l.name, l.phone, l.email, l.message, l.ref, l.utm_campaign, l.source_label].join(' ').toLowerCase() %>">
+      <h4><%= l.name || 'No name' %><% if (l.quality) { %> <span class="qb q-<%= l.quality %>" title="<%= qMeta[l.quality][1] %>"><%= qMeta[l.quality][0] %></span><% } %></h4>
+      <div class="pl"><% if (l.phone) { %><a href="tel:<%= l.phone %>"><%= l.phone %></a><a class="wa" href="https://wa.me/<%= l.phone.replace(/\D/g,'') %>" target="_blank">WhatsApp</a><% } else { %><span class="muted"><%= l.email %></span><% } %><% if (l.messenger) { %><span class="muted">prefers <%= l.messenger %></span><% } %></div>
       <% if (l.message) { %><div class="msg"><%= l.message %></div><% } %>
-      <div class="ft"><span class="tag src"><%= src(l) %></span><span class="tag"><%= l.kind %></span><% if (l.ref) { %><span class="tag ref"><%= l.ref %></span><% } %><span><%= l.created_at.slice(5,16) %></span>
+      <div class="ft"><span class="tag src ch-<%= l.channel %>" title="<%= l.source_label || '' %>"><%= chLabel(l.channel) %></span><% if (l.utm_campaign) { %><span class="tag" title="Campaign"><%= l.utm_campaign.slice(0, 24) %></span><% } %><span class="tag"><%= l.kind %></span><% if (l.ref) { %><span class="tag ref"><%= l.ref %></span><% } %><% if (l.dups) { %><span class="tag dup" title="Same phone in <%= l.dups %> other lead(s)">repeat ×<%= l.dups + 1 %></span><% } %><% if (l.status === 'lost' && l.lost_reason) { %><span class="tag"><%= (LOST_REASONS.find(r => r.key === l.lost_reason) || {}).label %></span><% } %><% if (l.deal_value) { %><span class="tag ok">฿<%= l.deal_value.toLocaleString('en') %></span><% } %><span title="<%= l.created_at %>"><%= ago(l.created_at) %></span>
         <% if (l.agent) { %><span class="ag" title="<%= l.agent %>"><span class="ava"><%= ini(l.agent) %></span></span><% } %></div>
       <template data-detail>
-        <dl>
-          <dt>Name</dt><dd><%= l.name || '—' %></dd><dt>Phone</dt><dd><a class="lnk" href="tel:<%= l.phone %>"><%= l.phone %></a></dd>
-          <dt>Email</dt><dd><%= l.email || '—' %></dd><dt>Messenger</dt><dd><%= l.messenger || '—' %></dd>
-          <dt>Form</dt><dd><%= l.kind %></dd><% if (l.ref) { %><dt>Listing</dt><dd><a class="lnk" href="/admin/listings/<%= l.listing_id %>"><%= l.ref %></a> <%= l.title_en || '' %></dd><% } %>
-          <dt>Message</dt><dd><%= l.message || '—' %></dd>
-          <dt>Source</dt><dd><%= src(l) %><%= l.utm_medium ? ' / ' + l.utm_medium : '' %><%= l.utm_campaign ? ' · ' + l.utm_campaign : '' %><%= l.utm_term ? ' · ' + l.utm_term : '' %><%= l.gclid ? ' · gclid ✓' : '' %><%= l.fbclid ? ' · fbclid ✓' : '' %></dd>
-          <dt>Page</dt><dd class="small"><%= l.page_url || '—' %></dd><dt>Created</dt><dd><%= l.created_at %></dd>
-          <% if (l.forwarded) { %><dt>Forwarded</dt><dd><%= l.forwarded %></dd><% } %>
-        </dl>
-        <form method="post" action="/admin/leads/<%= l.id %>" class="f">
-          <label><span class="lb">Status</span><select name="status"><% for (const [s2, lb2] of STS) { %><option value="<%= s2 %>" <%= l.status===s2?'selected':'' %>><%= lb2 %></option><% } %></select></label>
-          <label><span class="lb">Agent</span><select name="assigned_to"><option value="">—</option><% for (const a of agents) { %><option value="<%= a.id %>" <%= l.assigned_to===a.id?'selected':'' %>><%= a.name %></option><% } %></select></label>
-          <label><span class="lb">Note</span><textarea name="note" rows="3"><%= l.note || '' %></textarea></label>
-          <button class="btn acc full"><%- icon('save') %> Save</button>
-        </form>
+        <div class="crm-dr-top">
+          <div class="pl"><% if (l.phone) { %><a class="btn sm ghost" href="tel:<%= l.phone %>"><%- icon('phone') %> <%= l.phone %></a><a class="btn sm ghost" href="https://wa.me/<%= l.phone.replace(/\D/g,'') %>" target="_blank">WhatsApp</a><% } %><% if (l.email) { %><a class="btn sm ghost" href="mailto:<%= l.email %>"><%= l.email %></a><% } %></div>
+          <% if (l.message) { %><p class="crm-msg"><%= l.message %></p><% } %>
+          <p class="small muted"><b><%= chLabel(l.channel) %></b><%= l.source_label && l.source_label !== chLabel(l.channel) ? ' · ' + l.source_label : '' %><%= l.utm_campaign ? ' · ' + l.utm_campaign : '' %><%= l.utm_term ? ' · ' + l.utm_term : '' %> · <%= l.kind %><%= l.ref ? ' · ' + l.ref : '' %> · <%= fmtDate(l.created_at) %></p>
+          <a class="lnk small" href="/admin/leads/<%= l.id %>">Open the full card: history, all UTM tags, sync with other CRMs →</a>
+        </div>
+        <%- include('_crm-reply', { l }) %>
+        <%- include('_crm-qualify', { l }) %>
       </template>
     </div>
     <% } %>
@@ -49,22 +58,20 @@
 
 <div data-view="table" hidden style="overflow-x:auto">
 <table class="ltbl">
-<tr><th>Date</th><th>Contact</th><th>Form / listing</th><th>Message</th><th>Source</th><th>Status · agent · note</th></tr>
-<% for (const l of rows) { %><tr data-filter-text="<%= [l.name, l.phone, l.email, l.message, l.ref].join(' ').toLowerCase() %>">
-  <td class="nowrap small muted"><%= l.created_at.slice(0,16) %></td>
-  <td><b><%= l.name || '—' %></b><br><a class="lnk" href="tel:<%= l.phone %>"><%= l.phone %></a><% if (l.phone) { %> · <a class="lnk" href="https://wa.me/<%= (l.phone||'').replace(/\D/g,'') %>" target="_blank">WA</a><% } %><br><span class="muted small"><%= l.email || '' %> <%= l.messenger ? '· ' + l.messenger : '' %></span></td>
-  <td><%= l.kind %><% if (l.ref) { %><br><a class="lnk" href="/admin/listings/<%= l.listing_id %>"><%= l.ref %></a><% } %></td>
-  <td style="max-width:280px" class="small"><%= l.message || '' %></td>
-  <td class="small"><span class="tag src"><%= src(l) %></span><%= l.utm_medium ? ' / ' + l.utm_medium : '' %><br><span class="muted"><%= l.utm_campaign || '' %><%= l.utm_term ? ' · ' + l.utm_term : '' %></span><% if (l.gclid) { %><br><span class="muted">gclid ✓</span><% } %></td>
-  <td><form method="post" action="/admin/leads/<%= l.id %>" class="lupd">
-    <select name="status" class="st-sel st-<%= l.status %>"><% for (const [s, lbl] of STS) { %><option value="<%= s %>" <%= l.status===s?'selected':'' %>><%= lbl %></option><% } %></select>
-    <select name="assigned_to"><option value="">— agent —</option><% for (const a of agents) { %><option value="<%= a.id %>" <%= l.assigned_to===a.id?'selected':'' %>><%= a.name %></option><% } %></select>
-    <input name="note" placeholder="note" value="<%= l.note || '' %>">
-    <button class="btn sm">OK</button></form></td>
+<tr><th>Date</th><th>Contact</th><th>Source</th><th>Form / listing</th><th>Message</th><th>Stage · quality</th><th>Agent</th></tr>
+<% for (const l of rows) { %><tr data-filter-text="<%= [l.name, l.phone, l.email, l.message, l.ref, l.utm_campaign, l.source_label].join(' ').toLowerCase() %>">
+  <td class="nowrap small muted"><a class="lnk" href="/admin/leads/<%= l.id %>">#<%= l.id %></a><br><%= fmtDate(l.created_at) %></td>
+  <td><a href="/admin/leads/<%= l.id %>"><b><%= l.name || '—' %></b></a><br><a class="lnk" href="tel:<%= l.phone %>"><%= l.phone %></a><% if (l.phone) { %> · <a class="lnk" href="https://wa.me/<%= (l.phone||'').replace(/\D/g,'') %>" target="_blank">WA</a><% } %><br><span class="muted small"><%= l.email || '' %></span></td>
+  <td class="small"><span class="tag src ch-<%= l.channel %>"><%= chLabel(l.channel) %></span><br><span class="muted"><%= [l.utm_source, l.utm_medium].filter(Boolean).join(' / ') %></span><% if (l.utm_campaign) { %><br><%= l.utm_campaign %><% } %><% if (l.utm_term) { %><br><span class="muted"><%= l.utm_term %></span><% } %></td>
+  <td class="small"><%= l.kind %><% if (l.ref) { %><br><a class="lnk" href="/admin/listings/<%= l.listing_id %>"><%= l.ref %></a><% } %></td>
+  <td style="max-width:260px" class="small"><%= (l.message || '').slice(0, 200) %></td>
+  <td class="small"><span class="st st-<%= l.status %>"><%= (STATUSES.find(s => s.key === l.status) || {}).label %></span><br><%= l.quality ? qMeta[l.quality].join(' ') : '' %><% if (l.deal_value) { %><br>฿<%= l.deal_value.toLocaleString('en') %><% } %></td>
+  <td class="small"><%= l.agent || '—' %></td>
 </tr><% } %>
-<% if (!rows.length) { %><tr><td colspan="6" class="muted">No leads yet.</td></tr><% } %>
+<% if (!rows.length) { %><tr><td colspan="7" class="muted">No leads match these filters.</td></tr><% } %>
 </table>
 </div>
 <div class="scrim" data-scrim></div>
-<aside class="drawer" data-drawer><div class="dh"><h2 style="font-size:20px" data-drawer-title>Lead</h2><button class="icb" type="button" data-drawer-close><%- icon('x') %></button></div><div class="db" data-drawer-body></div></aside>
+<aside class="drawer crm-drawer" data-drawer><div class="dh"><h2 style="font-size:20px" data-drawer-title>Lead</h2><button class="icb" type="button" data-drawer-close><%- icon('x') %></button></div><div class="db" data-drawer-body></div></aside>
+<script src="/js/crm.js" defer></script>
 <%- include('_foot') %>

@@ -1,0 +1,20 @@
+<%- include('_head', { section: 'leads' }) %>
+<div class="phd"><div><div class="eyebrow"><a class="lnk" href="/admin/leads">← CRM</a></div><h1>Add a lead by hand</h1><p>For calls, walk-ins, WhatsApp chats and referrals, so every client is counted in the reports.</p></div></div>
+<%- include('_crm-tabs', { tab: 'leads' }) %>
+<form method="post" class="f" style="max-width:720px">
+  <div class="g2"><label><span class="lb">Name</span><input name="name" autofocus></label><label><span class="lb">Phone <small>· phone or email is required</small></span><input name="phone" inputmode="tel" placeholder="+66…"></label></div>
+  <div class="g2"><label><span class="lb">Email</span><input name="email" type="email"></label><label><span class="lb">Messenger</span><select name="messenger"><option value="">—</option><option>WhatsApp</option><option>LINE</option><option>Telegram</option><option>WeChat</option><option>Phone call</option></select></label></div>
+  <label><span class="lb">What the client wants</span><textarea name="message" rows="4" placeholder="2-bedroom condo in Jomtien up to 5M, sea view, buying in March"></textarea></label>
+  <div class="g2">
+    <label><span class="lb">How did the client find you?</span><select name="utm_source">
+      <option value="">Don't know</option><option value="phone">Called the office</option><option value="walk-in">Walked into the office</option><option value="whatsapp">Wrote in WhatsApp</option><option value="line">Wrote in LINE</option><option value="facebook">Facebook / Instagram</option><option value="google">Google</option><option value="referral">Recommendation of a friend / past client</option><option value="ddproperty">DDproperty / other portal</option><option value="signboard">Sign on the building</option><option value="event">Exhibition / event</option></select></label>
+    <label><span class="lb">Ad campaign <small>· if known</small></span><input name="utm_campaign" placeholder="e.g. jomtien-condos-ru"></label>
+  </div>
+  <div class="g2">
+    <label><span class="lb">Listing</span><select name="listing_id"><option value="">—</option><% for (const x of listings) { %><option value="<%= x.id %>"><%= x.ref %> · <%= x.title_en.slice(0, 60) %></option><% } %></select></label>
+    <label><span class="lb">Agent</span><select name="assigned_to"><option value="">Auto (rules in Agents & links)</option><% for (const a of agents) { %><option value="<%= a.id %>" <%= a.id === me.id ? 'selected' : '' %>><%= a.name %></option><% } %></select></label>
+  </div>
+  <label><span class="lb">Form type</span><select name="kind"><option value="enquiry">Enquiry</option><option value="viewing">Viewing</option><option value="valuation">Valuation</option><option value="list_property">Owner wants to sell / rent out</option><option value="callback">Callback</option></select></label>
+  <button class="btn acc"><%- icon('save') %> Add lead</button>
+</form>
+<%- include('_foot') %>
