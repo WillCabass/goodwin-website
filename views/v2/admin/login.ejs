@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Login · Goodwin CMS</title><meta name="robots" content="noindex">
-<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/v2-admin.css"><link rel="icon" href="/img/favicon-32.png" type="image/png"></head>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/v2-admin.css"><link rel="stylesheet" href="/css/nrf.css"><link rel="icon" href="/img/favicon-32.png" type="image/png"></head>
 <body><div class="login-pg">
   <div class="art"><div><h2>Pattaya property,<br>managed in one place.</h2><p>Listings, projects, leads and SEO for Goodwin Properties.</p></div></div>
   <form method="post" class="login-box f">
@@ -14,4 +14,6 @@
     <label><span class="lb">Password</span><input name="password" type="password" required autocomplete="current-password"></label>
     <button class="btn acc lg full" style="margin-top:8px">Sign in</button>
   </form>
-</div></body></html>
+</div>
+<%- include('../../partials/nrf', { nrfVariant: 'light', nrfCompact: true, nrfSource: 'goodwin-cms-login', nrfLines: [] }) %>
+</body></html>

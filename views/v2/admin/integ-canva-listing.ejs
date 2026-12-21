@@ -1,0 +1,34 @@
+<%- include('_head', { section: 'integrations' }) %>
+<link rel="stylesheet" href="/css/integrations.css">
+<div class="phd">
+  <div><div class="eyebrow"><a class="lnk" href="/admin/listings/<%= l.id %>">← <%= l.ref %></a> · <a class="lnk" href="/admin/integrations/canva">Canva</a></div>
+    <h1>Design for <%= l.ref %></h1>
+    <p><%= l.title_en %></p></div>
+</div>
+<% if (!photos.length) { %><div class="box warn">This listing has no photos. <a class="lnk" href="/admin/listings/<%= l.id %>">Add photos</a> first.</div><% } else { %>
+<section class="blk"><div class="blk-h"><h2>1. Choose the format</h2></div>
+  <% if (conn) { %><p class="muted small">Press a format: the website uploads the first photos to your Canva and opens a new design with the cover photo (takes 10–20 seconds). The other photos are in Canva → <b>Uploads</b>.</p>
+  <% } else { %><p class="muted small">Press a format: Canva opens with templates of that size. Pick a template, then drag the photos from step 2 into it.<% if (appOn) { %> Or <a class="lnk" href="/admin/integrations/canva/connect?back=/admin/integrations/canva/listing/<%= l.id %>">connect your Canva</a> and the photos will be uploaded for you.<% } %></p><% } %>
+  <div class="in-fmts">
+  <% for (const f of FORMATS) { %>
+    <% if (conn) { %><form method="post" data-canva><input type="hidden" name="format" value="<%= f.key %>"><button class="in-fmt"><span class="in-fr" style="aspect-ratio:<%= f.w %>/<%= f.h %>"></span><b><%= f.name %></b><small><%= f.w %>×<%= f.h %></small></button></form>
+    <% } else { %><a class="in-fmt" href="<%= f.create %>" target="_blank" rel="noopener"><span class="in-fr" style="aspect-ratio:<%= f.w %>/<%= f.h %>"></span><b><%= f.name %></b><small>Open templates ↗</small></a><% } %>
+  <% } %>
+  </div>
+  <% if (conn && localHost) { %><p class="box warn small">This admin is opened on a local address, so Canva cannot download the photos from it. One-click mode works on the real website address.</p><% } %>
+</section>
+<div class="cols">
+  <section class="blk"><div class="blk-h"><h2>2. Photos</h2><span class="muted small">drag into Canva or right-click → Save image</span></div>
+    <div class="in-photos"><% photos.forEach((p, i) => { %><a href="<%= p.lg %>" target="_blank" rel="noopener" download><img src="<%= p.sm %>" alt="Photo <%= i + 1 %>" loading="lazy" draggable="true" data-full="<%= p.lg %>"></a><% }) %></div>
+  </section>
+  <section class="blk"><div class="blk-h"><h2>3. Caption</h2></div>
+    <div class="f"><label><span class="lb">English</span><textarea id="cap-en" rows="7"><%= captions.en %></textarea></label>
+      <button type="button" class="btn sm" data-copy-from="#cap-en">Copy</button>
+      <label style="margin-top:18px"><span class="lb">Русский</span><textarea id="cap-ru" rows="7"><%= captions.ru %></textarea></label>
+      <button type="button" class="btn sm" data-copy-from="#cap-ru">Copy</button></div>
+  </section>
+</div>
+<% } %>
+<script>document.querySelectorAll('img[data-full]').forEach(i => i.addEventListener('dragstart', e => { e.dataTransfer.setData('text/uri-list', i.dataset.full); e.dataTransfer.setData('text/plain', i.dataset.full); }));
+document.querySelectorAll('form[data-canva]').forEach(f => f.addEventListener('submit', () => { f.querySelector('button').classList.add('busy'); f.querySelector('small').textContent = 'Uploading photos to Canva…'; }));</script>
+<%- include('_foot') %>

@@ -9,7 +9,7 @@
     <p class="lead"><%= c.lead %></p>
   </div>
 </section>
-<section class="sec"><div class="w two" style="grid-template-columns:1.4fr .8fr">
+<section class="sec"><div class="w two wide-l">
   <article class="prose">
     <% for (const [h, html] of c.sections) { %><h2 id="<%= slug(h) %>"><%= h %></h2><%- html %><% } %>
     <%- include('partials/faq', { faqItems: c.faq }) %>

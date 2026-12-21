@@ -3,16 +3,14 @@
 //
 // Usage: node src/importers/realgoodwin/scrape.js [--out data/import/realgoodwin.json] [--delay 400]
 // Then:  node src/import-realgoodwin.js  (writes into the CMS database)
+// In code: require('./scrape').scrape({ delay, log }) → same object as the JSON file (used by the daily sync).
 const fs = require('fs');
 const path = require('path');
 const { parse, resolve, findWithKey } = require('./rsc');
 
 const BASE = 'https://realgoodwin.com';
-const args = process.argv.slice(2);
-const opt = (name, def) => { const i = args.indexOf('--' + name); return i >= 0 ? args[i + 1] : def; };
-const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, '..', '..', '..', 'data');
-const OUT = opt('out', path.join(DATA_DIR, 'import', 'realgoodwin.json'));
-const DELAY = Number(opt('delay', 400));
+let DELAY = 400;
+let progress = (msg) => process.stdout.write(msg);
 const UA = 'Mozilla/5.0 (compatible; GoodwinMigration/1.0; +https://realgoodwin.com)';
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -22,7 +20,7 @@ async function get(url, tries = 4) {
     try {
       await sleep(DELAY);
       requests++;
-      const r = await fetch(url, { headers: { 'user-agent': UA, 'accept-language': 'en' } });
+      const r = await fetch(url, { headers: { 'user-agent': UA, 'accept-language': 'en' }, signal: AbortSignal.timeout(45000) });
       if (r.status === 404) return null;
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return await r.text();
@@ -65,10 +63,10 @@ async function crawlSearch(pathname, label) {
         for (const it of res.pageLoadResults.results || []) { items.set(it.id, it); found++; }
       }
     }
-    process.stdout.write(`\r${label}: page ${page}, ${items.size}/${total ?? '?'}   `);
+    progress(`\r${label}: page ${page}, ${items.size}/${total ?? '?'}   `);
     if (!found || (total != null && items.size >= total)) break;
   }
-  process.stdout.write('\n');
+  progress('\n');
   return { items, config, total };
 }
 
@@ -78,10 +76,13 @@ const tr = (list, lang, field) => {
 };
 const locName = l => (l && l.LocationTranslation && l.LocationTranslation[0]) || null;
 
-(async () => {
+async function scrape(opts = {}) {
+  if (opts.delay != null) DELAY = Number(opts.delay);
+  if (opts.log) progress = opts.log;
+  requests = 0;
   const started = Date.now();
   const [smProps, smProjects] = [await sitemap('properties'), await sitemap('projects')];
-  console.log(`sitemap: ${smProps.length} properties, ${smProjects.length} projects`);
+  progress(`sitemap: ${smProps.length} properties, ${smProjects.length} projects\n`);
 
   const sale = await crawlSearch('/for-sale/properties', 'for sale');
   const rent = await crawlSearch('/for-rent/properties', 'for rent');
@@ -178,8 +179,22 @@ const locName = l => (l && l.LocationTranslation && l.LocationTranslation[0]) ||
     dictionaries: { propertyTypes, features, projectTypes, projectFeatures },
     listings, projects, orphanProperties, orphanProjects, otherPages,
   };
-  fs.mkdirSync(path.dirname(OUT), { recursive: true });
-  fs.writeFileSync(OUT, JSON.stringify(out, null, 1));
-  console.log(`done in ${Math.round((Date.now() - started) / 1000)}s, ${requests} requests →`, OUT);
-  console.log(out.counts);
-})().catch(e => { console.error(e); process.exit(1); });
+  out.counts.requests = requests;
+  out.counts.seconds = Math.round((Date.now() - started) / 1000);
+  return out;
+}
+
+module.exports = { scrape };
+
+if (require.main === module) {
+  const args = process.argv.slice(2);
+  const opt = (name, def) => { const i = args.indexOf('--' + name); return i >= 0 ? args[i + 1] : def; };
+  const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, '..', '..', '..', 'data');
+  const OUT = opt('out', path.join(DATA_DIR, 'import', 'realgoodwin.json'));
+  scrape({ delay: Number(opt('delay', 400)) }).then(out => {
+    fs.mkdirSync(path.dirname(OUT), { recursive: true });
+    fs.writeFileSync(OUT, JSON.stringify(out, null, 1));
+    console.log(`done in ${out.counts.seconds}s, ${out.counts.requests} requests →`, OUT);
+    console.log(out.counts);
+  }).catch(e => { console.error(e); process.exit(1); });
+}

@@ -67,9 +67,11 @@ app.use((req, res, next) => {
 // Buyer tools: saved-search channels for the "Get alerts" buttons, price in any currency
 app.use((req, res, next) => {
   res.locals.alertChannels = require('./src/lib/alerts').channels(res.locals.settings);
+  res.locals.intl = require('./src/lib/integrations').intlConfig(res.locals.settings); // cookie consent, video viewings, WeChat/Baidu
   res.locals.moneyIn = (v, c, o) => money(v, c, res.locals.settings, o);
   next();
 });
+app.use(require('./src/routes/integrations-public')); // /cal/<token>.ics, /feeds/leads.csv (Admin → Integrations)
 app.use(require('./src/routes/feeds')); // Admin → Marketing: /feeds/<key>/… (Meta, Google, portals) and /media/… JPEG + share previews
 app.use('/api', require('./src/routes/api'));
 app.use('/admin', require('./src/routes/admin'));
@@ -116,3 +118,4 @@ require('./src/lib/autopost').start();
 require('./src/lib/insights').start(); // flush site-speed stats, delete old visit events
 require('./src/lib/adspend').start(); // dashboard: daily ad spend from Meta / Google Ads
 require('./src/lib/tg-notify').start(); // CRM → Telegram: unanswered-lead reminders + daily summary // Admin → Marketing → Autoposting (checks every minute)
+require('./src/lib/rg-sync').startScheduler(); // daily sync with realgoodwin.com — Admin → Listings → Sync

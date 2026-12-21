@@ -1,0 +1,60 @@
+<%- include('_head', { section: 'integrations' }) %>
+<link rel="stylesheet" href="/css/integrations.css">
+<% const webcal = u => u.replace(/^https?:/, 'webcal:'); %>
+<div class="phd">
+  <div><div class="eyebrow"><a class="lnk" href="/admin/integrations">← Integrations</a></div>
+    <h1>Viewings in your calendar</h1>
+    <p>When you book a viewing in a lead, it appears in the agent’s Google, Apple (iPhone) or Outlook calendar with the client’s name, phone, listing link and a reminder 1 hour before.</p></div>
+</div>
+<div class="cols">
+  <div>
+    <section class="blk"><div class="blk-h"><h2>Your personal calendar link</h2></div>
+      <p class="muted small">Viewings of leads assigned to <b>you</b>. Add it once, it updates by itself.</p>
+      <div class="in-copy"><input id="cal-my" readonly value="<%= myUrl %>"><button type="button" class="btn sm" data-copy-from="#cal-my">Copy link</button></div>
+      <div class="in-tabs">
+        <details class="crm-how" open><summary>Google Calendar (computer)</summary><ol>
+          <li>Press <b>Copy link</b> above.</li>
+          <li>Open <a class="lnk" href="https://calendar.google.com/calendar/u/0/r/settings/addbyurl" target="_blank" rel="noopener">Google Calendar → Add calendar → From URL</a>.</li>
+          <li>Paste the link and press <b>Add calendar</b>. The calendar “Viewings” appears on the left, also on your phone.</li>
+        </ol><p class="muted small">Google refreshes such calendars a few times a day. For a viewing booked for today, also press <b>Add to Google Calendar</b> in the lead.</p></details>
+        <details class="crm-how"><summary>iPhone / iPad / Mac</summary><ol>
+          <li>Open this page on the iPhone and press <a class="lnk" href="<%= webcal(myUrl) %>">Subscribe in Apple Calendar</a>.</li>
+          <li>Press <b>Subscribe</b>, then <b>Add</b>. Apple updates the calendar every 15 minutes.</li>
+        </ol></details>
+        <details class="crm-how"><summary>Outlook</summary><ol>
+          <li>Press <b>Copy link</b> above.</li>
+          <li>Outlook → <b>Calendar → Add calendar → Subscribe from web</b>, paste the link, name it “Viewings”, press <b>Import</b>.</li>
+        </ol></details>
+      </div>
+      <form method="post" class="in-inline" onsubmit="return confirm('Make a new link? The old one stops working and you need to add the new one to your calendar again.')"><input type="hidden" name="action" value="rotate"><button class="btn sm ghost">Make a new link</button><span class="muted small">if the link got to someone outside your team</span></form>
+    </section>
+
+    <section class="blk"><div class="blk-h"><h2>How to book a viewing</h2></div>
+      <ol class="steps">
+        <li>Open the lead in <a class="lnk" href="/admin/leads">CRM</a>.</li>
+        <li>In the block <b>Viewing</b> choose the date and time (your time zone from General settings), add a note like “meet at the lobby”, press <b>Save viewing</b>.</li>
+        <li>The lead moves to the stage <b>Viewing</b> automatically, and the viewing appears in the calendar of the agent the lead is assigned to.</li>
+        <li>Moved the time? Change it in the lead, the calendar updates. Client cancelled? Press <b>Cancel viewing</b>.</li>
+      </ol>
+    </section>
+  </div>
+  <div>
+    <section class="blk"><div class="blk-h"><h2>Upcoming viewings</h2><a href="/admin/leads?status=viewing">All in CRM →</a></div>
+      <% if (!upcoming.length) { %><p class="muted">No viewings booked yet. Book one in a lead and it appears here.</p><% } %>
+      <ul class="in-up"><% for (const v of upcoming) { %><li><b><%= fmtDate(v.viewing_at, 'short') %></b><span><a class="lnk" href="/admin/leads/<%= v.id %>#viewing"><%= v.name || 'Lead #' + v.id %></a><%= v.ref ? ' · ' + v.ref : '' %><%= v.agent ? ' · ' + v.agent : '' %></span><a class="in-gc" href="<%= v.gcal %>" target="_blank" rel="noopener" title="Add to Google Calendar">+ Google</a></li><% } %></ul>
+    </section>
+    <% if (mgr) { %>
+    <section class="blk"><div class="blk-h"><h2>For the manager</h2></div>
+      <p class="muted small"><b>Team calendar</b> shows the viewings of all agents. Good for an office manager or the owner.</p>
+      <% if (teamUrl) { %><div class="in-copy"><input id="cal-team" readonly value="<%= teamUrl %>"><button type="button" class="btn sm" data-copy-from="#cal-team">Copy link</button></div>
+        <form method="post" class="in-inline"><input type="hidden" name="action" value="team_off"><button class="btn sm ghost">Switch off</button></form>
+      <% } else { %><form method="post"><input type="hidden" name="action" value="team"><button class="btn sm">Create team calendar link</button></form><% } %>
+      <form method="post" class="f" style="margin-top:22px"><input type="hidden" name="action" value="save">
+        <label><span class="lb">How long is a viewing, minutes</span><input name="viewing_minutes" type="number" min="15" max="240" step="15" value="<%= minutes %>"></label>
+        <button class="btn sm">Save</button></form>
+      <p class="muted small" style="margin-top:18px"><b>Agents’ links.</b> Each agent sees their own link on this page when they sign in. You can also send it to them:</p>
+      <table class="ltbl small"><% for (const u of team) { %><tr><td><%= u.name %></td><td><% if (u.cal_token) { %><button type="button" class="btn sm ghost" data-copy="<%= o %>/cal/<%= u.cal_token %>.ics">Copy link</button><% } else { %><form method="post"><input type="hidden" name="action" value="user"><input type="hidden" name="user_id" value="<%= u.id %>"><button class="btn sm ghost">Create link</button></form><% } %></td></tr><% } %></table>
+    </section><% } %>
+  </div>
+</div>
+<%- include('_foot') %>

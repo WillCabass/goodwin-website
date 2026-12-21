@@ -13,7 +13,7 @@
    const dealPath = l.deal === 'rent' ? '/rent' : '/buy';
 %>
 <%- include('partials/head', { headExtra }) %>
-<section class="phero pb0" style="overflow:visible">
+<section class="phero pb0" style="overflow-x:clip;overflow-y:visible">
   <span class="glow a"></span><span class="gridbg"></span>
   <div class="w">
     <div class="crumbs"><a href="<%= u('/') %>"><%= t.home %></a><%- icon('right') %><a href="<%= u(dealPath) %>"><%= l.deal==='rent'?t.rent:t.buy %></a><%- icon('right') %><a href="<%= u(dealPath + '/' + l.type) %>"><%= d('type', l.type, true) %></a><% if (l.area_slug) { %><%- icon('right') %><a href="<%= u(dealPath + '/' + l.type + '/' + l.area_slug) %>"><%= areaName %></a><% } %><%- icon('right') %><%= l.ref %></div>
@@ -116,6 +116,7 @@
           <a class="btn btn-s full2" href="tel:<%= ((agent && agent.phone) || settings.phone).replace(/\s/g,'') %>" data-track="call"><%- icon('phone') %> <%= (agent && agent.phone) || settings.phone %></a>
         </div>
         <%- include('partials/lead-form', { leadOpts: { kind: 'viewing', listingId: l.id, title: t.book_viewing, email: false, message: (R?'Хочу посмотреть объект ':'I would like to view ') + l.ref } }) %>
+        <% if (intl.video) { %><button type="button" class="btn btn-s full ix-video" data-video-open>▶ <%= R ? 'Видеопоказ онлайн' : 'Live video viewing' %> <small style="opacity:.7;font-weight:400"><%= intl.video_channels.slice(0, 3).map(x => x.replace(' video', '')).join(', ') %></small></button><% } %>
         <p class="side-note"><%- icon('shield') %><%= R ? 'Проверка документов и сопровождение сделки — бесплатно для покупателя.' : 'Title check and transaction support are free for buyers.' %></p>
       </div>
     </aside>

@@ -24,11 +24,12 @@
 <% if (settings.twitter_site) { %><meta name="twitter:site" content="<%= settings.twitter_site %>">
 <% } %><% if (settings.google_site_verification) { %><meta name="google-site-verification" content="<%= settings.google_site_verification %>">
 <% } %><% if (settings.yandex_verification) { %><meta name="yandex-verification" content="<%= settings.yandex_verification %>">
+<% } %><% if (locals.intl && intl.baidu_verification) { %><meta name="baidu-site-verification" content="<%= intl.baidu_verification %>">
 <% } %><% if (settings.bing_verification) { %><meta name="msvalidate.01" content="<%= settings.bing_verification %>">
 <% } %><%- S.ld || '' %>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/css/v2.css">
+<link rel="stylesheet" href="/css/v2.css"><link rel="stylesheet" href="/css/nrf.css">
 <link rel="icon" href="/img/favicon-32.png" type="image/png" sizes="32x32"><link rel="apple-touch-icon" href="/img/apple-touch-icon.png"><meta name="theme-color" content="#0F1D24">
 <%- include('../../partials/analytics') %>
 <%- settings.head_code || '' %>

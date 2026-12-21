@@ -1,0 +1,8 @@
+<%# "Powered by Netrunners" strip. Locals: nrfVariant ('dark' | 'light'), nrfCompact, nrfSource (utm_campaign), nrfLines (array of HTML strings for the right column). %>
+<% const _v = typeof nrfVariant !== 'undefined' ? nrfVariant : 'dark';
+   const _src = encodeURIComponent(typeof nrfSource !== 'undefined' ? nrfSource : 'goodwin-listings');
+   const _lines = typeof nrfLines !== 'undefined' ? nrfLines : []; %>
+<footer class="nrf<%= _v === 'light' ? ' nrf--light' : '' %><%= typeof nrfCompact !== 'undefined' && nrfCompact ? ' nrf--compact' : '' %>"><div class="nrf-in">
+  <a class="nrf-by" href="https://netrunners.dev/?utm_source=client_footer&amp;utm_medium=referral&amp;utm_campaign=<%= _src %>" target="_blank" rel="noopener"><span class="nrf-logo">NETRUNNERS</span><span class="nrf-tag"><span class="nrf-pw">Powered by Netrunners</span><span class="nrf-ag">AI digital marketing agency</span></span></a>
+  <% if (_lines.length) { %><div class="nrf-cl"><% for (const l of _lines) { %><p><%- l %></p><% } %></div><% } %>
+</div></footer>

@@ -58,8 +58,8 @@
     </div>
   </div>
   <div class="w ft-big" aria-hidden="true">GOODWIN</div>
-  <div class="w ft-b"><span>© <%= new Date().getFullYear() %> <%= settings.company_name %>. <%= t.all_rights %>.</span><a href="<%= u('/privacy') %>"><%= t.privacy %></a></div>
 </footer>
+<%- include('../../partials/nrf', { nrfVariant: 'dark', nrfSource: 'goodwin-listings-site', nrfLines: ['© ' + new Date().getFullYear() + ' <b>' + esc(settings.company_name) + '</b>. ' + esc(t.all_rights), '<a href="' + u('/privacy') + '">' + esc(t.privacy) + '</a> <button type="button" class="ft-cc" data-cc-open hidden>' + (lang === 'ru' ? 'Настройки cookie' : 'Cookie settings') + '</button>'] }) %>
 
 <% const sheetLead = (typeof l !== 'undefined' && l && l.ref) ? { kind: 'enquiry', listingId: l.id, message: (lang==='ru'?'Интересует объект ':'I am interested in ') + l.ref } : { kind: 'enquiry' }; %>
 <div class="mbar">
@@ -78,6 +78,7 @@
 <div class="compare-bar cbar" hidden><span><%- icon('compare') %> <b class="cmp-n">0</b> / 4</span><a class="btn btn-c xs" href="<%= u('/compare') %>"><%= t.compare %></a><button type="button" onclick="Compare.clear()" aria-label="Clear"><%- icon('x') %></button></div>
 <% if (!designDefault) { %><div class="dsw"><%= lang==='ru' ? 'Новый дизайн · превью' : 'New design · preview' %> <a href="?design=old"><%= lang==='ru' ? 'Старый' : 'Old' %></a></div><% } %>
 <script>window.I18N = { sent_ok: <%- JSON.stringify(t.sent_ok) %>, lang: '<%= lang %>' };</script>
+<%- include('intl') %>
 <script src="/js/site.js" defer></script>
 <script src="/js/v2.js" defer></script>
 <%- typeof footExtra !== 'undefined' ? footExtra : '' %>

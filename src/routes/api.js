@@ -57,6 +57,11 @@ router.post('/leads', async (req, res) => {
     VALUES (@kind,@name,@phone,@email,@messenger,@message,@listing_id,@page_url,@lang,@utm_source,@utm_medium,@utm_campaign,@utm_term,@utm_content,@gclid,@fbclid,@referrer,@yclid,@ttclid,@msclkid,@agent_ref,@landing_url,@event_id,@ga_client_id,@ym_client_id,@fbp,@fbc)`).run(lead);
   lead.id = info.lastInsertRowid;
   require('../lib/insights').linkLead(req, lead.id); // ties the lead to this browser's views/favourites (dashboard: hot leads)
+  // Video viewing request (Admin → Integrations → International): the time the buyer picked, in UTC → agent's calendar
+  const vAt = lead.kind === 'viewing' && b.viewing_iso ? new Date(String(b.viewing_iso)) : null;
+  if (vAt && !isNaN(vAt) && vAt > Date.now() - 864e5 && vAt < Date.now() + 400 * 864e5) {
+    db.prepare('UPDATE leads SET viewing_at=?, viewing_note=? WHERE id=?').run(vAt.toISOString().replace('T', ' ').slice(0, 19), String(b.viewing_note || '').slice(0, 300) || null, lead.id);
+  }
   // CRM: source channel, timeline, webhooks and Kommo; then Telegram
   crm.onCreated(lead.id, 'website').catch(e => console.error('crm:', e.message)).then(() => forwardLead(lead)).catch(() => {});
   analytics.onLeadCreated(lead, req); // Meta Conversions API (server-side Lead)
