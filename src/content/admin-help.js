@@ -203,3 +203,6 @@ module.exports = {
       tips: ['Застряли? В каждом шаге есть ссылки на нужную страницу админки и внешнего сервиса.'] },
   },
 };
+
+// Buyer tools (Admin → Buyers)
+Object.assign(module.exports, require('./buyers-help'));

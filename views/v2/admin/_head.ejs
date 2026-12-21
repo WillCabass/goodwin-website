@@ -4,9 +4,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/css/v2-admin.css"><link rel="icon" href="/img/favicon-32.png" type="image/png"></head>
 <body>
-<% const sec = typeof section !== 'undefined' ? section : (title === 'Dashboard' ? 'dash' : /listing|GW-|— edit/i.test(title) ? 'listings' : /project/i.test(title) || (typeof p !== 'undefined') ? 'projects' : title === 'Areas' ? 'areas' : title === 'SEO' ? 'seo' : title === 'Leads' ? 'leads' : title === 'Team' || /sign-in/i.test(title) ? 'team' : title === 'Analytics' ? 'analytics' : title === 'Settings' ? 'settings' : '');
-   const NAV = [['dash','/admin','grid','Dashboard'],['listings','/admin/listings','home','Listings'],['projects','/admin/projects','building','Projects'],['areas','/admin/areas','pin','Areas'],['seo','/admin/seo','search','SEO'],['leads','/admin/leads','inbox','Leads']];
-   if (me.role === 'admin') NAV.push(['team','/admin/users','users','Team'],['analytics','/admin/analytics','trend','Analytics'],['ai','/admin/ai','sparkle','AI'],['settings','/admin/settings','settings','Settings']); %>
+<% const sec = typeof section !== 'undefined' ? section : (title === 'Dashboard' ? 'dash' : /listing|GW-|— edit/i.test(title) ? 'listings' : /project/i.test(title) || (typeof p !== 'undefined') ? 'projects' : title === 'Areas' ? 'areas' : title === 'SEO' ? 'seo' : title === 'Leads' ? 'leads' : title === 'Team' || /sign-in/i.test(title) ? 'team' : title === 'Analytics' ? 'analytics' : title === 'Marketing' ? 'marketing' : title === 'Settings' ? 'settings' : '');
+   const NAV = [['dash','/admin','grid','Dashboard'],['listings','/admin/listings','home','Listings'],['projects','/admin/projects','building','Projects'],['areas','/admin/areas','pin','Areas'],['seo','/admin/seo','search','SEO'],['leads','/admin/leads','inbox','CRM'],['buyers','/admin/buyers','bell','Buyers']];
+   if (me.role === 'admin') NAV.push(['team','/admin/users','users','Team'],['analytics','/admin/analytics','trend','Analytics'],['marketing','/admin/marketing','share','Marketing'],['ai','/admin/ai','sparkle','AI'],['settings','/admin/settings','settings','Settings']); %>
 <header class="tb">
   <a class="brand" href="/admin"><img src="/img/logo.webp" alt="Goodwin"><small>CMS</small></a>
   <nav>
@@ -18,13 +18,17 @@
     <% if (typeof view !== 'undefined' && adminHelp[view]) { %><button type="button" class="icb" data-help-toggle title="How this page works">?</button><% } %>
     <button type="button" class="icb" data-theme-toggle title="Light / dark"><%- icon('moon') %></button>
     <a class="icb" href="/" target="_blank" title="Open website"><%- icon('external') %></a>
+    <a class="icb <%= sec === 'security' ? 'on' : '' %>" href="/admin/security" title="Security: password, email, two-step sign-in"><%- icon('shield') %></a>
     <div class="me" data-me>
       <button type="button" class="ava" data-me-btn title="<%= me.name %>" aria-haspopup="true"><%= (me.name || '?').split(' ').map(x => x[0]).join('').slice(0,2).toUpperCase() %></button>
       <div class="me-menu" data-me-menu hidden>
         <div class="me-h"><b><%= me.name %></b><span><%= me.email %> · <%= me.role %></span></div>
         <% if (me.role === 'admin') { %><a href="/admin/settings#general"><%- icon('settings') %> General settings</a><% } %>
         <a href="/admin/users<%= me.role === 'admin' ? '?edit=' + me.id : '' %>"><%- icon('users') %> <%= me.role === 'admin' ? 'My profile' : 'Team' %></a>
+        <a href="/admin/security"><%- icon('shield') %> Security · password & 2FA</a>
         <div class="me-row"><span>Theme</span><span class="me-seg" data-theme-seg><button type="button" data-v="light">Light</button><button type="button" data-v="dark">Dark</button><button type="button" data-v="auto">Auto</button></span></div>
+        <a href="/admin/app"><%- icon('phone') %> Mobile app <span class="soon">Soon</span></a>
+        <a href="/admin/support"><%- icon('chat') %> Help &amp; support</a>
         <button type="button" data-help-reset><%- icon('eye') %> Show all tips again</button>
         <a href="/" target="_blank"><%- icon('external') %> Open website</a>
         <form method="post" action="/admin/logout"><button class="out"><%- icon('logout') %> Sign out</button></form>

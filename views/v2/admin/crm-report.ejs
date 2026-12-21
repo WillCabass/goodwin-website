@@ -1,0 +1,44 @@
+<%- include('_head', { section: 'leads', wide: true }) %>
+<% const pct = (a, b) => b ? Math.round(a / b * 100) : null;
+   const P = (a, b) => { const v = pct(a, b); return v == null ? '—' : v + '%'; };
+   const fmtK = (k) => groupKey === 'channel' ? (CHANNELS[k] || k || 'Direct') : (k || '—');
+   const rated = t => (t.good || 0) + (t.bad || 0) + (t.spam || 0);
+   const T = total; const mins = m => m == null ? '—' : m < 60 ? Math.round(m) + ' min' : (m / 60).toFixed(1) + ' h';
+   const mx = Math.max(1, ...daily.map(d => d.n)); %>
+<div class="phd">
+  <div><h1>Sources & quality</h1><p>Which channels, campaigns and keywords bring <b>real</b> clients, not just form fills. Quality comes from the stages and ratings you set in the CRM.</p></div>
+  <div class="acts"><a class="btn ghost" href="/admin/leads.csv?days=<%= days %>"><%- icon('download') %> CSV</a></div>
+</div>
+<%- include('_crm-tabs', { tab: 'report' }) %>
+<form class="toolbar" method="get" data-autosubmit>
+  <select class="fsel set" name="group"><% for (const [k, g] of Object.entries(GROUPS)) { %><option value="<%= k %>" <%= groupKey === k ? 'selected' : '' %>>By <%= g.label.toLowerCase() %></option><% } %></select>
+  <select class="fsel set" name="days"><% for (const [d, lbl] of [['7','7 days'],['30','30 days'],['90','90 days'],['365','Year'],['0','All time']]) { %><option value="<%= d %>" <%= String(days) === d ? 'selected' : '' %>><%= lbl %></option><% } %></select>
+  <% if (channel) { %><a class="tag" href="?group=<%= groupKey %>&days=<%= days %>">Channel: <%= CHANNELS[channel] || channel %> ✕</a><% } %>
+</form>
+<div class="crm-kpis">
+  <div><b><%= T.n || 0 %></b><span>Leads</span></div>
+  <div><b><%= P(T.good || 0, rated(T)) %></b><span>Target, of rated</span></div>
+  <div><b><%= P(T.spam || 0, T.n) %></b><span>Spam</span></div>
+  <div><b><%= P(T.qualified || 0, T.n) %></b><span>Reached “Qualified”</span></div>
+  <div><b><%= T.won || 0 %></b><span>Deals<%= T.value ? ' · ฿' + Math.round(T.value / 1e6 * 10) / 10 + 'M' : '' %></span></div>
+  <div><b><%= mins(T.reply_min) %></b><span>Avg. first reply</span></div>
+</div>
+<% if (daily.some(d => d.n)) { %><section class="blk"><div class="blk-h"><h2>Leads per day</h2><span class="small muted"><i class="lg-good"></i> target <i class="lg-bad"></i> not target / spam <i class="lg-n"></i> not rated</span></div>
+  <div class="crm-days"><% for (const d of daily) { const g = d.good || 0, b = d.bad || 0, r = d.n - g - b; %><div title="<%= d.d %>: <%= d.n %> leads, <%= g %> target, <%= b %> bad"><i class="n" style="height:<%= r / mx * 110 %>px"></i><i class="b" style="height:<%= b / mx * 110 %>px"></i><i class="g" style="height:<%= g / mx * 110 %>px"></i><small><%= daily.length <= 31 || d.d.endsWith('01') || d.d.endsWith('15') ? d.d.slice(8) : '' %></small></div><% } %></div></section><% } %>
+<section class="blk"><div class="blk-h"><h2><%= group.label %></h2><span class="small muted">Click a row to open these leads</span></div>
+<div style="overflow-x:auto"><table class="ltbl crm-rep">
+  <tr><th><%= group.label %></th><th>Leads</th><th>New</th><th>Target</th><th>Not target</th><th>Spam</th><th>Qualified</th><th>Viewings</th><th>Won</th><th>Deal value</th><th>Lead → deal</th><th>1st reply</th></tr>
+  <% for (const r of rows) { const href = groupKey === 'channel' ? `/admin/leads?channel=${encodeURIComponent(r.k || '')}&days=${days}` : groupKey === 'campaign' && r.k !== '(no campaign)' ? `/admin/leads?campaign=${encodeURIComponent(r.k)}&days=${days}` : null; const tq = pct(r.good || 0, rated(r)); %>
+  <tr <%- href ? `data-href="${href}" class="clk"` : '' %>>
+    <td><b><%= fmtK(r.k) %></b><% if (groupKey === 'channel' && /_ads|paid|direct_ads/.test(r.k || '')) { %> <a class="lnk small" href="?group=campaign&days=<%= days %>&channel=<%= r.k %>">campaigns →</a><% } %></td>
+    <td><b><%= r.n %></b></td><td><%= r.fresh || '' %></td>
+    <td><%= r.good || '' %><% if (tq != null) { %> <span class="qbar <%= tq >= 60 ? 'ok' : tq >= 30 ? 'mid' : 'bad' %>"><%= tq %>%</span><% } %></td>
+    <td><%= r.bad || '' %></td><td><%= r.spam || '' %></td><td><%= r.qualified || '' %></td><td><%= r.viewing || '' %></td><td><b><%= r.won || '' %></b></td>
+    <td class="nowrap"><%= r.value ? '฿' + r.value.toLocaleString('en') : '' %></td><td><%= r.won ? P(r.won, r.n) : '' %></td><td class="nowrap"><%= mins(r.reply_min) %></td>
+  </tr><% } %>
+  <% if (!rows.length) { %><tr><td colspan="12" class="muted">No leads in this period.</td></tr><% } %>
+</table></div></section>
+<% if (reasons.length) { %><section class="blk"><div class="blk-h"><h2>Why leads are lost</h2></div>
+  <% const mr = Math.max(...reasons.map(r => r.n)); %><div class="bars"><% for (const r of reasons) { %><div><span><%= r.k ? (LOST_REASONS.find(x => x.key === r.k) || {}).label || r.k : 'No reason given' %></span><i style="width:<%= r.n / mr * 100 %>%"></i><b><%= r.n %></b></div><% } %></div></section><% } %>
+<script>document.querySelectorAll('tr[data-href]').forEach(tr => tr.addEventListener('click', e => { if (!e.target.closest('a')) location.href = tr.dataset.href; }));</script>
+<%- include('_foot') %>

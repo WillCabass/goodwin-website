@@ -102,6 +102,24 @@ module.exports = [
     },
   },
   {
+    id: 'autopost', icon: '📣', optional: true,
+    title: { en: 'Autoposting to Telegram, Facebook, Instagram, LINE', ru: 'Автопостинг в Telegram, Facebook, Instagram, LINE' },
+    why: { en: 'New listings and price drops are posted to your channels by themselves, with photos and an AI-written text.', ru: 'Новые объекты и снижения цен сами публикуются в ваших каналах — с фото и текстом от AI.' },
+    steps: {
+      en: ['Open <a href="/admin/marketing">Marketing → Autoposting</a>.', 'Connect a channel on the right — each one has its own “step by step” guide and a <b>Test</b> button.', 'Tick <b>Post automatically</b> on the left and press <b>Save</b>. Keep the mode “Approve first” at the start.'],
+      ru: ['Откройте <a href="/admin/marketing">Marketing → Autoposting</a>.', 'Подключите канал справа — у каждого своя инструкция «по шагам» и кнопка <b>Test</b>.', 'Слева отметьте <b>Post automatically</b> и нажмите <b>Save</b>. На старте оставьте режим «Approve first».'],
+    },
+  },
+  {
+    id: 'feeds', icon: '🎯', optional: true,
+    title: { en: 'Ad feeds and portals: Meta, Google, DDproperty, FazWaz, Hipflat', ru: 'Фиды для рекламы и порталов: Meta, Google, DDproperty, FazWaz, Hipflat' },
+    why: { en: 'Dynamic retargeting shows visitors the exact properties they viewed; portals take your listings automatically.', ru: 'Динамический ретаргетинг показывает посетителям именно те объекты, которые они смотрели; порталы забирают объекты автоматически.' },
+    steps: {
+      en: ['Meta and Google: open <a href="/admin/marketing/feeds">Marketing → Ad feeds</a>, copy the link and follow the steps on the right.', 'Portals: open <a href="/admin/marketing/portals">Marketing → Portals</a>, switch a portal on and send its link to the portal’s support.', 'When done, mark this step as done.'],
+      ru: ['Meta и Google: откройте <a href="/admin/marketing/feeds">Marketing → Ad feeds</a>, скопируйте ссылку и пройдите шаги справа.', 'Порталы: откройте <a href="/admin/marketing/portals">Marketing → Portals</a>, включите портал и отправьте его ссылку в поддержку портала.', 'Когда всё готово, отметьте шаг как выполненный.'],
+    },
+  },
+  {
     id: 'routine', icon: '🗓️', optional: true,
     title: { en: 'Everyday SEO: what to do and where', ru: 'SEO каждый день: что и где делать' },
     why: { en: 'A short cheat sheet for the team.', ru: 'Короткая памятка для команды.' },
@@ -111,3 +129,5 @@ module.exports = [
     },
   },
 ];
+// Buyer tools (alerts, PDF, calculators): src/content/buyers-guide.js, shown before the everyday cheat sheet
+module.exports.splice(module.exports.findIndex(g => g.id === 'routine'), 0, ...require('./buyers-guide'));

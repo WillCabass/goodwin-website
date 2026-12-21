@@ -1,0 +1,14 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Two-step sign-in · Goodwin CMS</title><meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/v2-admin.css"><link rel="icon" href="/img/favicon-32.png" type="image/png"></head>
+<body><div class="login-pg">
+  <div class="art"><div><h2>One more step.</h2><p>Open the authenticator app on your phone.</p></div></div>
+  <form method="post" class="login-box f">
+    <img src="/img/logo.webp" alt="Goodwin Properties" style="height:44px;width:auto;align-self:flex-start">
+    <h1>Enter the code</h1><p class="muted" style="margin:0 0 30px">Open <b>Google Authenticator</b> (or the app you set up) and type the 6-digit code for this CMS.</p>
+    <% if (error) { %><div class="err"><%= error %></div><% } %>
+    <label><span class="lb">6-digit code</span><input name="code" inputmode="numeric" autocomplete="one-time-code" required autofocus maxlength="11" placeholder="123 456" style="font-size:24px;letter-spacing:.2em"></label>
+    <button class="btn acc lg full" style="margin-top:8px">Continue</button>
+    <p class="muted small" style="margin-top:22px">No phone? Type one of your <b>backup codes</b> (like <code>a1b2c-3d4e5</code>) instead. Lost both? Ask an admin to reset two-step sign-in for you in Team.</p>
+    <p class="small"><a href="/admin/login">← Back to sign in</a></p>
+  </form>
+</div></body></html>

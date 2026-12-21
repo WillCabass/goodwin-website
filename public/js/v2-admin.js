@@ -89,7 +89,7 @@
   }
 
   // ---- leads: drag between columns + details drawer ----
-  const board = $('.board');
+  const board = $('.board:not([data-crm])');
   if (board) {
     let drag = null;
     board.addEventListener('dragstart', e => { drag = e.target.closest('.lcard'); if (drag) { drag.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; } });
@@ -129,7 +129,7 @@
   const box = $('[data-pal-box]');
   if (box) {
     const inp = $('[data-pal-input]', box), list = $('[data-pal-list]', box);
-    const PAGES = [['Dashboard', '/admin'], ['Listings', '/admin/listings'], ['Add listing', '/admin/listings/new'], ['Drafts', '/admin/listings?status=draft'], ['Projects', '/admin/projects'], ['Add project', '/admin/projects/new'], ['Areas & SEO', '/admin/areas'], ['Leads', '/admin/leads'], ['New leads', '/admin/leads?status=new'], ['Team', '/admin/users'], ['Settings', '/admin/settings'], ['Settings · Forms & leads', '/admin/settings#forms'], ['Settings · Analytics', '/admin/settings#analytics'], ['Settings · SEO', '/admin/settings#seo'], ['Open website', '/']];
+    const PAGES = [['Dashboard', '/admin'], ['Listings', '/admin/listings'], ['Add listing', '/admin/listings/new'], ['Drafts', '/admin/listings?status=draft'], ['Projects', '/admin/projects'], ['Add project', '/admin/projects/new'], ['Areas & SEO', '/admin/areas'], ['Leads', '/admin/leads'], ['New leads', '/admin/leads?status=new'], ['Team', '/admin/users'], ['Settings', '/admin/settings'], ['Settings · Forms & leads', '/admin/settings#forms'], ['Settings · Analytics', '/admin/settings#analytics'], ['Settings · SEO', '/admin/settings#seo'], ['Mobile app', '/admin/app'], ['Support', '/admin/support'], ['Open website', '/']];
     let items = [], sel = 0, timer;
     const draw = () => {
       list.innerHTML = '';
@@ -199,8 +199,19 @@
     mark();
   });
   mark();
-  menu.querySelector('[data-help-reset]').addEventListener('click', () => {
+})();
+
+// "Show all tips again" (account menu + Support page) and "Copy system info" (Support page).
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-help-reset]')) {
     Object.keys(localStorage).filter(k => k.startsWith('gw_help_')).forEach(k => localStorage.removeItem(k));
     location.reload();
-  });
-})();
+  }
+  const cp = e.target.closest('[data-copy-sys]');
+  if (cp) {
+    const t = document.querySelector('[data-sys]').value;
+    const done = () => { const sp = cp.querySelector('span'); const o = sp.textContent; sp.textContent = 'Copied'; setTimeout(() => { sp.textContent = o; }, 1600); };
+    if (navigator.clipboard) navigator.clipboard.writeText(t).then(done, () => { prompt('Copy this text:', t); });
+    else { prompt('Copy this text:', t); }
+  }
+});

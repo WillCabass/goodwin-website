@@ -27,8 +27,11 @@ const EVENTS = [
   { key: 'generate_lead', ga: 'generate_lead', meta: 'Lead', ym: 'generate_lead', key_event: true, capi: true, when: 'Any form sent (lead_source = form type)', whenRu: 'Отправлена любая форма (lead_source = тип формы)' },
   { key: 'schedule_viewing', ga: 'schedule_viewing', meta: 'Schedule', ym: 'schedule_viewing', key_event: true, when: 'Viewing request form sent', whenRu: 'Отправлена заявка на просмотр' },
   { key: 'list_property', ga: 'list_property', meta: 'SubmitApplication', ym: 'list_property', key_event: true, when: 'Owner submitted a property to sell / rent out', whenRu: 'Собственник отправил объект на продажу / сдачу' },
-  { key: 'qualify_lead', ga: 'qualify_lead', server: true, key_event: true, when: 'CMS: lead moved to “In progress” (server-side, GA4 Measurement Protocol)', whenRu: 'CMS: заявка переведена в «В работе» (с сервера, GA4 Measurement Protocol)' },
-  { key: 'close_convert_lead', ga: 'close_convert_lead', server: true, key_event: true, when: 'CMS: lead marked “Won” (server-side, GA4 Measurement Protocol)', whenRu: 'CMS: заявка отмечена «Сделка» (с сервера, GA4 Measurement Protocol)' },
+  { key: 'working_lead', ga: 'working_lead', server: true, when: 'CRM: lead moved to “Contacted” (server-side, GA4 Measurement Protocol)', whenRu: 'CRM: заявка переведена в «Связались» (с сервера, GA4 Measurement Protocol)' },
+  { key: 'qualify_lead', ga: 'qualify_lead', meta: 'QualifiedLead', server: true, key_event: true, when: 'CRM: lead moved to “Qualified” (GA4 Measurement Protocol + Meta CAPI)', whenRu: 'CRM: заявка переведена в «Квалифицирован» (GA4 Measurement Protocol + Meta CAPI)' },
+  { key: 'close_convert_lead', ga: 'close_convert_lead', meta: 'ConvertedLead', server: true, key_event: true, when: 'CRM: lead marked “Won”, value = deal value (GA4 + Meta CAPI)', whenRu: 'CRM: заявка отмечена «Сделка», value = сумма сделки (GA4 + Meta CAPI)' },
+  { key: 'disqualify_lead', ga: 'disqualify_lead', server: true, when: 'CRM: lead marked Spam / Not target / Lost as not target (GA4)', whenRu: 'CRM: заявка помечена спам / нецелевой (GA4)' },
+  { key: 'close_unconvert_lead', ga: 'close_unconvert_lead', server: true, when: 'CRM: target lead lost (bought elsewhere, postponed…) (GA4)', whenRu: 'CRM: целевая заявка потеряна (купил в другом месте, отложил…) (GA4)' },
 ];
 const BROWSER_EVENTS = EVENTS.filter(e => !e.server).map(e => e.key);
 
@@ -38,7 +41,7 @@ const DEFAULT_CONFIG = {
   ads_on: true, ads_id: '', ads_lead_label: '', ads_contact_label: '',
   gtm_on: true, gtm_id: '', gtm_container_name: '',
   ym_on: true, ym_id: '', ym_name: '', ym_webvisor: true,
-  meta_on: true, meta_pixel_id: '', meta_pixel_name: '', capi_on: true,
+  meta_on: true, meta_pixel_id: '', meta_pixel_name: '', capi_on: true, capi_stages: true,
   lead_value: '', currency: 'THB',
 };
 const SECRET_KEYS = ['google_refresh_token', 'google_access_token', 'google_token_exp', 'google_email',
@@ -370,18 +373,65 @@ async function onLeadCreated(lead, req) {
     noteConversion(lead.id, await metaCapiLead(lead, req, listing));
   } catch (e) { console.error('analytics: lead conversion failed:', e.message); noteConversion(lead.id, 'capi:error'); }
 }
-// Called by the CMS when a lead's status changes. Never throws.
-async function onLeadStatus(leadId, oldStatus, newStatus) {
-  if (oldStatus === newStatus) return;
-  const name = { in_progress: 'qualify_lead', won: 'close_convert_lead' }[newStatus];
+// Meta Conversions API: CRM stage events (QualifiedLead / ConvertedLead), action_source = system_generated.
+// Matched to the ad click by the same hashed email/phone and the _fbc/_fbp cookies stored with the lead.
+async function metaCapiStage(lead, eventName, value) {
+  const c = config(), s = secrets();
+  const token = s.meta_capi_token || s.meta_user_token;
+  if (!c.meta_on || !c.capi_on || c.capi_stages === false || !c.meta_pixel_id || !token) return null;
+  const user = { fbp: lead.fbp || undefined, fbc: lead.fbc || undefined };
+  if (lead.email) user.em = [sha(lead.email.trim().toLowerCase())];
+  const digits = String(lead.phone || '').replace(/\D/g, '');
+  if (digits.length >= 8) user.ph = [sha(digits.startsWith('0') ? '66' + digits.slice(1) : digits)];
+  if (lead.name) { const [fn, ...ln] = lead.name.trim().toLowerCase().split(/\s+/); user.fn = [sha(fn)]; if (ln.length) user.ln = [sha(ln.join(' '))]; }
+  if (!user.em && !user.ph && !user.fbc) return null; // nothing Meta could match
+  const custom = { lead_event_source: 'Goodwin CMS', event_source: 'crm', lead_source: lead.kind, currency: c.currency || 'THB' };
+  if (value > 0) custom.value = value;
+  const body = { data: [{ event_name: eventName, event_time: Math.floor(Date.now() / 1000), event_id: `crm-${lead.id}-${eventName}`, action_source: 'system_generated', user_data: user, custom_data: custom }] };
+  if (s.meta_test_code) body.test_event_code = s.meta_test_code;
+  const r = await jfetch(`${GRAPH}/${c.meta_pixel_id}/events?access_token=${encodeURIComponent(token)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }, 'Meta CAPI');
+  return `capi:${eventName}:${r.events_received ?? 'ok'}`;
+}
+
+// Which offline conversion a CRM change means (GA4 recommended lead events).
+function stageEvent(before, after) {
+  const st = after.status, changed = st !== before.status;
+  if (changed && st === 'in_progress') return 'working_lead';
+  if (changed && st === 'qualified') return 'qualify_lead';
+  if (changed && st === 'viewing' && !['qualified', 'won'].includes(before.status)) return 'qualify_lead';
+  if (changed && st === 'won') return 'close_convert_lead';
+  if (changed && st === 'spam') return 'disqualify_lead';
+  if (changed && st === 'lost') return after.quality === 'good' ? 'close_unconvert_lead' : 'disqualify_lead';
+  if (!changed && after.quality !== before.quality && (after.quality === 'bad' || after.quality === 'spam')) return 'disqualify_lead';
+  if (!changed && after.quality === 'good' && before.quality !== 'good' && ['new', 'in_progress'].includes(st)) return 'qualify_lead';
+  return null;
+}
+
+// Called by the CRM (src/lib/crm.js) after a status / quality change. Never throws.
+async function onLeadStage(leadId, before, after) {
+  const name = stageEvent(before, after);
   if (!name) return;
   try {
     const lead = db.prepare('SELECT * FROM leads WHERE id=?').get(leadId);
-    if (!lead || String(lead.conversions || '').includes(`mp:${name}:2`)) return; // sent already
-    const tag = await ga4Mp(lead, name);
-    noteConversion(leadId, tag);
-    if (tag) countEvent(name);
-  } catch (e) { console.error('analytics: MP failed:', e.message); }
+    if (!lead) return;
+    const done = String(lead.conversions || '');
+    const value = name === 'close_convert_lead' && lead.deal_value > 0 ? lead.deal_value : undefined;
+    if (!done.includes(`mp:${name}:2`)) {
+      const tag = await ga4Mp(lead, name, value ? { value } : {}).catch(e => { console.error('analytics: MP failed:', e.message); return null; });
+      noteConversion(leadId, tag);
+      if (tag) countEvent(name);
+    }
+    const metaName = (EVENTS.find(e => e.key === name) || {}).meta;
+    if (metaName && !done.includes(`capi:${metaName}:`)) {
+      const tag = await metaCapiStage(lead, metaName, value).catch(e => { console.error('analytics: CAPI stage failed:', e.message); return `capi:${metaName}:error`; });
+      noteConversion(leadId, tag);
+    }
+  } catch (e) { console.error('analytics: stage conversion failed:', e.message); }
+}
+// Back-compat for older callers: status change only.
+function onLeadStatus(leadId, oldStatus, newStatus) {
+  const lead = db.prepare('SELECT * FROM leads WHERE id=?').get(leadId);
+  if (lead) return onLeadStage(leadId, { ...lead, status: oldStatus }, { ...lead, status: newStatus });
 }
 
 // What the public pages need (no secrets).
@@ -404,5 +454,5 @@ module.exports = {
   googleClient, googleAuthUrl, googleCallback, ga4Streams, ga4Setup, gtmContainers,
   yandexAuthUrl, yandexCallback, ymCounters, ymSetupGoals,
   metaAuthUrl, metaCallback, metaPixels,
-  leadIds, onLeadCreated, onLeadStatus, countEvent, eventStats,
+  leadIds, onLeadCreated, onLeadStatus, onLeadStage, stageEvent, countEvent, eventStats,
 };

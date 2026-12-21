@@ -1,0 +1,41 @@
+<%- include('_head') %>
+<%- include('_mk-tabs') %>
+<% const F = p => base + '/feeds/' + key + '/' + p;
+   const row = (label, url, note) => `<div class="copyrow"><div class="muted small">${label}${note ? ' · ' + note : ''}</div>${G.render('[[copy:' + url + ']]', gv)} <a class="small" href="${url}" target="_blank" rel="noopener">open ↗</a></div>`; %>
+<div class="cols wide2">
+<section>
+  <div class="card"><h2>What is in the feeds</h2>
+    <p class="small"><b><%= n.all %></b> listings (<%= n.sale %> for sale, <%= n.rent %> for rent) — published<%= c.feeds_include_reserved ? ' and reserved' : '' %>. Updated automatically: a new listing, a new price or a sold status reaches Meta and Google at their next daily download.</p>
+    <% if (n.noPhoto) { %><p class="warn small">⚠️ <%= n.noPhoto %> listing(s) without photos — ad platforms reject them. Add photos.</p><% } %>
+    <% if (n.noCoords) { %><p class="muted small"><%= n.noCoords %> listing(s) without map coordinates — the centre of Pattaya is sent instead.</p><% } %>
+    <form method="post" action="/admin/marketing/feeds" class="lform">
+      <label class="ck"><input type="checkbox" name="feeds_include_reserved" <%= c.feeds_include_reserved ? 'checked' : '' %>> Include reserved listings</label>
+      <label class="ck"><input type="checkbox" name="utm" <%= c.utm ? 'checked' : '' %>> Add UTM tags to links (utm_source=facebook / google, utm_medium=cpc) — you see these leads in Leads → source</label>
+      <button class="btn sec sm">Save</button>
+    </form>
+  </div>
+
+  <div class="card" id="meta"><h2>🎯 Meta (Facebook & Instagram) catalogue</h2>
+    <%- row('Home listings, English', F('meta-home-listings.xml')) %>
+    <%- row('Home listings, Russian', F('meta-home-listings.xml?lang=ru')) %>
+    <%- row('Only for sale / only for rent', F('meta-home-listings.xml?deal=sale'), 'or ?deal=rent') %>
+    <%- row('Universal product feed (if “Property” catalogue is not available)', F('catalog.xml'), 'RU: ?lang=ru') %>
+    <p class="hint"><span class="hl-en">The universal feed also works for TikTok, Pinterest and Criteo catalogues.</span><span class="hl-ru">Универсальный фид подходит и для каталогов TikTok, Pinterest и Criteo.</span></p>
+  </div>
+
+  <div class="card" id="google"><h2>🟦 Google Ads</h2>
+    <%- row('Real estate feed (CSV), English', F('google-real-estate.csv')) %>
+    <%- row('Real estate feed (CSV), Russian', F('google-real-estate.csv?lang=ru')) %>
+  </div>
+
+  <div class="card"><h2>🔑 Feed links</h2>
+    <p class="small muted"><span class="hl-en">Links contain a secret key so competitors can't download your whole catalogue. If a link leaked, create new ones — then update them in Meta, Google and the portals.</span><span class="hl-ru">В ссылках есть секретный ключ, чтобы конкуренты не скачали весь каталог. Если ссылка утекла, создайте новые — и обновите их в Meta, Google и на порталах.</span></p>
+    <form method="post" action="/admin/marketing/feeds" onsubmit="return confirm('Create new links? The old ones stop working immediately.')"><input type="hidden" name="action" value="newkey"><button class="btn danger sm">Create new links</button></form>
+  </div>
+</section>
+<section>
+  <div class="card"><h2><%= GUIDE.meta_catalog.icon %> <%= GUIDE.meta_catalog.title.en %></h2><%- include('_guide', { g: GUIDE.meta_catalog }) %></div>
+  <div class="card"><h2><%= GUIDE.google_feed.icon %> <%= GUIDE.google_feed.title.en %></h2><%- include('_guide', { g: GUIDE.google_feed }) %></div>
+</section>
+</div>
+<%- include('_foot') %>
