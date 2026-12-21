@@ -1,0 +1,37 @@
+<%- include('_head') %>
+<%- include('_ai-tabs') %>
+<% const usd = v => '$' + Number(v || 0).toFixed(3); %>
+<div class="cols wide2">
+<section>
+  <div class="card p0">
+    <form method="get" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:14px 16px 0">
+      <select name="bot" onchange="this.form.submit()"><option value="site" <%= bot==='site'?'selected':'' %>>Site visitors</option><option value="admin" <%= bot==='admin'?'selected':'' %>>CMS team</option></select>
+      <input name="q" value="<%= q.q || '' %>" placeholder="Search in conversations…" style="flex:1;min-width:160px">
+      <label class="ck small"><input type="checkbox" name="leads" value="1" <%= q.leads ? 'checked' : '' %> onchange="this.form.submit()"> With a lead</label>
+      <button class="btn sec sm">Search</button>
+    </form>
+    <table class="tbl list small"><tr><th>When</th><th>First question</th><th>Q</th><th>Cost</th><th></th></tr>
+    <% for (const r of rows) { %><tr class="<%= sel && sel.id === r.id ? 'on' : '' %>">
+      <td class="nowrap"><a href="?bot=<%= bot %>&id=<%= r.id %><%= q.q ? '&q=' + encodeURIComponent(q.q) : '' %>"><%= r.updated_at.slice(5, 16) %></a><% if (r.user_name) { %><br><span class="muted"><%= r.user_name %></span><% } else if (r.lang) { %> <span class="muted"><%= r.lang.toUpperCase() %></span><% } %></td>
+      <td><a href="?bot=<%= bot %>&id=<%= r.id %>"><%= (r.first || '').slice(0, 90) %></a></td>
+      <td><%= r.turns %></td><td class="nowrap"><%= usd(r.cost_usd) %></td>
+      <td><% if (r.lead_id) { %><a class="ok" href="/admin/leads" title="Lead #<%= r.lead_id %>">● lead</a><% } %></td></tr><% } %>
+    <% if (!rows.length) { %><tr><td colspan="5" class="muted"><span class="hl-en">No conversations yet. Open the site and ask the ✨ assistant something.</span><span class="hl-ru">Диалогов пока нет. Откройте сайт и спросите что-нибудь у ✨ помощника.</span></td></tr><% } %></table>
+  </div>
+</section>
+<section>
+  <% if (sel) { %><div class="card"><h2><span class="hl-en">Conversation</span><span class="hl-ru">Диалог</span> #<%= sel.id %></h2>
+    <p class="small muted"><%= sel.created_at %> · <%= sel.model %> · <%= sel.turns %> Q · <%= usd(sel.cost_usd) %><% if (sel.page_url) { %> · <%= sel.page_url.replace(/^https?:\/\/[^/]+/, '') %><% } %><% if (sel.lead_id) { %> · <a href="/admin/leads">lead #<%= sel.lead_id %></a><% } %></p>
+    <div class="aichat">
+    <% for (const m of sel.items) { %><div class="aim <%= m.role %>"><div><%= m.text %></div><% if (m.cards) { %><div class="small muted">🏠 <%= m.cards.map(c => c.ref).join(', ') %></div><% } %></div><% } %>
+    </div>
+    <form method="post" action="/admin/ai/chats/<%= sel.id %>/delete" onsubmit="return confirm('Delete this conversation?')" style="margin-top:12px"><input type="hidden" name="bot" value="<%= bot %>"><button class="btn danger sm">Delete</button></form>
+  </div><% } else { %>
+  <div class="card"><h2>📖 <span class="hl-en">Why read conversations</span><span class="hl-ru">Зачем читать диалоги</span></h2>
+    <ol class="small hl-en"><li>Click a conversation on the left to read it.</li><li>See what clients ask most often and where the bot was unsure.</li><li>Add the right answers to the <b>FAQ</b> in <a href="/admin/ai/assistants">AI bots</a> — the bot uses them from the next question.</li><li>“● lead” means the bot sent a request to <a href="/admin/leads">Leads</a>.</li></ol>
+    <ol class="small hl-ru"><li>Нажмите на диалог слева, чтобы прочитать его.</li><li>Смотрите, что клиенты спрашивают чаще всего и где бот отвечал неуверенно.</li><li>Допишите правильные ответы в <b>FAQ</b> в <a href="/admin/ai/assistants">AI bots</a> — бот начнёт использовать их со следующего вопроса.</li><li>«● lead» — бот отправил заявку в <a href="/admin/leads">Leads</a>.</li></ol>
+  </div><% } %>
+</section>
+</div>
+<style>.aichat{display:flex;flex-direction:column;gap:8px;max-height:70vh;overflow:auto}.aim{max-width:85%;padding:8px 12px;border-radius:12px;background:#f1f5f9;white-space:pre-wrap;font-size:14px}.aim.user{align-self:flex-end;background:#0F1D24;color:#fff}tr.on td{background:rgba(0,168,158,.08)}</style>
+<%- include('_foot') %>

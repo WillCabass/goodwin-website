@@ -14,8 +14,8 @@ const { sitemapEntries } = require('./routes/seo');
 const adminSeo = require('./routes/admin-seo');
 
 const PKG = require('../package.json');
-const log = (action, target, detail) => {
-  try { db.prepare('INSERT INTO change_log (source, action, target, detail) VALUES (?,?,?,?)').run('mcp', action, String(target), detail ? JSON.stringify(detail).slice(0, 2000) : null); } catch {}
+const logAs = (source, action, target, detail) => {
+  try { db.prepare('INSERT INTO change_log (source, action, target, detail) VALUES (?,?,?,?)').run(source, action, String(target), detail ? JSON.stringify(detail).slice(0, 2000) : null); } catch {}
 };
 const ok = data => ({ content: [{ type: 'text', text: typeof data === 'string' ? data : JSON.stringify(data, null, 2) }] });
 const fail = msg => ({ content: [{ type: 'text', text: msg }], isError: true });
@@ -76,9 +76,11 @@ const listingOut = (l, full) => ({
   seo: { meta_title: l.meta_title, meta_title_ru: l.meta_title_ru, meta_description: l.meta_description, meta_description_ru: l.meta_description_ru, h1_en: l.h1_en, h1_ru: l.h1_ru, noindex: !!l.noindex, canonical: l.canonical, ...(full ? { og_image: l.og_image, schema_json: l.schema_json } : {}) },
 });
 
-function buildServer(baseUrl) {
+// opts (used by the built-in CMS assistant): { readonly, source } — source is written to the change log.
+function buildServer(baseUrl, opts = {}) {
   const settings = getSettings();
-  const readonly = settings.mcp_readonly === '1';
+  const readonly = opts.readonly ?? settings.mcp_readonly === '1';
+  const log = (action, target, detail) => logAs(opts.source || 'mcp', action, target, detail);
   const server = new McpServer({ name: 'goodwin-cms', version: PKG.version }, {
     instructions: `CMS of ${settings.company_name} (real estate agency, Pattaya). Site languages: English at /, Russian at /ru/. Prices are in THB.
 SEO priority: per-URL override (update_page_seo) > listing/project SEO fields > templates (update_seo_settings) > defaults.
@@ -278,4 +280,16 @@ async function handle(req, res) {
   }
 }
 
-module.exports = { handle };
+// In-process MCP client for the CMS assistant (Admin → AI bots): same tools as for claude.ai, no network.
+async function localClient(baseUrl, opts = {}) {
+  const { Client } = require('@modelcontextprotocol/sdk/client/index.js');
+  const { InMemoryTransport } = require('@modelcontextprotocol/sdk/inMemory.js');
+  const server = buildServer(baseUrl, opts);
+  const [a, b] = InMemoryTransport.createLinkedPair();
+  const client = new Client({ name: 'goodwin-cms-assistant', version: PKG.version });
+  await Promise.all([server.connect(a), client.connect(b)]);
+  client.closeAll = () => Promise.allSettled([client.close(), server.close()]);
+  return client;
+}
+
+module.exports = { handle, localClient };

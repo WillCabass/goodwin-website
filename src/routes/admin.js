@@ -119,7 +119,7 @@ const HELP_ROUTES = [
   [/^\/leads\/?$/, 'leads'], [/^\/users\/?$/, 'users'], [/^\/settings\/?$/, 'settings'],
   [/^\/seo\/?$/, 'seo-pages'], [/^\/seo\/page$/, 'seo-page'], [/^\/seo\/redirects$/, 'seo-redirects'],
   [/^\/seo\/audit$/, 'seo-audit'], [/^\/seo\/settings$/, 'seo-settings'], [/^\/seo\/gsc$/, 'seo-gsc'],
-  [/^\/ai\/?$/, 'ai-assistant'], [/^\/ai\/mcp$/, 'ai-mcp'], [/^\/ai\/bots$/, 'ai-bots'], [/^\/ai\/bulk$/, 'ai-bulk'], [/^\/ai\/reply$/, 'ai-reply'], [/^\/setup\/?$/, 'setup'], [/^\/buyers\/?$/, 'buyers'],
+  [/^\/ai\/?$/, 'ai-assistant'], [/^\/ai\/mcp$/, 'ai-mcp'], [/^\/ai\/bots$/, 'ai-bots'], [/^\/ai\/bulk$/, 'ai-bulk'], [/^\/ai\/assistants$/, 'ai-assistants'], [/^\/ai\/chats$/, 'ai-chats'], [/^\/ai\/reply$/, 'ai-reply'], [/^\/setup\/?$/, 'setup'], [/^\/buyers\/?$/, 'buyers'],
 ];
 router.use((req, res, next) => {
   const hit = HELP_ROUTES.find(([re]) => re.test(req.path));
@@ -127,6 +127,10 @@ router.use((req, res, next) => {
   next();
 });
 router.use('/seo', need('seo'), require('./admin-seo'));
+// CMS copilot reads all listings and leads through MCP, so only roles that see everything get it
+const copilotOk = p => p.listings === 'all' && p.leads === 'all';
+router.use((req, res, next) => { res.locals.aiCopilot = copilotOk(req.perms) ? require('../lib/assistant').copilotConfig : null; next(); });
+router.post('/ai/chat', (req, res, next) => copilotOk(req.perms) ? next() : res.status(403).json({ ok: false, error: 'Your role has no access to the CMS assistant. Ask an administrator.' }));
 router.use('/ai', require('./admin-ai'));
 router.use('/setup', need('settings'), require('./admin-setup'));
 // saved searches, alert channels, PDF brochure, calculators — buyer contacts, so only people who see all leads
