@@ -65,7 +65,25 @@ router.use((req, res, next) => {
   res.locals.newLeads = db.prepare(`SELECT COUNT(*) n FROM leads WHERE status='new'`).get().n;
   next();
 });
+// "How this page works" box + guide helpers for every screen
+const HELP = require('../content/admin-help');
+const G = require('../lib/guide');
+const HELP_ROUTES = [
+  [/^\/$/, 'dashboard'], [/^\/listings\/?$/, 'listings'], [/^\/listings\/(new|\d+)$/, 'listing-form'],
+  [/^\/projects\/?$/, 'projects'], [/^\/projects\/(new|\d+)$/, 'project-form'], [/^\/areas\/?$/, 'areas'],
+  [/^\/leads\/?$/, 'leads'], [/^\/users\/?$/, 'users'], [/^\/settings\/?$/, 'settings'],
+  [/^\/seo\/?$/, 'seo-pages'], [/^\/seo\/page$/, 'seo-page'], [/^\/seo\/redirects$/, 'seo-redirects'],
+  [/^\/seo\/audit$/, 'seo-audit'], [/^\/seo\/settings$/, 'seo-settings'], [/^\/seo\/gsc$/, 'seo-gsc'],
+  [/^\/ai\/?$/, 'ai-assistant'], [/^\/ai\/mcp$/, 'ai-mcp'], [/^\/setup\/?$/, 'setup'],
+];
+router.use((req, res, next) => {
+  const hit = HELP_ROUTES.find(([re]) => re.test(req.path));
+  Object.assign(res.locals, { help: hit ? HELP[hit[1]] : null, helpKey: hit ? hit[1] : '', G, gv: G.vars(res.locals.baseUrl) });
+  next();
+});
 router.use('/seo', require('./admin-seo'));
+router.use('/ai', require('./admin-ai'));
+router.use('/setup', require('./admin-setup'));
 const adminOnly = (req, res, next) => req.session.user.role === 'admin' ? next() : res.status(403).send('Admins only');
 
 // ---------- Dashboard ----------

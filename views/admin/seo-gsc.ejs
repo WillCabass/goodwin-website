@@ -35,13 +35,9 @@
     <label>Client ID<input name="google_client_id" value="<%= s.google_client_id || '' %>" placeholder="….apps.googleusercontent.com"></label>
     <label>Client secret <span class="muted small"><%= s.google_client_secret ? '(saved)' : '' %></span><input name="google_client_secret" type="password" placeholder="leave empty to keep"></label>
     <button class="btn sec">Save</button><% } %>
-    <h3>One-time setup in Google Cloud</h3>
-    <ol class="small">
-      <li>console.cloud.google.com → APIs & Services → enable <b>Google Search Console API</b> and <b>Site Verification API</b>.</li>
-      <li>Credentials → OAuth client (Web application) → Authorized redirect URI: <code><%= redirectUri %></code></li>
-      <li>OAuth consent screen: add your Google account as a test user (or publish the app).</li>
-    </ol>
   </form>
+  <div class="card"><h2>🔍 <span class="hl-en">One-time setup, step by step (~10 min)</span><span class="hl-ru">Настройка один раз, по шагам (~10 мин)</span></h2>
+    <%- include('_guide', { g }) %></div>
 </section>
 </div>
 <%- include('_foot') %>

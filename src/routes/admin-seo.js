@@ -88,15 +88,13 @@ router.post('/page/delete', (req, res) => {
 });
 
 // ---------- Templates & settings ----------
-const SETTING_KEYS = ['ai_model', 'ai_effort', 'seo_title_suffix', 'seo_noindex_filters', 'seo_sitemap_listings', 'seo_sitemap_sold', 'seo_sitemap_landings', 'seo_sitemap_images', 'robots_txt', 'google_site_verification', 'yandex_verification', 'bing_verification', 'og_default_image', 'twitter_site'];
+const SETTING_KEYS = ['seo_title_suffix', 'seo_noindex_filters', 'seo_sitemap_listings', 'seo_sitemap_sold', 'seo_sitemap_landings', 'seo_sitemap_images', 'robots_txt', 'google_site_verification', 'yandex_verification', 'bing_verification', 'og_default_image', 'twitter_site'];
 router.get('/settings', adminOnly, (req, res) => {
   res.render('admin/seo-settings', { title: 'SEO', tab: 'settings', s: getSettings(), TEMPLATES: SEO.TEMPLATES, LANGS, defaultRobots: defaultRobots(res.locals.baseUrl) });
 });
 router.post('/settings', adminOnly, (req, res) => {
   const b = req.body;
   for (const k of SETTING_KEYS) if (k in b) setSetting(k, String(Array.isArray(b[k]) ? b[k][b[k].length - 1] : b[k]));
-  if (String(b.anthropic_api_key || '').trim()) setSetting('anthropic_api_key', String(b.anthropic_api_key).trim());
-  if (b.anthropic_api_key_clear) setSetting('anthropic_api_key', '');
   // verification fields: accept the whole <meta ...> tag and keep only the code
   for (const k of ['google_site_verification', 'yandex_verification', 'bing_verification']) {
     const m = String(b[k] || '').match(/content="([^"]+)"/); if (m) setSetting(k, m[1]);
@@ -135,70 +133,6 @@ router.post('/redirects/import', upload.single('csv'), (req, res) => {
 });
 router.get('/redirects.csv', (req, res) => res.attachment('redirects.csv').type('text/csv').send(redirects.exportCsv()));
 
-// ---------- AI (Claude) ----------
-const ai = require('../lib/ai');
-const { DICT } = require('../i18n');
-function listingFacts(id, lang) {
-  const l = db.prepare(`SELECT l.*, a.name_en AS area_en, a.name_ru AS area_ru, p.name AS project FROM listings l LEFT JOIN areas a ON a.id=l.area_id LEFT JOIN projects p ON p.id=l.project_id WHERE l.id=?`).get(id);
-  if (!l) throw Object.assign(new Error('Listing not found'), { status: 404 });
-  return {
-    kind: 'property listing', url: (lang === 'ru' ? '/ru' : '') + '/property/' + l.slug, ref: l.ref,
-    deal: l.deal, type: DICT.type[l.type]?.en, title: lang === 'ru' ? (l.title_ru || l.title_en) : l.title_en,
-    description: SEO.plain(lang === 'ru' ? (l.description_ru || l.description_en) : l.description_en, 1500),
-    price_thb: l.deal === 'rent' ? undefined : l.price_sale, rent_thb_month: l.price_rent || undefined,
-    bedrooms: l.bedrooms, bathrooms: l.bathrooms, size_sqm: l.area_sqm, land_sqm: l.land_sqm, floor: l.floor,
-    view: l.view, furnished: l.furnished, ownership: l.ownership, pet_friendly: !!l.pet_friendly,
-    amenities: JSON.parse(l.amenities || '[]'), area: lang === 'ru' ? (l.area_ru || l.area_en) : l.area_en, project: l.project, city: 'Pattaya',
-  };
-}
-function projectFacts(id, lang) {
-  const p = db.prepare(`SELECT p.*, a.name_en AS area_en, a.name_ru AS area_ru FROM projects p LEFT JOIN areas a ON a.id=p.area_id WHERE p.id=?`).get(id);
-  if (!p) throw Object.assign(new Error('Project not found'), { status: 404 });
-  const n = db.prepare(`SELECT COUNT(*) n, MIN(price_sale) min FROM listings WHERE project_id=? AND status='published'`).get(p.id);
-  return {
-    kind: 'condominium / development project page', url: (lang === 'ru' ? '/ru' : '') + '/projects/' + p.slug, name: p.name, developer: p.developer,
-    stage: p.stage, completion_year: p.completion_year, floors: p.floors, units: p.units, price_from_thb: p.price_from || n.min || undefined,
-    units_listed: n.n, facilities: JSON.parse(p.facilities || '[]'), area: lang === 'ru' ? (p.area_ru || p.area_en) : p.area_en, city: 'Pattaya',
-    description: SEO.plain(lang === 'ru' ? (p.description_ru || p.description_en) : p.description_en, 1500),
-  };
-}
-async function pageContext(path, lang) {
-  const live = await livePreview(path, lang);
-  const seg = path.split('/').filter(Boolean);
-  const area = seg.length ? db.prepare('SELECT * FROM areas WHERE slug IN (' + seg.map(() => '?').join(',') + ')').get(...seg) : null;
-  return {
-    url: langPath(lang, path), lang, current: { title: live.title, description: live.description, h1: live.h1 },
-    context: {
-      page_kind: kindOf(path), deal: seg[0] === 'rent' ? 'rent' : seg[0] === 'buy' ? 'sale' : undefined,
-      property_type: seg.find(s => DICT.type[s]) || undefined,
-      area: area ? { name: lang === 'ru' ? area.name_ru || area.name_en : area.name_en, about: SEO.plain(area['intro_' + lang] || area.intro_en, 600) } : undefined,
-    },
-  };
-}
-router.post('/ai', express.json(), async (req, res) => {
-  const { target = '', lang = 'en', mode = 'meta' } = req.body || {};
-  const L = LANGS.includes(lang) ? lang : 'en';
-  try {
-    const [kind, ref] = [target.slice(0, target.indexOf(':')), target.slice(target.indexOf(':') + 1)];
-    let out;
-    if (mode === 'translate' && kind === 'listing') {
-      const l = db.prepare('SELECT title_en, title_ru, description_en, description_ru FROM listings WHERE id=?').get(ref);
-      if (!l) throw Object.assign(new Error('Listing not found'), { status: 404 });
-      const from = L === 'ru' ? 'en' : 'ru';
-      const src = { title: req.body.title ?? l['title_' + from], description: req.body.description ?? l['description_' + from] };
-      if (!src.title && !src.description) throw Object.assign(new Error(`Nothing to translate: ${from.toUpperCase()} is empty`), { status: 400 });
-      out = await ai.translate(src, from, L);
-    } else if (kind === 'listing') out = await ai.seoMeta(listingFacts(ref, L), L);
-    else if (kind === 'project') out = await ai.seoMeta(projectFacts(ref, L), L);
-    else if (kind === 'page') out = await ai.seoPage(await pageContext(SEO.normPath(ref), L));
-    else throw Object.assign(new Error('Unknown target'), { status: 400 });
-    res.json({ ok: true, ...out });
-  } catch (e) {
-    const status = e.status && e.status < 600 ? e.status : 500;
-    res.status(status).json({ ok: false, error: e.message });
-  }
-});
-
 // ---------- Google Search Console ----------
 const gsc = require('../lib/gsc');
 router.get('/gsc', adminOnly, async (req, res) => {
@@ -210,7 +144,7 @@ router.get('/gsc', adminOnly, async (req, res) => {
       if (s.gsc_site) sitemaps = await gsc.listSitemaps(s.gsc_site);
     } catch (e) { error = e.message; }
   }
-  res.render('admin/seo-gsc', { title: 'SEO', tab: 'gsc', s, c: gsc.creds(s), connected: gsc.connected(), sites, sitemaps, error, redirectUri: gsc.redirectUri(res.locals.baseUrl), noindex: /^(1|true|yes)$/i.test(process.env.NOINDEX || '') });
+  res.render('admin/seo-gsc', { title: 'SEO', tab: 'gsc', s, g: require('../content/setup-guide').find(x => x.id === 'gsc'), c: gsc.creds(s), connected: gsc.connected(), sites, sitemaps, error, redirectUri: gsc.redirectUri(res.locals.baseUrl), noindex: /^(1|true|yes)$/i.test(process.env.NOINDEX || '') });
 });
 router.post('/gsc/creds', adminOnly, (req, res) => {
   if (req.body.google_client_id != null) setSetting('google_client_id', String(req.body.google_client_id).trim());
@@ -243,19 +177,6 @@ router.post('/gsc/submit', adminOnly, async (req, res) => {
 });
 router.post('/gsc/disconnect', adminOnly, (req, res) => { gsc.disconnect(); flash(req, 'Google Search Console disconnected'); res.redirect('/admin/seo/gsc'); });
 
-// ---------- Claude & MCP ----------
-router.get('/mcp', adminOnly, (req, res) => {
-  const log = db.prepare('SELECT * FROM change_log ORDER BY id DESC LIMIT 100').all();
-  res.render('admin/seo-mcp', { title: 'SEO', tab: 'mcp', s: getSettings(), envToken: !!process.env.MCP_TOKEN, log, aiOn: require('../lib/ai').enabled() });
-});
-router.post('/mcp', adminOnly, (req, res) => {
-  const b = req.body;
-  if (b.action === 'generate') { setSetting('mcp_token', 'gw_' + require('crypto').randomBytes(24).toString('base64url')); flash(req, 'New MCP token created — the old one stops working now'); }
-  else if (b.action === 'disable') { setSetting('mcp_token', ''); flash(req, 'MCP disabled'); }
-  else if (b.action === 'mode') { setSetting('mcp_readonly', b.mcp_readonly === '1' ? '1' : '0'); flash(req, 'Saved'); }
-  res.redirect('/admin/seo/mcp');
-});
-
 // ---------- Audit ----------
 function audit() {
   const live = `status IN ('published','reserved')`;
@@ -285,4 +206,3 @@ module.exports = router;
 module.exports.audit = audit;
 module.exports.livePreview = livePreview;
 module.exports.kindOf = kindOf;
-module.exports.pageContext = pageContext;

@@ -1,0 +1,42 @@
+<%- include('_head') %>
+<%- include('_ai-tabs') %>
+<% const tok = s.mcp_token; %>
+<div class="cols wide2">
+<section>
+  <div class="card lform"><h2><span class="hl-en">Access for Claude</span><span class="hl-ru">Доступ для Claude</span></h2>
+    <% if (envToken) { %><p class="status-line ok">✅ <span class="hl-en">Enabled. The token is set by the server env MCP_TOKEN.</span><span class="hl-ru">Включено. Токен задан на сервере в MCP_TOKEN.</span></p>
+    <% } else if (!tok) { %><p class="status-line warn">⚠️ <span class="hl-en">Off. Press the button to turn it on.</span><span class="hl-ru">Выключено. Нажмите кнопку, чтобы включить.</span></p>
+      <form method="post"><input type="hidden" name="action" value="generate"><button class="btn">Create token & enable</button></form>
+    <% } else { %>
+      <p class="status-line ok">✅ <span class="hl-en">Enabled</span><span class="hl-ru">Включено</span></p>
+      <label>Server URL</label><%- G.render('[[copy:{mcp}]]', gv) %>
+      <label>Token</label><%- G.render('[[copy:' + tok + ']]', gv) %>
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <form method="post" onsubmit="return confirm('Create a new token? The old one stops working, connected apps must be updated.')"><input type="hidden" name="action" value="generate"><button class="btn sec">Regenerate token</button></form>
+        <form method="post" onsubmit="return confirm('Disable MCP access?')"><input type="hidden" name="action" value="disable"><button class="btn danger">Disable</button></form>
+      </div>
+    <% } %>
+    <form method="post" style="margin-top:12px"><input type="hidden" name="action" value="mode">
+      <label>What Claude may do<select name="mcp_readonly" onchange="this.form.submit()"><option value="0" <%= s.mcp_readonly!=='1'?'selected':'' %>>Read & change SEO, texts, redirects, templates</option><option value="1" <%= s.mcp_readonly==='1'?'selected':'' %>>Read-only: look and advise, no changes</option></select></label>
+    </form>
+    <p class="hint"><span class="hl-en">Claude never gets access to prices, statuses, leads, users or passwords.</span><span class="hl-ru">Claude никогда не получает доступ к ценам, статусам, заявкам, пользователям и паролям.</span></p>
+  </div>
+  <div class="card"><h2><span class="hl-en">What to ask Claude</span><span class="hl-ru">Что можно попросить у Claude</span></h2>
+    <ul class="small hl-en"><li>“Run the SEO audit of our site and fix the 10 worst problems.”</li><li>“Write unique titles for all listings called ‘The Riviera Jomtien’.”</li><li>“Write Russian SEO texts for the Jomtien and Wongamat area pages.”</li><li>“Make a 301 redirect from /old-page to /buy/condo.”</li><li>“Submit the sitemap to Google.”</li></ul>
+    <ul class="small hl-ru"><li>«Проведи SEO-аудит нашего сайта и исправь 10 главных проблем».</li><li>«Сделай уникальные заголовки для всех объектов с названием ‘The Riviera Jomtien’».</li><li>«Напиши русские SEO-тексты для страниц районов Джомтьен и Вонгамат».</li><li>«Сделай 301 редирект с /old-page на /buy/condo».</li><li>«Отправь sitemap в Google».</li></ul>
+  </div>
+  <div class="card p0"><h2 style="padding:14px 16px 0"><span class="hl-en">Changes made by Claude</span><span class="hl-ru">Изменения, которые сделал Claude</span></h2>
+    <table class="tbl list small"><tr><th>When</th><th>Action</th><th>Target</th><th>Details</th></tr>
+    <% for (const r of log) { %><tr><td class="nowrap"><%= r.created_at %></td><td><%= r.action %></td><td><code><%= r.target %></code></td><td class="muted"><%= (r.detail || '').slice(0, 160) %></td></tr><% } %>
+    <% if (!log.length) { %><tr><td colspan="4" class="muted">Nothing yet</td></tr><% } %></table>
+  </div>
+</section>
+<section>
+  <div class="card"><h2><%= g.icon %> <span class="hl-en">How to connect the site to Claude</span><span class="hl-ru">Как подключить сайт к Claude</span></h2>
+    <%- include('_guide', { g }) %>
+    <h4>Claude Code <span class="muted small">(<span class="hl-en">for developers</span><span class="hl-ru">для разработчиков</span>)</span></h4>
+    <%- G.render('[[copy:claude mcp add --transport http goodwin {mcp} --header "Authorization: Bearer ' + (tok || 'TOKEN') + '"]]', gv) %>
+  </div>
+</section>
+</div>
+<%- include('_foot') %>

@@ -63,7 +63,7 @@
   async function aiCall(btn, body) {
     const label = btn.textContent; btn.disabled = true; btn.textContent = '✨ Writing…';
     try {
-      const r = await fetch('/admin/seo/ai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const r = await fetch('/admin/ai/generate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
       const j = await r.json().catch(() => ({ ok: false, error: 'HTTP ' + r.status }));
       if (!j.ok) throw new Error(j.error || 'AI error');
       return j;
@@ -87,5 +87,28 @@
       const j = await aiCall(b, { target: b.dataset.aiTranslate, lang, mode: 'translate', title: $(`[name="title_${from}"]`).value, description: $(`[name="description_${from}"]`).value }); if (!j) return;
       put($(`[name="title_${lang}"]`), j.title); put($(`[name="description_${lang}"]`), j.description);
     }
+  });
+})();
+
+// Help language (EN/RU), "How this page works" boxes, Copy buttons
+(function () {
+  const root = document.documentElement;
+  const mark = () => document.querySelectorAll('[data-hl]').forEach(b => b.classList.toggle('on', b.dataset.hl === root.dataset.hl));
+  mark();
+  document.addEventListener('click', e => {
+    const hl = e.target.closest('button[data-hl]');
+    if (hl) { e.preventDefault(); root.dataset.hl = hl.dataset.hl; localStorage.setItem('hl', hl.dataset.hl); mark(); return; }
+    const c = e.target.closest('[data-copy]');
+    if (c) {
+      const done = () => { const t = c.textContent; c.textContent = '✓ Copied'; setTimeout(() => c.textContent = t, 1500); };
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(c.dataset.copy).then(done);
+      else { const ta = document.createElement('textarea'); ta.value = c.dataset.copy; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); done(); }
+    }
+  });
+  // help box: open on the first visit of each page, then remember the choice
+  document.querySelectorAll('details.help').forEach(d => {
+    const k = 'help:' + d.dataset.help, v = localStorage.getItem(k);
+    d.open = v === null ? true : v === '1';
+    d.addEventListener('toggle', () => localStorage.setItem(k, d.open ? '1' : '0'));
   });
 })();
