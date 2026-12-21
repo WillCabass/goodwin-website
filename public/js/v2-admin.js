@@ -172,14 +172,32 @@
   }
 })();
 
-// ---- "How this page works" card: shown until the user hides it, "?" in the top bar brings it back ----
+// ---- "How this page works": a side panel behind the "?" in the top bar (never opens by itself) ----
 (() => {
-  const card = document.querySelector('[data-help]'); if (!card) return;
-  const key = 'gw_help_' + card.dataset.help, btn = document.querySelector('[data-help-toggle]');
-  const set = show => { card.hidden = !show; if (btn) btn.classList.toggle('on', show); };
-  set(localStorage.getItem(key) !== 'hidden');
-  card.querySelector('[data-help-close]').addEventListener('click', () => { localStorage.setItem(key, 'hidden'); set(false); });
-  if (btn) btn.addEventListener('click', () => { const show = card.hidden; localStorage.setItem(key, show ? 'shown' : 'hidden'); set(show); if (show) card.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  const box = document.querySelector('[data-hdr]'); if (!box) return;
+  const scrim = document.querySelector('.hdr-scrim'), btn = document.querySelector('[data-help-toggle]');
+  const seenKey = 'gw_help_seen_' + box.dataset.hdr;
+  if (btn && !localStorage.getItem(seenKey)) btn.classList.add('dot');
+  const set = open => {
+    box.hidden = scrim.hidden = !open; document.body.classList.toggle('hdr-open', open);
+    if (btn) btn.classList.toggle('on', open);
+    if (open) { localStorage.setItem(seenKey, '1'); if (btn) btn.classList.remove('dot'); }
+  };
+  if (btn) btn.addEventListener('click', () => set(box.hidden));
+  document.querySelectorAll('[data-hdr-close]').forEach(x => x.addEventListener('click', () => set(false)));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !box.hidden) set(false); });
+})();
+
+// ---- long step-by-step lists inside pages: folded into "Step-by-step guide", opened on demand ----
+(() => {
+  const main = document.querySelector('main.pg'); if (!main || /\/admin\/setup/.test(location.pathname)) return;
+  main.querySelectorAll('ol').forEach(ol => {
+    if (ol.closest('details, .hdr, .kpis, .kanban, .board, nav, form .sortable, .sup-steps-keep')) return;
+    const items = ol.querySelectorAll(':scope > li'); if (items.length < 3 || ol.textContent.trim().length < 160) return;
+    const d = document.createElement('details'); d.className = 'howto';
+    const sm = document.createElement('summary'); sm.innerHTML = '<span>Step-by-step guide</span><small>' + items.length + ' steps</small>';
+    ol.parentNode.insertBefore(d, ol); d.appendChild(sm); d.appendChild(ol);
+  });
 })();
 
 // ---- account menu (avatar): theme, tips, sign out ----

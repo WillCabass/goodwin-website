@@ -8,9 +8,8 @@
   <div class="w">
     <div class="hero-g">
       <div>
-        <div class="chip-live"><%= R ? 'Агентство недвижимости · Паттайя · с 2014' : 'Real estate agency · Pattaya · since 2014' %></div>
-        <h1 class="h1"><% if (seo.h1) { %><%= seo.h1 %><% } else { %><%- R ? 'Недвижимость в Паттайе. <em>Проверенная.</em> С юристом и без сюрпризов.' : 'Pattaya property. <em>Verified.</em> With legal support and no surprises.' %><% } %></h1>
-        <p class="lead"><%= t.hero_sub %></p>
+        <h1 class="h1"><% if (seo.h1) { %><%= seo.h1 %><% } else { %><%- R ? 'Купить или снять жильё <em>в Паттайе</em>' : 'Buy or rent a home <em>in Pattaya</em>' %><% } %></h1>
+        <p class="lead"><%= R ? (total + ' кондо, домов и вилл. Покажем, проверим документы, оформим сделку.') : (total + ' condos, houses and villas. We show, check the papers and close the deal.') %></p>
         <%- include('partials/searchbar', { sbOpts: { areas } }) %>
         <div class="sbar-x" style="max-width:760px">
           <% for (const k of liveCollections.slice(0, 4)) { %><a href="<%= u('/collections/' + k) %>"><%= d('collections', k) %></a><% } %>
@@ -22,15 +21,10 @@
         <% if (top) { %><a class="float-card fc3" href="<%= u('/property/' + top.slug) %>"><div><small><%= R ? 'Объект недели' : 'Pick of the week' %> · <%= top.ref %></small><b><%= money(top.price_sale || top.price_rent) %></b></div><span class="btn btn-c xs"><%- icon('arrow') %></span></a><% } %>
       </div>
     </div>
-    <div class="proof" data-stagger>
-      <div class="r"><b data-count="<%= total %>"><%= total %></b><span><%= R ? 'объектов в базе' : 'listings in our database' %></span></div>
-      <div class="r"><b><%= settings.years %>+</b><span><%= t.years_on_market %></span></div>
-      <div class="r"><b><%= settings.google_rating %> ★</b><span><%= settings.google_reviews %> <%= R ? 'отзывов в Google' : 'Google reviews' %></span></div>
-      <div class="r"><b>EN · RU · TH</b><span><%= R ? 'говорим на вашем языке' : 'we speak your language' %></span></div>
-    </div>
   </div>
 </section>
 
+<div class="sbar-fix" data-sbar-fix aria-hidden="true"><div class="w"><%- include('partials/searchbar', { sbOpts: { areas, compact: true } }) %></div></div>
 <div class="band">
   <div class="w">
     <small><%= R ? 'Районы' : 'Areas' %></small>
@@ -41,7 +35,7 @@
 <section class="sec soft">
   <div class="w">
     <div class="sec-h r">
-      <div><p class="kicker"><%= R ? 'Что ищете' : 'What are you looking for' %></p><h2 class="h2"><%- R ? 'Кондо, дома, виллы и земля. <em>Всё в одном месте.</em>' : 'Condos, houses, villas and land. <em>All in one place.</em>' %></h2></div>
+      <div><h2 class="h2"><%= R ? 'Что ищете?' : 'What are you looking for?' %></h2></div>
       <a class="btn btn-k sm" href="<%= u('/buy') %>"><%= t.view_all %> <%- icon('arrow','arrow') %></a>
     </div>
     <div class="tiles" data-stagger>
@@ -60,7 +54,7 @@
 <section class="sec">
   <div class="w">
     <div class="sec-h r">
-      <div><p class="kicker"><%= R ? 'Подборка агентов' : 'Agents’ picks' %></p><h2 class="h2"><%= t.featured_listings %></h2></div>
+      <div><h2 class="h2"><%= R ? 'Советуем посмотреть' : 'Worth a look' %></h2></div>
       <a class="link" href="<%= u('/buy') %>"><%= t.view_all %> <%- icon('arrow','arrow') %></a>
     </div>
     <div class="grid"><%- include('partials/cards', { rows: featured }) %></div>
@@ -73,7 +67,7 @@
   <span class="glow a"></span>
   <div class="w">
     <div class="sec-h r">
-      <div><p class="kicker"><%= R ? 'Новостройки' : 'New developments' %></p><h2 class="h2"><%= t.new_projects %></h2><p class="lead"><%= R ? 'Цены от застройщика, планировки и рассрочка. Поможем выбрать проект и квоту.' : 'Developer prices, floor plans and payment plans. We help you choose the project and the quota.' %></p></div>
+      <div><h2 class="h2"><%= t.new_projects %></h2><p class="lead"><%= R ? 'Цены от застройщика и рассрочка.' : 'Developer prices and payment plans.' %></p></div>
       <a class="btn btn-g sm" href="<%= u('/projects') %>"><%= t.view_all %> <%- icon('arrow','arrow') %></a>
     </div>
     <div class="grid" data-stagger>
@@ -92,33 +86,17 @@
 <section class="sec">
   <div class="w">
     <div class="sec-h r">
-      <div><p class="kicker"><%= R ? 'Только что добавлены' : 'Just listed' %></p><h2 class="h2"><%= t.latest %></h2></div>
+      <div><h2 class="h2"><%= R ? 'Новые объекты' : 'Just listed' %></h2></div>
       <a class="link" href="<%= u('/buy') %>"><%= t.view_all %> <%- icon('arrow','arrow') %></a>
     </div>
     <div class="grid"><%- include('partials/cards', { rows: latest }) %></div>
   </div>
 </section>
 
-<section class="sec soft">
-  <div class="w">
-    <div class="sec-h r">
-      <div><p class="kicker"><%= R ? 'Аналитика рынка' : 'Market data' %></p><h2 class="h2"><%= t.market_title %></h2><p class="lead"><%= R ? 'Медианные цены и доходность по районам. Считается автоматически по нашей базе.' : 'Median prices and yields by district, calculated live from our listings.' %></p></div>
-    </div>
-    <% const maxY = Math.max(1, ...stats.map(s => s.avg_yield || 0)); %>
-    <div class="tbl-wrap r"><table class="mkt">
-      <thead><tr><th><%= t.area %></th><th><%= t.for_sale %></th><th><%= t.for_rent %></th><th><%= t.median_sale %></th><th><%= t.median_rent %></th><th><%= t.gross_yield %></th></tr></thead>
-      <tbody><% for (const s of stats) { %><tr>
-        <td><a href="<%= u('/buy/' + s.slug) %>"><%= R ? (s.name_ru||s.name_en) : s.name_en %></a></td>
-        <td><a href="<%= u('/buy/' + s.slug) %>"><%= s.n_sale %></a></td><td><a href="<%= u('/rent/' + s.slug) %>"><%= s.n_rent %></a></td>
-        <td><%= s.median_sale ? money(s.median_sale, {short:true}) : '—' %></td><td><%= s.median_rent ? money(s.median_rent, {short:true}) : '—' %></td>
-        <td><% if (s.avg_yield) { %><span class="ybar"><i style="width:<%= Math.round(s.avg_yield / maxY * 80) %>px"></i><%= s.avg_yield.toFixed(1) %>%</span><% } else { %>—<% } %></td></tr><% } %></tbody>
-    </table></div>
-  </div>
-</section>
 
 <section class="sec">
   <div class="w">
-    <div class="sec-h r"><div><p class="kicker"><%= R ? 'Почему Goodwin' : 'Why Goodwin' %></p><h2 class="h2"><%- R ? 'Обычная работа хорошего агентства. <em>Только честно и быстро.</em>' : 'What a good agency does. <em>Done honestly and fast.</em>' %></h2></div></div>
+    <div class="sec-h r"><div><h2 class="h2"><%= R ? 'Почему с нами проще' : 'Why it’s easier with us' %></h2></div></div>
     <div class="why" data-stagger>
       <div class="r"><span class="ico"><%- icon('check') %></span><h3><%= R?'Проверенные объекты':'Verified listings' %></h3><p><%= R?'Каждый объект проверен агентом, цены обновляются ежедневно.':'Every listing is checked by an agent; prices are updated daily.' %></p></div>
       <div class="r"><span class="ico"><%- icon('shield') %></span><h3><%= R?'Юридическое сопровождение':'Legal support' %></h3><p><%= R?'Проверка чанота, договоры, квоты и переоформление.':'Chanote checks, contracts, quota and transfer.' %></p></div>
@@ -132,7 +110,6 @@
   <span class="glow b"></span><span class="gridbg"></span>
   <div class="w two">
     <div class="r">
-      <p class="kicker"><%= R ? 'Собственникам' : 'For owners' %></p>
       <h2 class="h2"><%= t.valuation_title %></h2>
       <p class="lead"><%= t.valuation_sub %></p>
       <ul class="checks">
