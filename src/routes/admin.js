@@ -105,7 +105,7 @@ const HELP_ROUTES = [
   [/^\/leads\/?$/, 'leads'], [/^\/users\/?$/, 'users'], [/^\/settings\/?$/, 'settings'],
   [/^\/seo\/?$/, 'seo-pages'], [/^\/seo\/page$/, 'seo-page'], [/^\/seo\/redirects$/, 'seo-redirects'],
   [/^\/seo\/audit$/, 'seo-audit'], [/^\/seo\/settings$/, 'seo-settings'], [/^\/seo\/gsc$/, 'seo-gsc'],
-  [/^\/ai\/?$/, 'ai-assistant'], [/^\/ai\/mcp$/, 'ai-mcp'], [/^\/ai\/bots$/, 'ai-bots'], [/^\/ai\/bulk$/, 'ai-bulk'], [/^\/ai\/reply$/, 'ai-reply'], [/^\/setup\/?$/, 'setup'],
+  [/^\/ai\/?$/, 'ai-assistant'], [/^\/ai\/mcp$/, 'ai-mcp'], [/^\/ai\/bots$/, 'ai-bots'], [/^\/ai\/bulk$/, 'ai-bulk'], [/^\/ai\/reply$/, 'ai-reply'], [/^\/setup\/?$/, 'setup'], [/^\/buyers\/?$/, 'buyers'],
 ];
 router.use((req, res, next) => {
   const hit = HELP_ROUTES.find(([re]) => re.test(req.path));
@@ -115,6 +115,7 @@ router.use((req, res, next) => {
 router.use('/seo', require('./admin-seo'));
 router.use('/ai', require('./admin-ai'));
 router.use('/setup', require('./admin-setup'));
+router.use('/buyers', require('./admin-buyers')); // saved searches, alert channels, PDF brochure, calculators
 const adminOnly = (req, res, next) => req.session.user.role === 'admin' ? next() : res.status(403).send('Admins only');
 
 // ---------- Dashboard ----------
@@ -334,7 +335,9 @@ router.use(require('./admin-crm'));
 
 // ---------- Analytics (GA4, Google Ads, GTM, Yandex Metrika, Meta Pixel) ----------
 router.use('/analytics', adminOnly, require('./admin-analytics'));
+router.use('/marketing', adminOnly, require('./admin-marketing'));
 router.use('/integrations', require('./admin-integrations')); // catalogue + Canva, viewings calendar, chat alerts, Sheets
+
 // ---------- Team ----------
 router.get('/users', adminOnly, (req, res) => {
   res.render('admin/users', { title: 'Team', rows: db.prepare(`SELECT u.*, (SELECT group_concat(provider, ', ') FROM user_identities i WHERE i.user_id=u.id) AS providers FROM users u ORDER BY u.id`).all(), edit: req.query.edit ? db.prepare('SELECT * FROM users WHERE id=?').get(req.query.edit) : null });
@@ -369,6 +372,8 @@ router.post('/users/sign-in', adminOnly, (req, res) => {
 });
 
 // ---------- Settings ----------
+// App: mobile app for the CMS (coming soon). Store links appear once STORE_* env vars are set.
+router.get('/app', (req, res) => res.render('admin/app', { title: 'App', stores: { google: process.env.APP_GOOGLE_PLAY_URL || '', apple: process.env.APP_STORE_URL || '' } }));
 // Support: vendor contacts + system info to paste into a support request. Open to every role.
 router.get('/support', (req, res) => {
   const n = (sql) => db.prepare(sql).get().n;
