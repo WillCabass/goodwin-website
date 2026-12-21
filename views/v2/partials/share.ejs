@@ -14,6 +14,7 @@
     <p class="shr-h"><%= R ? 'Поделиться объектом' : 'Share this property' %></p>
     <div class="shr-g">
       <% for (const [k, n, href, bg, svg] of SH) { %><a role="menuitem" href="<%= href %>" target="_blank" rel="noopener" data-shr-ch="<%= k %>"><span class="shr-i" style="background:<%= bg %>"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><%- svg %></svg></span><%= n %></a><% } %>
+      <% if (locals.intl && intl.wechat_share) { %><button type="button" role="menuitem" data-wechat data-url="<%= shareUrl %>" data-id="<%= shareId %>"><span class="shr-i" style="background:#07C160;color:#fff;font-weight:700;font-size:15px">微</span>WeChat</button><% } %>
       <button type="button" role="menuitem" data-shr-copy="<%= withUtm('link') %>" data-ok="<%= R ? 'Скопировано ✓' : 'Copied ✓' %>"><span class="shr-i" style="background:var(--ink)"><%- icon('copy') %></span><span data-l><%= R ? 'Ссылка' : 'Copy link' %></span></button>
       <button type="button" role="menuitem" data-shr-native="<%= withUtm('native') %>" data-title="<%= shareTitle %>" hidden><span class="shr-i" style="background:var(--muted)"><%- icon('share') %></span><%= R ? 'Ещё…' : 'More…' %></button>
     </div>

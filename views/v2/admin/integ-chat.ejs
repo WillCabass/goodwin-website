@@ -1,0 +1,49 @@
+<%- include('_head', { section: 'integrations' }) %>
+<link rel="stylesheet" href="/css/integrations.css">
+<% const STEPS = {
+  slack: ['Open <a class="lnk" href="https://api.slack.com/apps?new_app=1" target="_blank" rel="noopener">api.slack.com/apps → Create New App</a> → <b>From scratch</b>. Name: “Website leads”, choose your workspace.',
+          'In the left menu open <b>Incoming Webhooks</b> and switch it <b>On</b>.',
+          'Press <b>Add New Webhook to Workspace</b>, choose the channel (for example #leads) and press <b>Allow</b>. Copy the address that starts with <code>https://hooks.slack.com/</code>.',
+          'Paste it below, press <b>Save</b>, then <b>Send test</b>.'],
+  gchat: ['Open Google Chat and the space where the team should see leads (create a space “Leads” if you have none).',
+          'Press the space name at the top → <b>Apps & integrations</b> → <b>Webhooks</b> (in some accounts: <b>Manage webhooks</b>).',
+          'Name: “Website leads”, press <b>Save</b> and copy the address that starts with <code>https://chat.googleapis.com/</code>.',
+          'Paste it below, press <b>Save</b>, then <b>Send test</b>. Works with Google Workspace (company) accounts.'],
+  discord: ['In Discord open your server → right-click the channel → <b>Edit Channel</b> → <b>Integrations</b>.',
+          'Press <b>Webhooks → New Webhook</b>, name it “Website leads”.',
+          'Press <b>Copy Webhook URL</b>. It starts with <code>https://discord.com/api/webhooks/</code>.',
+          'Paste it below, press <b>Save</b>, then <b>Send test</b>.'],
+  teams: ['In Microsoft Teams open the channel for leads → press <b>⋯</b> next to the channel name → <b>Workflows</b>.',
+          'Choose the template <b>Send webhook alerts to a channel</b> (also called “Post to a channel when a webhook request is received”). Name it “Website leads”, check the team and channel, press <b>Add workflow</b>.',
+          'Copy the address Teams shows (it contains <code>logic.azure.com</code> or <code>powerplatform.com</code>) and press <b>Done</b>.',
+          'Paste it below, press <b>Save</b>, then <b>Send test</b>.'],
+  wecom: ['In WeCom (企业微信) open the group chat → <b>⋯</b> at the top right → <b>Group robots (群机器人)</b> → <b>Add (添加)</b> → <b>New robot</b>.',
+          'Name it “Website leads” and press <b>Add</b>.',
+          'Copy the <b>Webhook</b> address: it starts with <code>https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=</code>.',
+          'Paste it below, press <b>Save</b>, then <b>Send test</b>.'],
+  feishu: ['In Feishu or Lark open the group → <b>Settings</b> → <b>Bots</b> → <b>Add Bot</b> → <b>Custom Bot</b>.',
+          'Name it “Website leads” and press <b>Add</b>. Leave “Signature verification” off. If you turn on “Custom keywords”, add the word <b>lead</b>.',
+          'Copy the webhook address: <code>https://open.feishu.cn/open-apis/bot/v2/hook/…</code> (Lark: <code>open.larksuite.com</code>).',
+          'Paste it below, press <b>Save</b>, then <b>Send test</b>.'],
+  dingtalk: ['In DingTalk open the group → <b>Group settings</b> → <b>Bots (智能群助手)</b> → <b>Add robot</b> → <b>Custom (自定义)</b>.',
+          'In <b>Security settings</b> choose <b>Custom keywords</b> and type <b>lead</b> (every message from the website contains it).',
+          'Copy the Webhook: <code>https://oapi.dingtalk.com/robot/send?access_token=…</code>',
+          'Paste it below, press <b>Save</b>, then <b>Send test</b>.'] };
+   const PH = { slack: 'https://hooks.slack.com/services/…', gchat: 'https://chat.googleapis.com/v1/spaces/…', discord: 'https://discord.com/api/webhooks/…', teams: 'https://….logic.azure.com/workflows/…', wecom: 'https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=…', feishu: 'https://open.feishu.cn/open-apis/bot/v2/hook/…', dingtalk: 'https://oapi.dingtalk.com/robot/send?access_token=…' }; %>
+<div class="phd">
+  <div><div class="eyebrow"><a class="lnk" href="/admin/integrations">← Integrations</a></div>
+    <h1>Team alerts about new leads</h1>
+    <p>Every new lead from the website or a chat bot is posted to your team chat in seconds: name, phone, listing, ad campaign and a link to the lead. Connect one or several.</p></div>
+  <div class="acts"><a class="btn ghost sm" href="#teams">Teams</a><a class="btn ghost sm" href="#wecom">WeCom</a><a class="btn ghost sm" href="#feishu">Feishu</a><a class="btn ghost sm" href="#dingtalk">DingTalk</a></div>
+</div>
+<div class="in-start">Use <b>Telegram</b>? It is set up in <a href="/admin/crm/telegram">CRM → Telegram</a>. The chats below work the same way.</div>
+<% for (const [k, c] of Object.entries(CHATS)) { const v = s[c.key] || ''; %>
+<section class="set-sec" id="<%= k %>"><h3><%= c.name %><% if (c.region) { %> <small class="muted" style="font-weight:400;font-size:13px">· <%= c.region %></small><% } %> <span class="in-st st-<%= v ? 'on' : 'off' %>"><i></i><%= v ? 'Connected' : 'Not connected' %></span></h3>
+  <details class="crm-how" <%= v ? '' : 'open' %>><summary>Step by step: connect <%= c.name %> (3 minutes)</summary><ol><% for (const st of STEPS[k]) { %><li><%- st %></li><% } %></ol></details>
+  <form method="post" action="/admin/integrations/chat" class="f">
+    <label><span class="lb">Webhook address</span><input name="<%= c.key %>" value="<%= v %>" placeholder="<%= PH[k] %>" autocomplete="off"><span class="help">Clear the field and press Save to switch it off.</span></label>
+    <div class="in-inline"><button class="btn sm">Save</button><button class="btn sm ghost" formaction="/admin/integrations/chat/test" name="kind" value="<%= k %>">Send test</button></div>
+  </form>
+</section>
+<% } %>
+<%- include('_foot') %>

@@ -18,3 +18,4 @@ html[data-theme=dark] .nrf--light{--nrf-ink:#F2F1EC;--nrf-mute:rgba(242,241,236,
 .nrf--compact .nrf-in{padding:20px 0}.nrf--compact .nrf-logo{font-size:14px;padding:8px 11px}.nrf--compact .nrf-ag{font-size:13.5px}
 @media(max-width:760px){.nrf-in{flex-direction:column;align-items:flex-start;padding:24px 18px 28px}.nrf-by{gap:14px}.nrf-logo{font-size:14px;padding:9px 12px}.nrf-ag{font-size:14px}.nrf-cl{font-size:11px;text-align:left;padding-top:18px;border-top:1px solid var(--nrf-line);width:100%}}
 @media(max-width:767px){.nrf:not(.nrf--light) .nrf-in{padding-bottom:calc(28px + 84px + env(safe-area-inset-bottom))}}
+.nrf-cl .ft-cc{background:none;border:0;padding:0;margin-left:14px;font:inherit;letter-spacing:inherit;text-transform:inherit;color:var(--nrf-mute);border-bottom:1px solid currentColor;cursor:pointer}.nrf-cl .ft-cc:hover{color:var(--nrf-ink)}

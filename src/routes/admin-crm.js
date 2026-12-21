@@ -95,7 +95,7 @@ router.get('/leads/:id', ownLead, (req, res, next) => {
   const hookNames = Object.fromEntries(db.prepare('SELECT id, name FROM crm_hooks').all().map(h => ['hook:' + h.id, h.name]));
   const digits = String(l.phone || '').replace(/\D/g, '');
   const related = digits.length > 6 || l.email ? db.prepare(`SELECT id, created_at, kind, status, name FROM leads WHERE id != @id AND ((length(@d) > 6 AND replace(replace(replace(phone,' ',''),'-',''),'+','') LIKE '%' || substr(@d, -9)) OR (@e != '' AND email=@e)) ORDER BY id DESC LIMIT 10`).all({ id, d: digits, e: l.email || '' }) : [];
-  page(res, 'crm-lead', { title: 'Leads', section: 'leads', l, events, deliveries, hookNames, related, agents: agents(), aiReady: aiReady(), kommoDomain: crm.kommoConf().domain });
+  page(res, 'crm-lead', { title: 'Leads', section: 'leads', l, events, deliveries, hookNames, related, agents: agents(), aiReady: aiReady(), kommoDomain: crm.kommoConf().domain, vw: require('../lib/integrations').viewingInfo(id) });
 });
 
 // Update (board drag, drawer, lead page). JSON for fetch(), redirect for plain forms.
