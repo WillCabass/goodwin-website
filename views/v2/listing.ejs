@@ -1,4 +1,4 @@
-<% const footExtra = `<link rel="stylesheet" href="/vendor/leaflet/leaflet.css"><script src="/vendor/leaflet/leaflet.js" defer></script>`;
+<% const footExtra = `<link rel="stylesheet" href="/vendor/leaflet/leaflet.css"><script src="/vendor/leaflet/leaflet.js" defer></script><script src="/js/buyers.js" defer></script>`;
    const R = lang === 'ru';
    const title = loc(l, 'title'); const descr = loc(l, 'description');
    const areaName = R ? (l.area_name_ru || l.area_name_en) : l.area_name_en;
@@ -8,7 +8,7 @@
      offers: { '@type': 'Offer', price: l.price_sale || l.price_rent, priceCurrency: 'THB', availability: l.status === 'published' ? 'https://schema.org/InStock' : 'https://schema.org/SoldOut' },
      about: { '@type': l.type === 'condo' ? 'Apartment' : (l.type === 'land' ? 'Landform' : 'SingleFamilyResidence'), numberOfRooms: l.bedrooms, floorSize: l.area_sqm ? { '@type': 'QuantitativeValue', value: l.area_sqm, unitCode: 'MTK' } : undefined,
        address: { '@type': 'PostalAddress', addressLocality: areaName || 'Pattaya', addressRegion: 'Chonburi', addressCountry: 'TH' }, geo: l.lat ? { '@type': 'GeoCoordinates', latitude: l.lat, longitude: l.lng } : undefined } };
-   const headExtra = `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g,'\\u003c')}</script>`;
+   const headExtra = `<link rel="stylesheet" href="/css/buyers.css"><script type="application/ld+json">${JSON.stringify(ld).replace(/</g,'\\u003c')}</script>`;
    const drop = l.price_old && l.price_sale && l.price_old > l.price_sale;
    const dealPath = l.deal === 'rent' ? '/rent' : '/buy';
 %>
@@ -32,6 +32,7 @@
       <div class="l-price">
         <% if (l.deal !== 'rent' && l.price_sale) { %><div class="big"><% if (drop) { %><s><%= money(l.price_old, {short:true}) %></s><% } %><%= money(l.price_sale) %></div><% if (l.area_sqm && l.type !== 'land') { %><div class="sub"><%= money(Math.round(l.price_sale/l.area_sqm)) %> <%= t.price_per_sqm %></div><% } %><% } %>
         <% if (l.deal !== 'sale' && l.price_rent) { %><div class="<%= l.deal==='both' ? 'rent' : 'big' %>"><%= money(l.price_rent) %><span style="font-size:.55em;opacity:.7"><%= t.per_month %></span></div><% } %>
+        <% const fxMain = l.deal === 'rent' ? l.price_rent : l.price_sale; if (fxMain) { %><div class="l-fx">≈ <%= ['THB', 'USD', 'EUR', 'RUB'].filter(c => c !== cur).slice(0, 3).map(c => moneyIn(fxMain, c)).join(' · ') %></div><% } %>
       </div>
     </div>
     <div class="gal <%= photos.length < 3 ? 'few' : '' %>" data-gallery>
@@ -54,6 +55,7 @@
         <button type="button" class="btn btn-s sm" data-fav="<%= l.id %>"><%- icon('heart') %> <%= t.save %></button>
         <button type="button" class="btn btn-s sm" data-share data-url="<%= pageUrl %>" data-title="<%= title %>"><%- icon('share') %> <%= t.share %></button>
         <label class="btn btn-s sm"><input type="checkbox" data-compare="<%= l.id %>"> <%= t.compare %></label>
+        <a class="btn btn-s sm" href="<%= u('/property/' + l.slug + '/pdf') %>" target="_blank" rel="noopener nofollow" data-track="pdf"><%- icon('download') %> PDF</a>
       </div>
       <ul class="facts">
         <li><span><%= t.type %></span><b><%= d('type', l.type) %></b></li>
@@ -94,6 +96,15 @@
         <div class="calc-o"><div><span><%= t.gross_yield %></span><b data-o="gross">—</b></div><div><span><%= t.net_yield %></span><b data-o="net">—</b></div><div><span><%= R?'Чистый доход в год':'Net income / year' %></span><b data-o="income">—</b></div></div>
         <p class="small muted"><%= R?'Расчёт ориентировочный. Расходы на переоформление обычно 3–6,3% от оценочной стоимости, делятся по договорённости.':'Indicative only. Transfer costs are typically 3–6.3% of the appraised value, split by agreement.' %></p>
       </section><% } %>
+
+      <section class="blk"><h2><%= R ? 'Инструменты покупателя' : 'Buyer tools' %></h2>
+        <div class="l-tools">
+          <% if (l.deal !== 'rent' && l.price_sale) { %><a href="<%= u('/tools') %>?ref=<%= encodeURIComponent(l.ref) %>#mortgage"><%- icon('key') %><span><b><%= R ? 'Ипотека и рассрочка' : 'Mortgage & instalments' %></b><small><%= R ? 'Платёж в месяц и в вашей валюте' : 'Monthly payment in your currency' %></small></span></a><% } %>
+          <a href="<%= u('/property/' + l.slug + '/pdf') %>?download=1" rel="nofollow" data-track="pdf"><%- icon('download') %><span><b><%= R ? 'PDF-презентация' : 'PDF brochure' %></b><small><%= R ? 'Фото, параметры, QR-код — отправить родным' : 'Photos, facts, QR code to share' %></small></span></a>
+          <% if (alertChannels.email || alertChannels.telegram || alertChannels.line) { %><button type="button" data-alert-open data-path="<%= '/property/' + l.slug %>" data-search=""><%- icon('bell') %><span><b><%= R ? 'Похожие новые объекты' : 'New similar listings' %></b><small><%= R ? 'Пришлём, как только появятся' : 'We send them as soon as they appear' %></small></span></button><% }
+          else { %><a href="<%= u('/tools') %>?price=<%= l.price_sale || '' %>#currency"><%- icon('globe') %><span><b><%= R ? 'Конвертер валют' : 'Currency converter' %></b><small><%= R ? 'Цена в 18 валютах' : 'Price in 18 currencies' %></small></span></a><% } %>
+        </div>
+      </section>
     </div>
 
     <aside>
@@ -111,6 +122,7 @@
   </div>
 </div>
 
+<%- include('partials/alert-modal') %>
 <% if (similar.length) { %>
 <section class="sec soft"><div class="w"><div class="sec-h r"><div><p class="kicker"><%= R ? 'Похожие' : 'You may also like' %></p><h2 class="h2"><%= t.similar %></h2></div><a class="link" href="<%= u(dealPath + '/' + l.type + (l.area_slug ? '/' + l.area_slug : '')) %>"><%= t.view_all %> <%- icon('arrow','arrow') %></a></div><div class="grid"><%- include('partials/cards', { rows: similar }) %></div></div></section>
 <% } %>
