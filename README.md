@@ -120,3 +120,14 @@ blog/articles section, Thai/Chinese languages, XML feed for portals (DDproperty,
 - **CMS copilot** — “✨ AI” button on every CMS page (Ctrl+J), endpoint `POST /admin/ai/chat`. Tools: built-in help (`cms_help`), leads report, dashboard stats + all MCP tools (`src/mcp.js` via in-process client). Admins can allow edits (confirmed in chat, logged as `ai-admin`); agents are read-only.
 - Settings: on/off, name, avatar, greetings/quick buttons EN/RU, FAQ, instructions, model/effort, monthly $ budget, per-visitor and per-day limits. Conversations with cost: Admin → AI → Bot conversations (table `ai_chats`).
 - Code: `src/lib/assistant.js`.
+
+## Tests before release
+
+| Command | What it checks |
+|---|---|
+| `npm test` | Boots a fresh seeded copy and crawls every public page (EN/RU), sitemap URLs, broken links, SEO tags, every admin screen; security: admin closed to guests, roles, CSRF, brute-force limit, headers, cookies, XSS / SQL-injection probes, lead API limits, private files; backups + restore. ~40 s. |
+| `npm run test:e2e` | Real Chromium (desktop + phone): JS errors, failed requests, horizontal scroll, accessibility (axe), lead form saves a lead, admin sign-in. Needs `npm i --no-save playwright axe-core && npx playwright install chromium`. `BASE=https://… npm run test:e2e` checks a live site read-only. |
+| `npm run test:load` | N parallel visitors for D seconds (`BASE`, `C`, `D`, `P95_MAX`). Run against a local copy, not the live site. |
+| `npm run backup` / `npm run restore -- <file>` | Database copy into `DATA_DIR/backups` (also nightly at 03:30, keeps 14; admins can download one at `/admin/backup.db`). Restore with the app stopped. |
+
+GitHub Actions runs all of it on every pull request (`.github/workflows/test.yml`), plus `npm audit`.

@@ -59,7 +59,7 @@
 
   <div class="panel bt-card" id="yield" data-yield>
     <div class="bt-h"><div><p class="kicker"><%= R ? 'Инвестиции' : 'Investment' %></p><h2><%= R ? 'Доходность сдачи в аренду' : 'Rental yield' %></h2></div>
-      <div class="seg2" role="tablist">
+      <div class="seg2" role="radiogroup">
         <label><input type="radio" name="ymode" value="long" checked data-y="mode"><span><%= R ? 'Долгосрочно' : 'Long-term' %></span></label>
         <label><input type="radio" name="ymode" value="short" data-y="mode"><span><%= R ? 'Посуточно' : 'Short-term' %></span></label>
       </div></div>

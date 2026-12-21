@@ -5,7 +5,8 @@ const express = require('express');
 const session = require('express-session');
 const cookieParser = require('cookie-parser');
 
-const { getSettings } = require('./src/db');
+const { getSettings, db: DB, DATA_DIR } = require('./src/db');
+const security = require('./src/lib/security');
 const { T, LANGS, CURRENCIES, DICT, d, loc } = require('./src/i18n');
 const { money, esc, json } = require('./src/lib/util');
 const { src, srcset: imgSet } = require('./src/lib/images');
@@ -21,17 +22,23 @@ app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 app.set('trust proxy', 1);
 app.disable('x-powered-by');
+app.use(security.headers); // nosniff, clickjacking, referrer policy, no-store for admin
 // Staging/dev copies (e.g. dev.realgoodwin.com) must not be indexed: set NOINDEX=1
 const NOINDEX = /^(1|true|yes)$/i.test(process.env.NOINDEX || '');
 if (NOINDEX) app.use((req, res, next) => { res.set('X-Robots-Tag', 'noindex, nofollow'); next(); });
 app.use(require('./src/lib/insights').perf); // dashboard: site speed per hour
-app.get('/healthz', (req, res) => res.type('text/plain').send('ok'));
+// Render health check + uptime monitors: also proves the database answers
+app.get('/healthz', (req, res) => {
+  try { DB.prepare('SELECT 1').get(); res.set('Cache-Control', 'no-store').type('text/plain').send('ok'); }
+  catch (e) { console.error('[healthz]', e.message); res.status(503).type('text/plain').send('database unavailable'); }
+});
 redirects.seedOnce();
 require('./src/lib/listing-extras'); // price history trigger + verified column, before anything writes listings
 app.use(require('./src/lib/domain').middleware); // Admin → SEO → Domain & SSL: main host, https, HSTS
 app.use(redirects.middleware); // Admin → SEO → Redirects, plus trailing-slash cleanup
 app.use('/api/alerts', require('./src/routes/alerts-api')); // saved searches + Telegram/LINE webhooks (own body parsers)
 
+app.use(security.sameOrigin); // CSRF: admin/account POSTs only from our own pages
 app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 const jsonBody = express.json({ limit: '1mb' });
 app.use((req, res, next) => (req.path === '/admin/ai/autofill' ? next() : jsonBody(req, res, next))); // autofill carries photos, parses its own body (12 MB)
@@ -50,9 +57,10 @@ app.use(express.static(PUBLIC_DIR, { maxAge: '1h', setHeaders: (res, file) => {
 } }));
 app.use('/vendor/leaflet', express.static(path.join(__dirname, 'node_modules', 'leaflet', 'dist'), { maxAge: '30d' }));
 app.use(session({
-  secret: process.env.SESSION_SECRET || 'change-me-in-production',
+  secret: security.sessionSecret(DATA_DIR),
+  store: new security.SqliteStore(DB), // survives restarts and deploys
   resave: false, saveUninitialized: false,
-  cookie: { httpOnly: true, sameSite: 'lax', maxAge: 1000 * 60 * 60 * 12 },
+  cookie: { httpOnly: true, sameSite: 'lax', secure: 'auto', maxAge: 1000 * 60 * 60 * 12 },
 }));
 
 // Shared template helpers
@@ -118,13 +126,13 @@ app.use((req, res) => {
   attachSeo(req, res);
   res.render('404', { title: res.locals.lang === 'ru' ? 'Страница не найдена' : 'Page not found', robots: 'noindex, follow' });
 });
-app.use((err, req, res, next) => {
-  console.error(err);
-  res.status(500).send('Server error');
-});
+app.use(security.errorHandler); // 400/413 for bad bodies, 500 with a ref id (also in the log)
+process.on('unhandledRejection', e => console.error('[unhandledRejection]', e));
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => console.log(`Goodwin site on http://localhost:${PORT}  (admin: /admin)`));
+// JOBS=0 (tests, one-off scripts): don't start schedulers
+if (process.env.JOBS !== '0') {
 // background jobs: daily currency rates, saved-search alerts every 15 minutes (Admin → Buyer tools)
 require('./src/lib/fx').start();
 require('./src/lib/alerts').start();
@@ -136,3 +144,5 @@ require('./src/lib/crm-tasks').start();
 require('./src/lib/deals'); require('./src/lib/inbox'); require('./src/lib/owner-report'); // DB columns/tables for deals, inbox, owner report
 require('./src/lib/market').start(); // daily market snapshot (price per m², rent, yield) for the trend charts // CRM tasks: due reminders, email steps of follow-up plans // CRM → Telegram: unanswered-lead reminders + daily summary // Admin → Marketing → Autoposting (checks every minute)
 require('./src/lib/rg-sync').startScheduler(); // daily sync with realgoodwin.com — Admin → Listings → Sync
+require('./src/lib/backup').start(); // nightly database copy in DATA_DIR/backups (npm run backup / restore)
+}
