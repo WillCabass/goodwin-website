@@ -119,7 +119,7 @@ const HELP_ROUTES = [
   [/^\/leads\/?$/, 'leads'], [/^\/users\/?$/, 'users'], [/^\/settings\/?$/, 'settings'],
   [/^\/seo\/?$/, 'seo-pages'], [/^\/seo\/page$/, 'seo-page'], [/^\/seo\/redirects$/, 'seo-redirects'],
   [/^\/seo\/audit$/, 'seo-audit'], [/^\/seo\/settings$/, 'seo-settings'], [/^\/seo\/gsc$/, 'seo-gsc'],
-  [/^\/ai\/?$/, 'ai-assistant'], [/^\/ai\/mcp$/, 'ai-mcp'], [/^\/ai\/bots$/, 'ai-bots'], [/^\/ai\/bulk$/, 'ai-bulk'], [/^\/ai\/reply$/, 'ai-reply'], [/^\/setup\/?$/, 'setup'],
+  [/^\/ai\/?$/, 'ai-assistant'], [/^\/ai\/mcp$/, 'ai-mcp'], [/^\/ai\/bots$/, 'ai-bots'], [/^\/ai\/bulk$/, 'ai-bulk'], [/^\/ai\/reply$/, 'ai-reply'], [/^\/setup\/?$/, 'setup'], [/^\/buyers\/?$/, 'buyers'],
 ];
 router.use((req, res, next) => {
   const hit = HELP_ROUTES.find(([re]) => re.test(req.path));
@@ -129,6 +129,8 @@ router.use((req, res, next) => {
 router.use('/seo', need('seo'), require('./admin-seo'));
 router.use('/ai', require('./admin-ai'));
 router.use('/setup', need('settings'), require('./admin-setup'));
+// saved searches, alert channels, PDF brochure, calculators — buyer contacts, so only people who see all leads
+router.use('/buyers', needScope('leads', 'all'), require('./admin-buyers'));
 const adminOnly = need('settings');
 const canEdit = (req, l) => perms.canEditListing(req.perms, req.me, l);
 
@@ -368,6 +370,7 @@ router.use(require('./admin-crm'));
 
 // ---------- Analytics (GA4, Google Ads, GTM, Yandex Metrika, Meta Pixel) ----------
 router.use('/analytics', need('analytics'), require('./admin-analytics'));
+router.use('/marketing', need('marketing'), require('./admin-marketing'));
 // ---------- Users, invitations, roles & rights (src/routes/admin-users.js) ----------
 router.use(require('./admin-users').router);
 
@@ -383,6 +386,21 @@ router.post('/users/sign-in', need('team'), (req, res) => {
 });
 
 // ---------- Settings ----------
+// App: mobile app for the CMS (coming soon). Store links appear once STORE_* env vars are set.
+router.get('/app', (req, res) => res.render('admin/app', { title: 'App', stores: { google: process.env.APP_GOOGLE_PLAY_URL || '', apple: process.env.APP_STORE_URL || '' } }));
+// Support: vendor contacts + system info to paste into a support request. Open to every role.
+router.get('/support', (req, res) => {
+  const n = (sql) => db.prepare(sql).get().n;
+  const sys = {
+    version: require('../../package.json').version,
+    node: process.version,
+    site: process.env.BASE_URL || `${req.protocol}://${req.get('host')}`,
+    listings: n('SELECT count(*) n FROM listings'),
+    leads: n('SELECT count(*) n FROM leads'),
+    uptimeH: Math.round(process.uptime() / 360) / 10,
+  };
+  res.render('admin/support', { title: 'Support', c: require('../lib/support').supportContacts(), sys });
+});
 router.get('/settings', adminOnly, (req, res) => res.render('admin/settings', { title: 'Settings', s: getSettings() }));
 router.post('/settings', adminOnly, (req, res) => {
   const allowed = Object.keys(getSettings());

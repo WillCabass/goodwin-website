@@ -1,0 +1,39 @@
+<%# Saved search dialog. Open with any element that has data-alert-open (optional data-path / data-search to save another search).
+    Shown only when at least one channel is set up in Admin → Buyer tools. %>
+<% const AC = typeof alertChannels !== 'undefined' ? alertChannels : {}; const R = lang === 'ru';
+   if (AC.email || AC.telegram || AC.line) { %>
+<link rel="stylesheet" href="/css/buyers.css">
+<div class="lsheet" data-alert hidden>
+  <div class="lsheet-in al-in">
+    <div class="fpan-h"><b><%- icon('bell') %> <%= R ? 'Новые объекты по этому поиску' : 'Get new listings for this search' %></b><button type="button" data-alert-close aria-label="Close"><%- icon('x') %></button></div>
+    <p class="al-label" data-al="label">…</p>
+    <p class="small muted" data-al="count"></p>
+    <form class="lf al-form" data-al="form" novalidate>
+      <input type="text" name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <div class="msgr al-ch">
+        <% if (AC.email) { %><label><input type="radio" name="channel" value="email"><span>Email</span></label><% } %>
+        <% if (AC.telegram) { %><label><input type="radio" name="channel" value="telegram"><span>Telegram</span></label><% } %>
+        <% if (AC.line) { %><label><input type="radio" name="channel" value="line"><span>LINE</span></label><% } %>
+      </div>
+      <div data-for="email" hidden>
+        <div class="row"><input name="name" placeholder="<%= t.name %>" autocomplete="name"><input name="email" type="email" placeholder="Email" autocomplete="email" inputmode="email"></div>
+      </div>
+      <label class="al-freq"><%= R ? 'Как часто' : 'How often' %>
+        <select name="frequency" class="sel"><option value="instant"><%= R ? 'Сразу, как появится' : 'As soon as published' %></option><option value="daily"><%= R ? 'Раз в день' : 'Once a day' %></option></select></label>
+      <button class="btn btn-c full sheen" type="submit" data-al="submit"><%= R ? 'Подписаться' : 'Subscribe' %></button>
+      <p class="form-ok" data-al="msg" hidden></p>
+      <p class="fine"><%= R ? 'Отписаться можно в один клик в любом письме или сообщении. Нажимая кнопку, вы соглашаетесь с' : 'Unsubscribe in one click from any message. By subscribing you agree to our' %> <a href="<%= u('/privacy') %>"><%= R ? 'политикой конфиденциальности' : 'privacy policy' %></a>.</p>
+    </form>
+    <div class="al-done" data-al="done" hidden></div>
+  </div>
+</div>
+<script>window.ALERT_I18N = <%- JSON.stringify(R ? {
+  now: 'Сейчас по этому запросу объектов: ', email_ok: 'Почти готово! Мы отправили письмо — нажмите в нём «Подтвердить подписку».',
+  tg_ok: 'Откройте Telegram и нажмите «Start» (Запустить) — подписка включится.', tg_btn: 'Открыть Telegram',
+  line_ok: 'Добавьте наш LINE и отправьте этот код:', line_btn: 'Открыть LINE', err: 'Не получилось. Попробуйте ещё раз.', need_email: 'Введите email'
+} : {
+  now: 'Listings matching now: ', email_ok: 'Almost done! We sent you an email: press “Confirm alert” in it.',
+  tg_ok: 'Open Telegram and press “Start”: the alert switches on.', tg_btn: 'Open Telegram',
+  line_ok: 'Add our LINE account and send this code:', line_btn: 'Open LINE', err: 'Something went wrong. Please try again.', need_email: 'Please enter your email'
+}) %>;</script>
+<% } %>

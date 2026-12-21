@@ -1,0 +1,157 @@
+<%- include('_head') %>
+<div class="topbar"><h1>🔔 Buyers</h1></div>
+<nav class="subnav">
+  <a href="/admin/buyers" class="<%= tab==='alerts'?'on':'' %>">Saved searches</a>
+  <% if (can('settings')) { %><a href="/admin/buyers?tab=channels" class="<%= tab==='channels'?'on':'' %>">Channels (email, Telegram, LINE)</a>
+  <a href="/admin/buyers?tab=pdf" class="<%= tab==='pdf'?'on':'' %>">PDF & calculators</a><% } %>
+</nav>
+<% const chOn = ch.email || ch.telegram || ch.line;
+   const by = (st, c) => stats.filter(x => (!st || x.status === st) && (!c || x.channel === c)).reduce((a, x) => a + x.n, 0);
+   const sentTotal = stats.reduce((a, x) => a + (x.sent || 0), 0); %>
+
+<% if (tab === 'alerts') { %>
+<% if (!chOn) { %><div class="card"><p class="status-line"><span class="warn">⚠️ <span class="hl-en">No alert channel is set up yet, so the “Get alerts” button is hidden on the site.</span><span class="hl-ru">Ни один канал ещё не настроен, поэтому кнопка «Подписаться» на сайте скрыта.</span></span>
+  <% if (can('settings')) { %><a class="btn" href="/admin/buyers?tab=channels">Set up a channel →</a><% } %></p></div><% } %>
+<div class="cols wide2">
+<section>
+  <div class="card p0">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:14px 16px 0">
+      <h2 style="margin:0">Saved searches</h2>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <% for (const [k, n] of [['', 'All'], ['active', 'Active'], ['pending', 'Waiting for confirm'], ['paused', 'Paused'], ['unsubscribed', 'Unsubscribed']]) { %><a class="btn <%= status === k ? '' : 'sec' %> sm" href="/admin/buyers<%= k ? '?status=' + k : '' %>"><%= n %></a><% } %>
+      </div>
+    </div>
+    <table class="tbl list small">
+      <tr><th>Date</th><th>Contact</th><th>Search</th><th>Status</th><th>Sent</th><th></th></tr>
+      <% for (const r of rows) { %><tr>
+        <td class="nowrap"><%= String(r.created_at).slice(0, 16) %></td>
+        <td><b><%= r.channel === 'email' ? 'Email' : r.channel === 'line' ? 'LINE' : 'Telegram' %></b><br><%= r.email || (r.tg_username ? '@' + r.tg_username : '') || (r.line_user_id ? 'LINE user' : '') %><%= r.name ? ' · ' + r.name : '' %><% if (r.lead_id) { %><br><a href="/admin/leads">lead #<%= r.lead_id %></a><% } %></td>
+        <td><a href="<%= r.url %>" target="_blank"><%= r.label %></a><br><span class="muted"><%= r.frequency === 'daily' ? 'once a day' : 'instant' %> · <%= (r.lang || 'en').toUpperCase() %></span></td>
+        <td><%- r.status === 'active' ? '<span class="ok">● active</span>' : r.status === 'pending' ? '<span class="warn">○ waiting</span>' : '<span class="muted">' + r.status + '</span>' %></td>
+        <td><%= r.sent_count || 0 %><% if (r.last_sent_at) { %><br><span class="muted"><%= String(r.last_sent_at).slice(0, 10) %></span><% } %></td>
+        <td class="nowrap">
+          <% if (r.status === 'active') { %><form method="post" action="/admin/buyers/alerts/<%= r.id %>/pause" style="display:inline"><input type="hidden" name="back" value="<%= status ? '?status=' + status : '' %>"><button class="linkbtn">Pause</button></form> · <% } %>
+          <% if (r.status === 'paused') { %><form method="post" action="/admin/buyers/alerts/<%= r.id %>/resume" style="display:inline"><input type="hidden" name="back" value="<%= status ? '?status=' + status : '' %>"><button class="linkbtn">Resume</button></form> · <% } %>
+          <form method="post" action="/admin/buyers/alerts/<%= r.id %>/delete" style="display:inline" onsubmit="return confirm('Delete this saved search?')"><input type="hidden" name="back" value="<%= status ? '?status=' + status : '' %>"><button class="linkbtn">Delete</button></form></td>
+      </tr><% } %>
+      <% if (!rows.length) { %><tr><td colspan="6" class="muted"><span class="hl-en">No saved searches yet. They appear here when visitors press “Get alerts” on a search page.</span><span class="hl-ru">Подписок пока нет. Они появятся, когда посетители нажмут «Подписаться» на странице поиска.</span></td></tr><% } %>
+    </table>
+  </div>
+</section>
+<section>
+  <div class="card"><h2>Overview</h2>
+    <table class="tbl small">
+      <tr><td>Active</td><td><b><%= by('active') %></b> <span class="muted">(email <%= by('active', 'email') %> · Telegram <%= by('active', 'telegram') %> · LINE <%= by('active', 'line') %>)</span></td></tr>
+      <tr><td>Waiting for confirm</td><td><%= by('pending') %></td></tr>
+      <tr><td>Unsubscribed</td><td><%= by('unsubscribed') %></td></tr>
+      <tr><td>Listings sent</td><td><%= sentTotal %></td></tr>
+      <tr><td>Channels</td><td><%- ['email', 'telegram', 'line'].map(c => (ch[c] ? '<span class="ok">✓ ' : '<span class="muted">✗ ') + (c === 'email' ? 'Email' : c === 'line' ? 'LINE' : 'Telegram') + '</span>').join(' · ') %></td></tr>
+      <tr><td>Last check</td><td><%= lastRun ? lastRun.at.slice(0, 16).replace('T', ' ') + ' UTC · ' + lastRun.sent + ' sent' : '—' %></td></tr>
+    </table>
+    <form method="post" action="/admin/buyers/run"><button class="btn sec">▶ Check now</button></form>
+    <p class="hint"><span class="hl-en">The site checks automatically every 15 minutes. “Once a day” subscribers get one message a day.</span><span class="hl-ru">Сайт проверяет сам каждые 15 минут. Подписчики «раз в день» получают одно сообщение в день.</span></p>
+  </div>
+  <div class="card"><h2><span class="hl-en">Where buyers see it</span><span class="hl-ru">Где это видят покупатели</span></h2>
+    <ul class="small">
+      <li><span class="hl-en">Any search page (Buy, Rent, a district, a collection): the “Get alerts” bar above the results.</span><span class="hl-ru">Любая страница поиска (Купить, Аренда, район, подборка): полоса «Подписаться» над результатами.</span></li>
+      <li><span class="hl-en">A listing page → “Buyer tools”: new similar listings, PDF brochure, mortgage calculator. The PDF button is also next to Share.</span><span class="hl-ru">Страница объекта → «Инструменты покупателя»: похожие новые объекты, PDF-презентация, калькулятор ипотеки. Кнопка PDF есть и рядом с «Поделиться».</span></li>
+      <li><a href="/tools" target="_blank">/tools</a> · <a href="/ru/tools" target="_blank">/ru/tools</a> — <span class="hl-en">mortgage, rental yield, currency converter.</span><span class="hl-ru">ипотека, доходность аренды, конвертер валют.</span></li>
+    </ul>
+  </div>
+</section>
+</div>
+<% } %>
+
+<% if (tab === 'channels') { %>
+<div class="cols wide2">
+<section>
+  <form method="post" action="/admin/buyers/channels" class="card lform" id="telegram"><h2>✈️ Telegram</h2>
+    <input type="hidden" name="anchor" value="telegram">
+    <p class="status-line"><%- ch.telegram ? `<span class="ok">✅ Working: <a href="https://t.me/${esc(s.alerts_tg_username)}" target="_blank">@${esc(s.alerts_tg_username)}</a></span>` : '<span class="warn">⚠️ Not connected</span>' %></p>
+    <label>Bot token <span class="muted small"><%= s.alerts_tg_token ? '(saved: …' + s.alerts_tg_token.slice(-4) + ')' : (tgFromLeads ? '(empty: the lead-notification bot from Settings is used)' : '(not set)') %></span>
+      <input name="alerts_tg_token" type="password" autocomplete="off" placeholder="123456:ABC-DEF… (leave empty to keep)"></label>
+    <% if (s.alerts_tg_token) { %><label class="ck"><input type="checkbox" name="alerts_tg_token_clear"> Remove this token</label><% } %>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn">💾 Save</button>
+      <button class="btn sec" formaction="/admin/buyers/telegram/connect">🔌 Connect bot</button>
+      <% if (ch.telegram) { %><button class="btn sec" formaction="/admin/buyers/telegram/disconnect">Switch off</button><% } %></div>
+    <p class="hint"><span class="hl-en">“Connect bot” tells Telegram to send messages for this bot to the site. Don’t use a bot that already talks to customers through another service (e.g. a chat-bot builder): that service would stop getting messages.</span><span class="hl-ru">«Connect bot» говорит Telegram пересылать сообщения этого бота на сайт. Не используйте бота, который уже общается с клиентами через другой сервис (например, конструктор чат-ботов): тот сервис перестанет получать сообщения.</span></p>
+  </form>
+
+  <form method="post" action="/admin/buyers/channels" class="card lform" id="email"><h2>✉️ Email (SMTP)</h2>
+    <input type="hidden" name="anchor" value="email">
+    <p class="status-line"><%- ch.email ? '<span class="ok">✅ Set up. Send a test to be sure.</span>' : '<span class="warn">⚠️ Not set up</span>' %></p>
+    <div class="g2">
+      <label>SMTP server<input name="smtp_host" value="<%= s.smtp_host %>" placeholder="smtp-relay.brevo.com"></label>
+      <label>Port<input name="smtp_port" value="<%= s.smtp_port %>" placeholder="587"></label>
+    </div>
+    <div class="g2">
+      <label>Login<input name="smtp_user" value="<%= s.smtp_user %>" autocomplete="off"></label>
+      <label>Password / SMTP key <span class="muted small"><%= s.smtp_pass ? '(saved)' : '' %></span><input name="smtp_pass" type="password" autocomplete="new-password" placeholder="leave empty to keep"></label>
+    </div>
+    <label>From (sender)<input name="smtp_from" value="<%= s.smtp_from %>" placeholder="Goodwin Properties <info@realgoodwin.com>"></label>
+    <button class="btn">💾 Save</button>
+  </form>
+  <% if (ch.email) { %><form method="post" action="/admin/buyers/test-email" class="card lform"><h2>Test email</h2>
+    <div class="g2"><label>Send to<input name="to" type="email" value="<%= me.email %>"></label><div style="align-self:end"><button class="btn sec">▶ Send test email</button></div></div></form><% } %>
+
+  <form method="post" action="/admin/buyers/channels" class="card lform" id="line"><h2>🟩 LINE</h2>
+    <input type="hidden" name="anchor" value="line">
+    <p class="status-line"><%- ch.line ? '<span class="ok">✅ Set up</span>' : '<span class="warn">⚠️ Not set up</span>' %></p>
+    <label>Webhook URL <span class="muted small">(paste in LINE Developers → Messaging API)</span></label><%- G.render('[[copy:{site}api/alerts/line]]', gv) %>
+    <div class="g2">
+      <label>Channel secret <span class="muted small"><%= s.alerts_line_secret ? '(saved)' : '' %></span><input name="alerts_line_secret" type="password" autocomplete="off" placeholder="leave empty to keep"></label>
+      <label>Channel access token <span class="muted small"><%= s.alerts_line_token ? '(saved)' : '' %></span><input name="alerts_line_token" type="password" autocomplete="off" placeholder="leave empty to keep"></label>
+    </div>
+    <label>Bot basic ID<input name="alerts_line_id" value="<%= s.alerts_line_id %>" placeholder="@123abcde"></label>
+    <% if (s.alerts_line_token) { %><label class="ck"><input type="checkbox" name="alerts_line_token_clear"> Remove LINE token (switch LINE off)</label><% } %>
+    <button class="btn">💾 Save</button>
+    <p class="hint"><span class="hl-en">Free LINE OA plans include a limited number of messages a month; one alert = one message.</span><span class="hl-ru">Бесплатный тариф LINE OA включает ограниченное число сообщений в месяц; одно уведомление = одно сообщение.</span></p>
+  </form>
+</section>
+<section>
+  <div class="card"><h2><%= g.icon %> <span class="hl-en">Step by step</span><span class="hl-ru">Пошагово</span></h2><%- include('_guide', { g }) %></div>
+</section>
+</div>
+<% } %>
+
+<% if (tab === 'pdf') { %>
+<div class="cols wide2">
+<section>
+  <form method="get" action="/admin/buyers/pdf-preview" target="_blank" class="card lform"><h2>📄 Make a PDF brochure</h2>
+    <p class="small muted"><span class="hl-en">Buyers press PDF on any listing. Here you can make one with a chosen agent’s contacts to send to a client.</span><span class="hl-ru">Покупатели нажимают PDF на любом объекте. Здесь можно сделать презентацию с контактами нужного агента, чтобы отправить клиенту.</span></p>
+    <div class="g2">
+      <label>Listing ref or URL slug<input name="ref" value="<%= sample ? sample.ref : '' %>" placeholder="GW-C1006"></label>
+      <label>Agent on the brochure<select name="agent"><option value="">Agent of the listing</option><% for (const a of agents) { %><option value="<%= a.id %>" <%= me.id === a.id ? 'selected' : '' %>><%= a.name %></option><% } %></select></label>
+    </div>
+    <div class="g2"><label>Language<select name="lang"><option value="en">English</option><option value="ru">Русский</option></select></label><div style="align-self:end"><button class="btn">Open PDF ↗</button></div></div>
+  </form>
+
+  <form method="post" action="/admin/buyers/pdf" class="card lform"><h2>🎨 Brochure design</h2>
+    <div class="g2">
+      <label>Brand colour<input name="pdf_color" type="color" value="<%= /^#[0-9a-f]{6}$/i.test(s.pdf_color || '') ? s.pdf_color : '#00A89E' %>" style="height:44px"></label>
+      <label>Second currency on the brochure<select name="pdf_second_currency"><% for (const c of ['USD', 'EUR', 'RUB', 'CNY']) { %><option <%= (s.pdf_second_currency || 'USD') === c ? 'selected' : '' %>><%= c %></option><% } %></select></label>
+    </div>
+    <label>Logo <span class="muted small">(link to a PNG/JPG, or empty for the site logo)</span><input name="pdf_logo" value="<%= s.pdf_logo %>" placeholder="/img/logo.png"></label>
+    <label>Footer text, English <span class="muted small">(empty = company name and address)</span><input name="pdf_footer_en" value="<%= s.pdf_footer_en %>"></label>
+    <label>Footer text, Russian<input name="pdf_footer_ru" value="<%= s.pdf_footer_ru %>"></label>
+    <h3>Calculator defaults</h3>
+    <div class="g2">
+      <label>Interest rate, % a year<input name="calc_rate" type="number" step="0.1" value="<%= s.calc_rate || 6.5 %>"></label>
+      <label>Down payment, %<input name="calc_down" type="number" value="<%= s.calc_down || 30 %>"></label>
+    </div>
+    <label>Term, years<input name="calc_years" type="number" value="<%= s.calc_years || 10 %>"></label>
+    <h3 id="fx">Currency rates</h3>
+    <label class="ck"><input type="checkbox" name="fx_auto" <%= s.fx_auto === '1' ? 'checked' : '' %>> <span class="hl-en">Update rates automatically every day (also updates the USD/EUR/RUB/CNY rates in Settings)</span><span class="hl-ru">Обновлять курсы автоматически каждый день (обновляет и курсы USD/EUR/RUB/CNY в Settings)</span></label>
+    <button class="btn">💾 Save</button>
+  </form>
+</section>
+<section>
+  <div class="card"><h2>Rates (1 THB =)</h2>
+    <p class="small muted">Updated: <%= s.fx_updated_at ? s.fx_updated_at.slice(0, 16).replace('T', ' ') + ' UTC' : 'not yet (fixed rates are used)' %></p>
+    <table class="tbl small"><% for (const c of Object.keys(CUR_ALL).filter(c => c !== 'THB')) { %><tr><td><b><%= c %></b></td><td><%= rates[c] %></td><td class="muted">1 <%= c %> = <%= (1 / rates[c]).toFixed(2) %> ฿</td></tr><% } %></table>
+    <form method="post" action="/admin/buyers/fx-refresh"><button class="btn sec">↻ Update now</button></form>
+  </div>
+</section>
+</div>
+<% } %>
+<%- include('_foot') %>

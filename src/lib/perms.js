@@ -6,7 +6,7 @@
 //   leads:    all | own (only leads assigned to them) | none
 //   leads_manage: assign leads to others, delete, re-send, export CSV
 //   catalog:  projects and areas
-//   seo, analytics, ai, crm (CRM integrations & agent links), team (users, roles, sign-in), settings (site settings)
+//   seo, analytics, ai, marketing, crm (CRM integrations & agent links), team (users, roles, sign-in), settings (site settings)
 const { db } = require('../db');
 
 const SCOPES = {
@@ -20,6 +20,7 @@ const FLAGS = {
   seo: ['SEO', 'Page titles, redirects, Google Search Console.'],
   analytics: ['Analytics', 'Google Analytics, Meta Pixel, Yandex and other counters.'],
   ai: ['AI settings', 'Claude key, chat bots, MCP, bulk AI texts. AI buttons in forms work for everyone.'],
+  marketing: ['Marketing', 'Autoposting to Telegram, Facebook, Instagram, LINE; ad and portal feeds.'],
   crm: ['CRM integrations', 'Kommo, webhooks, API tokens, agent links and lead distribution.'],
   team: ['Users & roles', 'Invite people, change roles and rights, sign-in options.'],
   settings: ['Site settings', 'Company details, contacts, lead routing, general settings, setup checklist.'],
@@ -33,7 +34,7 @@ const BUILTIN = [
   { slug: 'agent', name: 'Agent', description: 'Works with own clients: sees all listings to answer buyers, edits only own listings, sees only leads assigned to them.',
     perms: { listings: 'view', publish: true, leads: 'own' } },
   { slug: 'marketer', name: 'Marketer', description: 'SEO, analytics and ads: sees all listings and leads (to judge campaigns), cannot delete or reassign.',
-    perms: { listings: 'all', leads: 'all', seo: true, analytics: true, ai: true, catalog: true } },
+    perms: { listings: 'all', leads: 'all', seo: true, analytics: true, ai: true, catalog: true, marketing: true } },
 ];
 
 db.exec(`CREATE TABLE IF NOT EXISTS roles (
