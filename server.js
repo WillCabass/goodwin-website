@@ -10,6 +10,7 @@ const { T, LANGS, CURRENCIES, DICT, d, loc } = require('./src/i18n');
 const { money, esc, json } = require('./src/lib/util');
 const { src } = require('./src/lib/images');
 const { UPLOAD_DIR } = require('./src/lib/images');
+const { liveCollections } = require('./src/lib/search');
 
 const app = express();
 app.set('view engine', 'ejs');
@@ -42,6 +43,7 @@ app.use((req, res, next) => {
     money: (v, o) => money(v, cur, settings, o),
     baseUrl: process.env.BASE_URL || `${req.protocol}://${req.get('host')}`,
     path: req.path, query: req.query,
+    liveCollections: liveCollections(),
     analytics: require('./src/lib/analytics').publicConfig(), // Admin → Analytics (tags + conversions)
   });
   next();
