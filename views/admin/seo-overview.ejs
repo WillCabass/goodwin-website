@@ -1,0 +1,12 @@
+<%- include('_head') %>
+<%- include('_seo-tabs') %>
+<% const good = items.filter(i => i.ok === true).length; %>
+<div class="setup-progress"><div class="bar"><i style="width:<%= Math.round(good / items.length * 100) %>%"></i></div><b><%= good %> / <%= items.length %></b> <span class="hl-en">checks are green</span><span class="hl-ru">проверок в порядке</span></div>
+<div class="card p0"><table class="tbl list">
+<% for (const i of items) { %><tr>
+  <td style="width:36px;font-size:20px"><%= i.ok === true ? '✅' : i.ok === false ? '❌' : '⚠️' %></td>
+  <td><b><%= i.t %></b><br><span class="muted small"><%= i.d %></span></td>
+  <td class="nowrap"><a href="<%= i.href %>"><span class="hl-en"><%= i.ok === true ? 'Open' : 'Fix' %> →</span><span class="hl-ru"><%= i.ok === true ? 'Открыть' : 'Исправить' %> →</span></a></td>
+</tr><% } %>
+</table></div>
+<%- include('_foot') %>

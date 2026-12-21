@@ -1,0 +1,10 @@
+<%# ✨ One-button AI autofill for a listing. Used by the v1 and v2 listing forms. Inputs here have no name → never submitted. %>
+<details class="ai-fill" <%= isNew ? 'open' : '' %> data-ai-fill>
+  <summary>✨ <b>Fill everything with AI</b> <span class="muted">— from a title, a pasted text or photos</span></summary>
+  <p class="hint"><span class="hl-en">Type a short title or paste anything about the property: the owner’s message, a Facebook or portal ad, your notes. AI fills the type, area, project, rooms, size, price, amenities, the texts in English, Russian and Thai, SEO and the URL. <b>Nothing is saved until you press Save</b> — check the green fields.</span><span class="hl-ru">Напишите короткий заголовок или вставьте любой текст об объекте: сообщение собственника, объявление из Facebook или с портала, свои заметки. AI заполнит тип, район, проект, комнаты, площадь, цену, удобства, тексты на английском, русском и тайском, SEO и URL. <b>Ничего не сохраняется, пока вы не нажмёте Save</b> — проверьте зелёные поля.</span></p>
+  <textarea rows="4" data-ai-fill-text placeholder="Riviera Jomtien, 1 bed 35 sqm, 12th floor, sea view, fully furnished, 4.2M, foreign quota"></textarea>
+  <label class="chk"><input type="checkbox" data-ai-fill-photos checked> <span>Also look at the photos (the ones you add below, or the first 4 already uploaded) — AI only takes what is clearly visible: view, furniture, pool…</span></label>
+  <label class="chk"><input type="checkbox" data-ai-fill-over> <span>Replace fields that are already filled <span class="muted">(by default only empty fields are filled)</span></span></label>
+  <button type="button" class="btn" data-ai-fill-go>✨ Fill everything</button>
+  <div class="small" data-ai-fill-result></div>
+</details>

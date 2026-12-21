@@ -21,6 +21,7 @@
           <label>Status<select name="status"><% for (const s of ['draft','published','reserved','sold','rented']) { %><option <%= sel(l.status,s) %>><%= s %></option><% } %></select></label>
           <label>Ref<input name="ref" value="<%= l.ref || '' %>" placeholder="auto"></label>
         </div>
+        <%- include('_ai-autofill', { isNew: !l.id }) %>
         <details class="ai-desc"><summary>✨ Write title & description with AI — English, Русский, ไทย</summary>
           <label>Notes for AI (optional) <span class="muted small">— facts not in the form; AI never invents anything</span><textarea name="ai_notes" rows="3" placeholder="corner unit, renovated in 2024, 5 min walk to Jomtien beach, big balcony…"></textarea></label>
           <button type="button" class="btn sec sm" data-ai-describe>✨ Write EN + RU + TH</button>

@@ -118,7 +118,7 @@ const HELP_ROUTES = [
   [/^\/projects\/?$/, 'projects'], [/^\/projects\/(new|\d+)$/, 'project-form'], [/^\/areas\/?$/, 'areas'],
   [/^\/leads\/?$/, 'leads'], [/^\/users\/?$/, 'users'], [/^\/settings\/?$/, 'settings'],
   [/^\/seo\/?$/, 'seo-pages'], [/^\/seo\/page$/, 'seo-page'], [/^\/seo\/redirects$/, 'seo-redirects'],
-  [/^\/seo\/audit$/, 'seo-audit'], [/^\/seo\/settings$/, 'seo-settings'], [/^\/seo\/gsc$/, 'seo-gsc'],
+  [/^\/seo\/audit$/, 'seo-audit'], [/^\/seo\/settings$/, 'seo-settings'], [/^\/seo\/gsc$/, 'seo-gsc'], [/^\/seo\/overview$/, 'seo-overview'], [/^\/seo\/yandex$/, 'seo-yandex'], [/^\/seo\/indexnow$/, 'seo-indexnow'], [/^\/seo\/domain$/, 'seo-domain'],
   [/^\/ai\/?$/, 'ai-assistant'], [/^\/ai\/mcp$/, 'ai-mcp'], [/^\/ai\/bots$/, 'ai-bots'], [/^\/ai\/bulk$/, 'ai-bulk'], [/^\/ai\/assistants$/, 'ai-assistants'], [/^\/ai\/chats$/, 'ai-chats'], [/^\/ai\/reply$/, 'ai-reply'], [/^\/setup\/?$/, 'setup'], [/^\/buyers\/?$/, 'buyers'],
 ];
 router.use((req, res, next) => {
@@ -269,6 +269,8 @@ router.post('/listings/save', upload.array('photos', 40), async (req, res) => {
   if (b.photo_order) {
     String(b.photo_order).split(',').map(Number).filter(Boolean).forEach((pid, i) => db.prepare('UPDATE listing_photos SET sort=? WHERE id=? AND listing_id=?').run(i, pid, listingId));
   }
+  // IndexNow: tell Yandex / Bing the page changed (Admin → SEO → Bing & IndexNow)
+  { const sl = db.prepare('SELECT slug, status FROM listings WHERE id=?').get(listingId); if (sl && sl.status !== 'draft') require('../lib/indexnow').queue('/property/' + sl.slug); }
   flash(req, heldForReview ? 'Saved as a draft. Someone with the right to publish will check it and put it on the site.' : 'Saved');
   res.redirect('/admin/listings/' + listingId);
 });
@@ -337,6 +339,7 @@ router.post('/projects/save', upload.single('cover'), async (req, res) => {
   let pid = id;
   if (id) { v.id = id; db.prepare(`UPDATE projects SET ${Object.keys(v).filter(k => k !== 'id').map(k => `${k}=@${k}`).join(',')} WHERE id=@id`).run(v); }
   else pid = db.prepare(`INSERT INTO projects (${Object.keys(v).join(',')}) VALUES (${Object.keys(v).map(k => '@' + k).join(',')})`).run(v).lastInsertRowid;
+  require('../lib/indexnow').queue('/projects/' + v.slug); // IndexNow
   flash(req, 'Saved');
   res.redirect('/admin/projects/' + pid);
 });

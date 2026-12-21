@@ -21,7 +21,7 @@ Meta description: 140–160 characters, concrete facts and a soft call to action
 H1: natural, may be longer than the title, must differ from it a little.
 Russian: natural Russian used by Russian-speaking buyers in Thailand ("кондо", "Джомтьен", "Пратамнак", "Паттайя", "вид на море"); prices stay in THB (฿).`;
 
-async function ask(prompt, schema, { maxTokens = 4000 } = {}) {
+async function ask(prompt, schema, { maxTokens = 4000, images = [] } = {}) {
   const settings = getSettings();
   const c = client(settings);
   const res = await c.messages.create({
@@ -29,7 +29,9 @@ async function ask(prompt, schema, { maxTokens = 4000 } = {}) {
     max_tokens: maxTokens,
     system: SYSTEM,
     output_config: { effort: settings.ai_effort || 'low', format: { type: 'json_schema', schema } },
-    messages: [{ role: 'user', content: prompt }],
+    messages: [{ role: 'user', content: images.length
+      ? [...images.map(i => ({ type: 'image', source: { type: 'base64', media_type: i.media_type, data: i.data } })), { type: 'text', text: prompt }]
+      : prompt }],
   });
   if (res.stop_reason === 'refusal') throw Object.assign(new Error('The model declined this request'), { status: 422 });
   if (res.stop_reason === 'max_tokens') throw Object.assign(new Error('Answer was cut off — try a shorter input'), { status: 422 });
@@ -111,4 +113,44 @@ Data (JSON):
 ${JSON.stringify(ctx, null, 2)}`, REPLY_SCHEMA, { maxTokens: 6000 });
 }
 
-module.exports = { enabled, seoMeta, seoPage, translate, describeListing, leadReply, DEFAULT_MODEL };
+// One-button autofill for a (new) listing: from a title, pasted text (owner's message, portal ad, notes),
+// the fields already filled and up to 4 photos → parameters, texts EN/RU/TH and SEO meta.
+// opts: { types, views, furnished, ownership, amenities, areas, projects } — allowed values (keys / names).
+function autofillListing(input, opts, images = []) {
+  const nul = t => ({ anyOf: [t, { type: 'null' }] });
+  const en = list => nul({ type: 'string', enum: list });
+  const num = nul({ type: 'number' });
+  const str = { type: 'string' };
+  const props = {
+    deal: en(['sale', 'rent', 'both']), type: en(opts.types), bedrooms: num, bathrooms: num, area_sqm: num, land_sqm: num, floor: num, floors_total: num,
+    view: en(opts.views), furnished: en(opts.furnished), ownership: en(opts.ownership), pet_friendly: nul({ type: 'boolean' }),
+    price_sale: num, price_rent: num,
+    amenities: { type: 'array', items: { type: 'string', enum: opts.amenities } },
+    area: en(opts.areas), project: nul(str),
+    title_en: str, description_en: str, title_ru: str, description_ru: str, title_th: str, description_th: str,
+    meta_title_en: str, meta_description_en: str, meta_title_ru: str, meta_description_ru: str, h1_en: str, h1_ru: str,
+    missing: { type: 'array', items: str },
+  };
+  const schema = { type: 'object', additionalProperties: false, required: Object.keys(props), properties: props };
+  return ask(`An agent is adding a new listing to the CMS. Fill in every field you can from the input below${images.length ? ' and the attached photos' : ''}.
+
+Rules for parameters:
+- Use null when a value is not stated or clearly visible. Never guess numbers (price, size, floor, bedrooms) — only take them from the text or the filled fields.
+- Prices are in Thai baht: "4.5M" = 4500000, "25k/month" rent = 25000. price_sale for sale, price_rent = monthly rent.
+- From photos you may take only what is clearly visible: view (sea/city/pool/garden/mountain), furnished or not, and amenities such as a pool, gym, private pool, jacuzzi, balcony, garden. Don't take numbers from photos.
+- type, view, furnished, ownership, amenities, area: only the allowed values. "area" is the district the listing is in (Jomtien, Wongamat, Pratumnak…) — pick the closest allowed name, or null.
+- project: the condo/village project name exactly as written in the input (e.g. "Riviera Jomtien"), or null.
+- Values already in "filled_fields" are correct: keep them unless the text clearly says otherwise.
+- "missing": short English list of the most useful facts that are still unknown (e.g. "price", "size", "floor"), max 5.
+
+Texts (use ONLY the facts above, never invent):
+- title_xx: up to 70 characters — type + key feature + area, e.g. "2-bedroom sea-view condo in Wongamat"; no price, no emoji, no ALL CAPS.
+- description_xx: 120–250 words, plain text with short paragraphs separated by a blank line, then key facts as lines starting with "• ". End with a one-line invitation to arrange a viewing. If very few facts are known, write a shorter text rather than inventing.
+- English, Russian and Thai each must read as native copy. Thai: natural Thai used on Thai property portals; keep project names in Latin; "฿" for prices.
+- meta_title_xx (≤ 60 chars), meta_description_xx (140–160 chars), h1_xx — for en and ru.
+
+Input (JSON):
+${JSON.stringify(input, null, 2)}`, schema, { maxTokens: 16000, images });
+}
+
+module.exports = { enabled, seoMeta, seoPage, translate, describeListing, autofillListing, leadReply, DEFAULT_MODEL };

@@ -499,6 +499,15 @@ pre.codes{columns:2;font:16px/1.9 ui-monospace,SFMono-Regular,Menlo,monospace;ba
 .me-seg{display:inline-flex;background:var(--bg);border-radius:8px;padding:2px}
 .me-seg button{border:0;background:none;padding:5px 9px;border-radius:6px;font:12.5px var(--f);color:var(--muted);cursor:pointer}
 .me-seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+/* AI autofill + SEO checkbox rows */
+.ai-fill{border:1px solid color-mix(in srgb,var(--ok, #10b981) 35%,transparent);background:color-mix(in srgb,var(--ok, #10b981) 6%,transparent);border-radius:12px;padding:12px 16px;margin:0 0 18px}
+.ai-fill summary{cursor:pointer;padding:2px 0}
+.ai-fill[open] summary{margin-bottom:8px}
+.ai-fill textarea{width:100%;margin:6px 0}
+.ai-fill [data-ai-fill-result]{margin-top:8px}
+label.chk{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;gap:8px;align-items:flex-start;border:0!important;padding:0!important;background:none!important;margin:8px 0;font-size:13px}
+label.chk input{width:auto!important;margin-top:3px;flex:none}label.chk>span{flex:1;display:inline!important}
+.note{background:color-mix(in srgb,var(--ok, #10b981) 7%,transparent);border-radius:8px;padding:10px 12px}
 /* Users: role picker + rights matrix */
 .f label.rp,.rp{display:flex;gap:12px;align-items:flex-start;margin:0 0 8px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;cursor:pointer;transition:border-color .15s}
 .rp:hover{border-color:var(--muted)}.rp:has(input:checked){border-color:var(--ink);background:var(--bg)}
