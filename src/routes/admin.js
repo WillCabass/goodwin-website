@@ -67,13 +67,13 @@ router.use('/login', require('../lib/security').loginLimiter());
 router.post('/login', (req, res) => {
   const email = String(req.body.email || '').toLowerCase().trim();
   const k = failKey(req, email), fails = recentFails(k);
-  const fail = (status, error) => res.status(status).render('admin/login', { title: 'Login', error, notice: null, email, remember: !!req.body.remember });
+  const fail = (status, error, kevin) => res.status(status).render('admin/login', { title: 'Login', error, kevin, notice: null, email, remember: !!req.body.remember });
   if (fails.length >= 8) return fail(429, 'Too many wrong passwords. Wait 15 minutes or reset your password.');
   const u = db.prepare('SELECT * FROM users WHERE email=? AND active=1').get(email);
   if (!u || !bcrypt.compareSync(String(req.body.password || ''), u.password_hash)) {
     fails.push(Date.now()); loginFails.set(k, fails);
     if (loginFails.size > 5000) loginFails.clear();
-    return fail(401, 'Wrong email or password');
+    return fail(401, 'Wrong email or password', true); // easter egg line under the error (user's wish)
   }
   loginFails.delete(k);
   req.loginRemember = !!req.body.remember;

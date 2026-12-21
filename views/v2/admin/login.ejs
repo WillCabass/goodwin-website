@@ -2,7 +2,7 @@
 <% const lp = typeof loginProviders !== 'undefined' ? loginProviders : []; %>
       <h1>Welcome back</h1>
       <p class="sub">Sign in to <%= brand.cms %></p>
-      <% if (error) { %><div class="au-msg err" role="alert"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg><span><%= error %></span></div><% } %>
+      <% if (error) { %><div class="au-msg err" role="alert"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg><span><%= error %><% if (typeof kevin !== 'undefined' && kevin) { %><em class="kevin">It's because of you, Kevin!</em><% } %></span></div><% } %>
       <% if (typeof notice !== 'undefined' && notice) { %><div class="au-msg info" role="status"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg><span><%= notice %></span></div><% } %>
 
       <%- include('_auth-sso', { loginProviders: lp, ssoVerb: 'Continue with' }) %>
