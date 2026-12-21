@@ -61,10 +61,19 @@
   <div class="w ft-b"><span>© <%= new Date().getFullYear() %> <%= settings.company_name %>. <%= t.all_rights %>.</span><a href="<%= u('/privacy') %>"><%= t.privacy %></a></div>
 </footer>
 
+<% const sheetLead = (typeof l !== 'undefined' && l && l.ref) ? { kind: 'enquiry', listingId: l.id, message: (lang==='ru'?'Интересует объект ':'I am interested in ') + l.ref } : { kind: 'enquiry' }; %>
 <div class="mbar">
-  <a href="tel:<%= settings.phone.replace(/\s/g,'') %>" data-track="call"><%- icon('phone') %> <%= t.call %></a>
-  <a href="https://wa.me/<%= settings.whatsapp %>" target="_blank" rel="noopener" data-track="whatsapp" class="wa">WhatsApp</a>
-  <a href="https://line.me/R/ti/p/<%= encodeURIComponent(settings.line_id) %>" target="_blank" rel="noopener" data-track="line" class="ln">LINE</a>
+  <button type="button" class="req" data-lsheet-open><%- icon('chat') %> <%= lang==='ru' ? 'Оставить заявку' : 'Send request' %></button>
+  <a href="https://wa.me/<%= settings.whatsapp %>" target="_blank" rel="noopener" data-track="whatsapp" class="ic wa" aria-label="WhatsApp">WA</a>
+  <a href="https://line.me/R/ti/p/<%= encodeURIComponent(settings.line_id) %>" target="_blank" rel="noopener" data-track="line" class="ic ln" aria-label="LINE">LINE</a>
+  <% if (settings.telegram) { %><a href="https://t.me/<%= settings.telegram.replace('@','') %>" target="_blank" rel="noopener" data-track="telegram" class="ic tg" aria-label="Telegram">TG</a><% } %>
+  <a href="tel:<%= settings.phone.replace(/\s/g,'') %>" data-track="call" class="ic" aria-label="<%= t.call %>"><%- icon('phone') %></a>
+</div>
+<div class="lsheet" data-lsheet hidden>
+  <div class="lsheet-in">
+    <div class="fpan-h"><b><%= lang==='ru' ? 'Ответим за 15 минут' : 'We reply in 15 minutes' %></b><button type="button" data-lsheet-close aria-label="Close"><%- icon('x') %></button></div>
+    <%- include('lead-form', { leadOpts: Object.assign({ email: false }, sheetLead) }) %>
+  </div>
 </div>
 <div class="compare-bar cbar" hidden><span><%- icon('compare') %> <b class="cmp-n">0</b> / 4</span><a class="btn btn-c xs" href="<%= u('/compare') %>"><%= t.compare %></a><button type="button" onclick="Compare.clear()" aria-label="Clear"><%- icon('x') %></button></div>
 <div class="dsw"><%= lang==='ru' ? 'Новый дизайн · превью' : 'New design · preview' %> <a href="?design=old"><%= lang==='ru' ? 'Старый' : 'Old' %></a></div>

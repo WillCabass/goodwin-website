@@ -1,5 +1,5 @@
 <% const lf = typeof leadOpts !== 'undefined' ? leadOpts : {}; %>
-<form class="lf" data-lead>
+<form class="lf" data-lead<% if (lf.listingId && locals.l && locals.l.ref) { %> data-ref="<%= locals.l.ref %>"<% } %>>
   <% if (lf.title) { %><h3><%= lf.title %></h3><% } %>
   <% if (lf.sub) { %><p class="muted small" style="margin:-2px 0 6px"><%= lf.sub %></p><% } %>
   <input type="hidden" name="kind" value="<%= lf.kind || 'enquiry' %>">

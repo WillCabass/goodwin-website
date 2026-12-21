@@ -63,3 +63,37 @@
   });
 
 })();
+
+// ---- Search filter bar: one open dropdown at a time; bottom sheet on phones ----
+(() => {
+  const dds = Array.from(document.querySelectorAll('[data-dd]')); if (!dds.length) return;
+  const close = () => { dds.forEach(d => d.classList.remove('open')); document.body.classList.remove('dd-open'); };
+  dds.forEach(dd => {
+    dd.querySelector('[data-dd-btn]').addEventListener('click', e => {
+      e.stopPropagation(); const was = dd.classList.contains('open'); close();
+      if (!was) { dd.classList.add('open'); document.body.classList.add('dd-open'); }
+    });
+    dd.querySelector('[data-dd-pan]').addEventListener('click', e => e.stopPropagation());
+    dd.querySelectorAll('[data-dd-close]').forEach(b => b.addEventListener('click', close));
+    dd.querySelectorAll('[data-dd-clear]').forEach(b => b.addEventListener('click', () => {
+      dd.querySelectorAll('input[type=checkbox]').forEach(i => { i.checked = false; });
+      dd.querySelectorAll('input[type=radio][value=""]').forEach(i => { i.checked = true; });
+      dd.querySelectorAll('select,input[type=number]').forEach(i => { i.value = ''; });
+      dd.closest('form').requestSubmit();
+    }));
+    // a single choice (area) applies at once
+    dd.querySelectorAll('input[type=radio]').forEach(r => r.addEventListener('change', () => r.form.requestSubmit()));
+  });
+  document.addEventListener('click', close);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+  const scrim = document.querySelector('[data-dd-scrim]'); if (scrim) scrim.addEventListener('click', close);
+})();
+
+// ---- Floating "Send request" button opens a lead form sheet ----
+(() => {
+  const sh = document.querySelector('[data-lsheet]'); if (!sh) return;
+  const set = o => { sh.hidden = !o; document.body.classList.toggle('ls-open', o); if (o) { const i = sh.querySelector('input[name=name]'); if (i) setTimeout(() => i.focus(), 200); } };
+  document.querySelectorAll('[data-lsheet-open]').forEach(b => b.addEventListener('click', () => set(true)));
+  sh.addEventListener('click', e => { if (e.target === sh || e.target.closest('[data-lsheet-close]')) set(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !sh.hidden) set(false); });
+})();
