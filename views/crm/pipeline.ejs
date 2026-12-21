@@ -1,0 +1,84 @@
+<%- include('_top', { mainCls: f.view === 'board' ? 'cm-board' : '' }) %>
+<div class="bar">
+  <div class="seg" role="tablist">
+    <a href="?<%= new URLSearchParams({ ...query, view: 'board' }) %>" class="<%= f.view === 'board' ? 'on' : '' %>"><%- icon('board') %><span>Pipeline</span></a>
+    <a href="?<%= new URLSearchParams({ ...query, view: 'list' }) %>" class="<%= f.view === 'list' ? 'on' : '' %>"><%- icon('list') %><span>List</span></a>
+  </div>
+  <form class="filters" method="get" data-autosubmit>
+    <input type="hidden" name="view" value="<%= f.view %>"><% if (f.q) { %><input type="hidden" name="q" value="<%= f.q %>"><% } %>
+    <% if (perms.leads === 'all') { %><select name="agent" aria-label="Agent"><option value="">All agents</option><option value="me" <%= rawAgent === 'me' ? 'selected' : '' %>>My leads</option><option value="none" <%= rawAgent === 'none' ? 'selected' : '' %>>Not assigned</option><% for (const a of agents) { %><option value="<%= a.id %>" <%= String(rawAgent) === String(a.id) ? 'selected' : '' %>><%= a.name %></option><% } %></select><% } %>
+    <select name="channel" aria-label="Source"><option value="">All sources</option><% for (const [k, v] of Object.entries(CHANNELS)) { %><option value="<%= k %>" <%= f.channel === k ? 'selected' : '' %>><%= v %></option><% } %></select>
+    <% if (f.view === 'list') { %><select name="status" aria-label="Stage"><option value="">All stages</option><% for (const s of STATUSES) { %><option value="<%= s.key %>" <%= f.status === s.key ? 'selected' : '' %>><%= s.label %></option><% } %></select><% } else { %>
+    <select name="days" aria-label="Period"><option value="">Any time</option><option value="7" <%= f.days === 7 ? 'selected' : '' %>>Last 7 days</option><option value="30" <%= f.days === 30 ? 'selected' : '' %>>Last 30 days</option><option value="90" <%= f.days === 90 ? 'selected' : '' %>>Last 90 days</option></select><% } %>
+    <% if (f.q || rawAgent || f.channel || f.days || f.status) { %><a class="lnk" href="/crm?view=<%= f.view %>">Reset</a><% } %>
+  </form>
+  <% if (f.view === 'board') { %><div class="bar-sum"><b><%= total %></b> <span>open leads</span></div><% } %>
+</div>
+
+<% if (f.view === 'board') { %>
+<div class="kb" data-board>
+  <% cols.forEach((c, ci) => { %>
+  <section class="kc" data-col="<%= c.key %>" style="--sc:<%= c.color %>">
+    <header class="kc-h" title="<%= c.hint %>"><b><%= c.label %></b><span class="kc-n"><span data-count><%= c.items.length %></span> · <span data-sum><%= c.sum ? baht(c.sum) : '฿0' %></span></span></header>
+    <% if (ci === 0) { %><details class="qa"><summary><%- icon('plus') %><span>Quick add</span></summary>
+      <form method="post" action="/crm/leads" class="qa-f"><input name="name" placeholder="Name" aria-label="Name"><input name="phone" placeholder="Phone" inputmode="tel" aria-label="Phone"><input name="deal_value" placeholder="Budget, ฿" inputmode="numeric" aria-label="Budget, ฿"><button class="b b-acc sm">Add</button></form></details><% } %>
+    <div class="kc-list" data-list>
+      <% for (const l of c.items) { %>
+      <article class="kcard" draggable="true" data-id="<%= l.id %>" data-value="<%= l.deal_value || 0 %>">
+        <div class="kcard-t"><a href="/crm/leads/<%= l.id %>" class="kn"><%= l.name || l.phone || l.email || 'Lead #' + l.id %></a><time class="ago" datetime="<%= l.created_at %>"><%= fmtDate(l.created_at, 'short') %></time></div>
+        <div class="kcard-m">
+          <% if (l.deal_value) { %><b class="money"><%= baht(l.deal_value) %></b><% } %>
+          <% if (l.want) { %><span class="chip"><%= A.labelOf(A.WANT, l.want) %></span><% } %>
+          <% if (l.prop_type) { %><span class="chip"><%= A.labelOf(A.PROP_TYPES, l.prop_type) %></span><% } %>
+          <% if (l.ref) { %><span class="chip ref" translate="no"><%= l.ref %></span><% } %>
+        </div>
+        <div class="kcard-f">
+          <span class="src"><%= l.source_label || CHANNELS[l.channel] || '' %></span>
+          <% if (l.unread) { %><span class="un" title="Unread messages"><%- icon('chat') %><%= l.unread %></span><% } %>
+          <% if (l.task === 'none') { %><span class="tk none" title="No task: plan the next step">No task</span><% } else if (l.task === 'late') { %><span class="tk late" title="A task is overdue"><%- icon('calendar') %><%= fmtDate(l.next_task, 'short') %></span><% } else { %><span class="tk ok" title="Next task"><%- icon('calendar') %><%= fmtDate(l.next_task, 'short') %></span><% } %>
+          <span class="ava sm" title="<%= l.agent || 'Not assigned' %>"><%= l.agent ? initials(l.agent) : '—' %></span>
+        </div>
+      </article>
+      <% } %>
+      <% if (!c.items.length) { %><p class="kc-empty">Drag leads here</p><% } %>
+    </div>
+  </section>
+  <% }) %>
+</div>
+<div class="dz" data-dz hidden>
+  <div class="dz-i won" data-drop="won"><b>Won</b><small>Deal closed</small></div>
+  <div class="dz-i lost" data-drop="lost"><b>Lost</b><small>Choose the reason</small></div>
+  <div class="dz-i spam" data-drop="spam"><b>Spam</b><small>Not a client</small></div>
+</div>
+<div class="closed">
+  <span>Last 30 days:</span>
+  <a href="/crm?view=list&status=won"><i style="background:<%= A.STAGE_COLOR.won %>"></i><span>Won</span> <b><%= closed.won ? closed.won.n : 0 %></b><% if (closed.won && closed.won.v) { %> · <%= baht(closed.won.v) %><% } %></a>
+  <a href="/crm?view=list&status=lost"><i style="background:<%= A.STAGE_COLOR.lost %>"></i><span>Lost</span> <b><%= closed.lost ? closed.lost.n : 0 %></b></a>
+  <a href="/crm?view=list&status=spam"><i style="background:<%= A.STAGE_COLOR.spam %>"></i><span>Spam</span> <b><%= closed.spam ? closed.spam.n : 0 %></b></a>
+</div>
+<dialog class="dlg" id="lost-dlg" aria-labelledby="lost-h">
+  <form method="dialog" class="dlg-f" data-lost-form>
+    <div class="dlg-h"><h2 id="lost-h">Why was the lead lost?</h2></div>
+    <label>Reason<select name="lost_reason"><% for (const r of LOST_REASONS) { %><option value="<%= r.key %>"><%= r.label %></option><% } %></select></label>
+    <p class="muted small">Meta and Google learn lead quality from the reason.</p>
+    <div class="dlg-a"><button value="cancel" class="b">Cancel</button><button value="ok" class="b b-acc">Mark as lost</button></div>
+  </form>
+</dialog>
+<div hidden data-msg-fail>Could not move the lead. Reload the page and try again.</div>
+<% } else { %>
+<div class="tbl-wrap">
+<table class="tbl">
+  <thead><tr><th>Lead</th><th>Stage</th><th>Budget</th><th>Looking to</th><th>Source</th><th>Next task</th><th>Agent</th><th>Created</th></tr></thead>
+  <tbody>
+  <% for (const l of rows) { %>
+    <tr><td><a class="kn" href="/crm/leads/<%= l.id %>"><%= l.name || l.phone || l.email || 'Lead #' + l.id %></a><div class="muted small"><%= l.phone || l.email || '' %><% if (l.ref) { %> · <span translate="no"><%= l.ref %></span><% } %></div></td>
+    <td><span class="stg" style="--sc:<%= A.STAGE_COLOR[l.status] %>"><%= SL(l.status) %></span></td>
+    <td class="nowrap"><%= baht(l.deal_value) %></td><td><%= A.labelOf(A.WANT, l.want) %></td><td><%= l.source_label || CHANNELS[l.channel] || '' %></td>
+    <td class="nowrap"><%= l.next_task ? fmtDate(l.next_task, 'short') : '' %></td><td><%= l.agent || '' %></td><td class="nowrap muted"><%= fmtDate(l.created_at, 'short') %></td></tr>
+  <% } %>
+  <% if (!rows.length) { %><tr><td colspan="8" class="empty">No leads match the filters.</td></tr><% } %>
+  </tbody>
+</table>
+</div>
+<% } %>
+<%- include('_bottom') %>

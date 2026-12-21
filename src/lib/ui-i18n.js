@@ -115,12 +115,12 @@ const UI_LIT = /^[A-Z¿←→✓✨·•][^<>{}\\]*[\p{L}.!?)…:]$/u;
 function collect(scope = 'all') {
   const set = new Set();
   const add = s => { const k = norm(s); if (k.length > 1 && k.length < 1200 && /\p{L}{2}/u.test(k) && !/^[a-z0-9_.\-/:#?=&]+$/.test(k) && !/[<>{};=]|<%/.test(k) && !/[\u0400-\u04ff\u0e01-\u0e3a\u0e40-\u0e5b\u3040-\u9fff]/.test(k)) set.add(k); };
-  const dirs = scope === 'site' ? ['v2', 'partials'] : scope === 'admin' ? ['v2/admin', 'admin'] : ['v2', 'admin', 'partials'];
+  const dirs = scope === 'site' ? ['v2', 'partials'] : scope === 'admin' ? ['v2/admin', 'admin', 'crm'] : ['v2', 'admin', 'partials', 'crm'];
   for (const d of dirs) {
     const files = walk(path.join(VIEWS, d)).filter(f => scope !== 'site' || !f.includes(path.join('v2', 'admin')));
     for (const f of files) {
       const src = fs.readFileSync(f, 'utf8');
-      const isAdmin = f.includes(path.sep + 'admin');
+      const isAdmin = f.includes(path.sep + 'admin') || f.includes(path.sep + 'crm' + path.sep); // CMS + CRM app
       const html = src.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, '').replace(/<%[\s\S]*?%>/g, '\u0000');
       for (const x of html.matchAll(/>([^<>\u0000]+)</g)) add(x[1]);
       for (const x of html.split(/<[^>]*>/)) for (const part of x.split('\u0000')) if (/\p{L}{3}/u.test(part) && part.trim().length < 300) add(part);

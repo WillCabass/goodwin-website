@@ -99,6 +99,7 @@ app.use(require('./src/routes/integrations-public')); // /cal/<token>.ics, /feed
 app.use(require('./src/routes/feeds')); // Admin → Marketing: /feeds/<key>/… (Meta, Google, portals) and /media/… JPEG + share previews
 app.use('/api', require('./src/routes/api'));
 app.use('/admin', require('./src/routes/admin'));
+app.use('/crm', require('./src/routes/crm-app')); // standalone Kommo-style CRM for agents (same data and sign-in as /admin)
 app.use('/', require('./src/routes/seo'));
 // Public site: English at "/", Russian at "/ru/", Thai at "/th/" (Admin → Settings → Languages switches them on/off)
 function langLocals(res, lang) {

@@ -1,0 +1,31 @@
+<%- include('_top') %>
+<div class="bar">
+  <div class="seg"><% for (const d of [7, 30, 90, 365]) { %><a href="?days=<%= d %>" class="<%= s.days === d ? 'on' : '' %>"><span><%= d === 365 ? 'Year' : d + ' days' %></span></a><% } %></div>
+</div>
+<div class="kpis">
+  <div class="kpi"><span>Leads</span><b><%= s.total.n || 0 %></b><small><%= s.total.spam || 0 %> <span>spam</span></small></div>
+  <div class="kpi"><span>Won</span><b><%= s.total.won || 0 %></b><small><%= s.total.lost || 0 %> <span>lost</span></small></div>
+  <div class="kpi"><span>Won value</span><b><%= baht(s.total.won_value) || '฿0' %></b></div>
+  <div class="kpi"><span>First reply</span><b><%= s.total.reply_min == null ? '—' : s.total.reply_min < 60 ? Math.round(s.total.reply_min) + ' min' : (s.total.reply_min / 60).toFixed(1) + ' h' %></b><small>average</small></div>
+</div>
+<div class="grid2">
+  <section class="card"><h3>Funnel</h3>
+    <% for (const r of s.funnel) { %><div class="fn"><span class="fn-l"><%= r.label %></span><span class="fn-bar"><i style="width:<%= Math.max(2, r.pct) %>%;background:<%= r.color %>"></i></span><b><%= r.n %></b><span class="muted small"><%= r.pct %>%</span></div><% } %>
+  </section>
+  <section class="card"><h3>Lost reasons</h3>
+    <% for (const r of s.lost) { %><div class="row-kv"><span><%= r.label %></span><b><%= r.n %></b></div><% } %>
+    <% if (!s.lost.length) { %><p class="muted small">No lost leads in this period.</p><% } %>
+  </section>
+  <section class="card"><h3>Sources</h3>
+    <table class="tbl sm"><thead><tr><th>Source</th><th>Leads</th><th>Target</th><th>Won</th></tr></thead><tbody>
+      <% for (const r of s.sources) { %><tr><td><%= r.label %></td><td><%= r.n %></td><td><%= r.good || 0 %></td><td><%= r.won || 0 %></td></tr><% } %>
+    </tbody></table>
+  </section>
+  <section class="card"><h3>Agents</h3>
+    <table class="tbl sm"><thead><tr><th>Agent</th><th>Leads</th><th>New</th><th>Won</th><th>Value</th><th>Overdue tasks</th></tr></thead><tbody>
+      <% for (const r of s.agents) { %><tr><td><%= r.name %></td><td><%= r.n %></td><td><%= r.fresh || 0 %></td><td><%= r.won || 0 %></td><td class="nowrap"><%= baht(r.value) %></td><td class="<%= r.late ? 'err' : '' %>"><%= r.late || 0 %></td></tr><% } %>
+    </tbody></table>
+  </section>
+</div>
+<p class="muted small hint">Full reports by campaign and ad spend are in the site admin: <a class="lnk" href="/admin/crm/report">CRM → Report</a>.</p>
+<%- include('_bottom') %>
