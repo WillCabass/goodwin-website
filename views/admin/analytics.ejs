@@ -4,6 +4,7 @@
 .an-note{background:#f8fafc;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:12px}.an-note ol{margin:6px 0 0;padding-left:18px}
 .an-acc{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}.an-acc form{margin:0}.an-acc b{margin-right:auto}
 .an-pick{display:flex;gap:8px;align-items:flex-end}.an-pick label{flex:1}.an-pick .btn{margin-bottom:10px}
+.an-guide{border:1px solid var(--line);border-radius:10px;margin:0 0 12px;background:#f8fafc}.an-guide summary{cursor:pointer;padding:10px 12px;font-weight:600}.an-guide[open] summary{border-bottom:1px solid var(--line)}.an-guide ol{margin:10px 0;padding:0 14px 0 32px;font-size:13px}.an-guide li{margin:5px 0}.an-guide p{margin:8px 14px;font-size:12.5px}.an-copy{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}.an-start{background:#effaf8;border:1px solid #b5e4df;border-radius:12px;padding:12px 16px;margin-bottom:16px}.an-start ol{margin:6px 0 0;padding-left:20px}.an-start li{margin:3px 0}
 .an-sw{align-self:end;margin-bottom:18px!important}.an-warn{background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:8px 10px}
 .an-save{position:sticky;bottom:0;padding:10px 0 14px;background:linear-gradient(transparent,var(--bg) 30%);z-index:2}
 @media (max-width:1000px){.an-tiles{grid-template-columns:repeat(2,1fr)}}
@@ -19,6 +20,15 @@
 <div class="topbar"><h1>Analytics & conversions</h1><div class="actions"><a class="btn sec" href="/?gw_debug=1" target="_blank">↗ Open site in debug mode</a></div></div>
 <p class="muted">Connect accounts with OAuth and pick a GA4 stream, GTM container, Metrika counter or pixel from the list — or paste IDs by hand. The site then sends the standard conversions of a property catalogue (table below) to every enabled tool.</p>
 
+<div class="an-start">
+  <b>Quick start — 3 steps</b>
+  <ol class="small">
+    <li><b>Fastest (2 minutes):</b> paste the ID of each tool you use (GA4 <code>G-…</code>, GTM <code>GTM-…</code>, Metrika number, Meta Pixel number) and press <b>💾 Save</b>. Each card has a “Where do I find the ID?” hint.</li>
+    <li><b>Or connect an account</b> (button “🔗 Connect …”) — then you pick the right GA4 stream, counter or pixel from a list, and the CMS can create the conversions for you. Open “Step-by-step” in a card for a one-time setup guide.</li>
+    <li>Press <b>⚡ Set up conversions</b> (GA4) / <b>⚡ Create goals</b> (Metrika), then <a href="/?gw_debug=1" target="_blank">open the site</a>, click around and send a test form — the “Seen” column at the bottom shows that events arrive.</li>
+  </ol>
+</div>
+
 <div class="an-tiles">
 <% for (const [name, active, id] of tiles) { %><div class="an-tile <%= active ? 'ok' : '' %>"><b><%= name %></b><span><%= active ? id : (id ? 'off' : 'not set') %></span></div><% } %>
 </div>
@@ -30,20 +40,22 @@
 <section class="card lform">
   <h2>Google Analytics 4 · Tag Manager</h2>
   <% if (!gclient.id || !gclient.secret) { %>
-    <div class="an-note">
-      <b>1. Google OAuth client</b> (the same one is used for “Sign in with Google”).
-      <ol class="small">
-        <li>Google Cloud Console → APIs & Services → enable <b>Google Analytics Admin API</b> and <b>Tag Manager API</b>.</li>
-        <li>Credentials → Create OAuth client ID → Web application.</li>
-        <li>Authorized redirect URI: <code><%= redirect.google %></code></li>
+    <details class="an-guide"><summary>📘 Step-by-step: connect with a Google account (one-time, ~10 min)</summary>
+      <ol>
+        <li>Open <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">Google Cloud Console</a> with the Google account that has access to GA4 / GTM and create a project (any name, e.g. “Website”).</li>
+        <li>Enable two APIs: <a href="https://console.cloud.google.com/apis/library/analyticsadmin.googleapis.com" target="_blank" rel="noopener">Google Analytics Admin API</a> → <b>Enable</b>, and <a href="https://console.cloud.google.com/apis/library/tagmanager.googleapis.com" target="_blank" rel="noopener">Tag Manager API</a> → <b>Enable</b>.</li>
+        <li><a href="https://console.cloud.google.com/auth/branding" target="_blank" rel="noopener">OAuth consent screen</a>: app name = your company, User type <b>External</b>, then in <b>Audience → Test users</b> add the emails that will connect (yours).</li>
+        <li><a href="https://console.cloud.google.com/auth/clients/create" target="_blank" rel="noopener">Create OAuth client</a>: type <b>Web application</b>. In <b>Authorized redirect URIs</b> add:<br><span class="an-copy"><code><%= redirect.google %></code><button type="button" class="btn sm sec" data-copy="<%= redirect.google %>">Copy</button></span></li>
+        <li>Copy <b>Client ID</b> and <b>Client secret</b> into the fields below → <b>Save client</b> → <b>🔗 Connect Google account</b>.</li>
       </ol>
-    </div>
+      <p class="muted">If “Sign in with Google” is already set up in Team, the same client works — just add the redirect URI above to it. Google may show “app isn't verified” while the app is in Testing — click <b>Continue</b>.</p>
+    </details>
     <form method="post" action="/admin/analytics/google/client">
       <div class="g2"><label>Client ID<input name="google_client_id" value="<%= gclient.id %>"></label><label>Client secret<input name="google_client_secret" type="password" autocomplete="off"></label></div>
       <button class="btn sm">Save client</button>
     </form>
   <% } else if (!has.google_refresh_token) { %>
-    <p class="small">Add <code><%= redirect.google %></code> to the OAuth client's redirect URIs, then:</p>
+    <p class="small">Make sure this redirect URI is added to your Google OAuth client: <span class="an-copy"><code><%= redirect.google %></code><button type="button" class="btn sm sec" data-copy="<%= redirect.google %>">Copy</button></span></p>
     <a class="btn" href="/admin/analytics/google/connect">🔗 Connect Google account</a>
     <p class="muted small">Access asked: GA4 (edit — to mark key events and create a Measurement Protocol secret) and Tag Manager (read).</p>
   <% } else { %>
@@ -57,6 +69,7 @@
   <% } %>
 
   <h3>GA4</h3>
+  <details class="an-guide"><summary>Where do I find the GA4 Measurement ID?</summary><p>GA4 → ⚙️ <b>Admin</b> → <b>Data collection → Data streams</b> → click the web stream → <b>Measurement ID</b> (looks like <code>G-AB12CD34EF</code>). No stream yet? Admin → Create → Property, then add a <b>Web</b> stream with your site address.</p></details>
   <div class="g2">
     <label>Measurement ID<input form="anform" name="ga4_id" value="<%= c.ga4_id %>" placeholder="G-XXXXXXXXXX"></label>
     <label class="ck an-sw"><input form="anform" type="checkbox" name="ga4_on" <%= c.ga4_on ? 'checked' : '' %>> Send events to GA4 directly (gtag)</label>
@@ -68,6 +81,7 @@
   <% } %>
 
   <h3>Google Tag Manager</h3>
+  <details class="an-guide"><summary>Where do I find the GTM container ID? Do I need GTM?</summary><p>GTM is optional — GA4, Metrika and Meta work without it. Use it only if you want to add other tags yourself. The ID (<code>GTM-XXXXXXX</code>) is shown at the top of the workspace at <a href="https://tagmanager.google.com" target="_blank" rel="noopener">tagmanager.google.com</a>, next to the container name.</p></details>
   <div class="g2">
     <label>Container ID<input form="anform" name="gtm_id" value="<%= c.gtm_id %>" placeholder="GTM-XXXXXXX"></label>
     <label class="ck an-sw"><input form="anform" type="checkbox" name="gtm_on" <%= c.gtm_on ? 'checked' : '' %>> Load GTM container</label>
@@ -79,7 +93,10 @@
 <!-- ================= Google Ads ================= -->
 <section class="card lform">
   <h2>Google Ads</h2>
-  <p class="small muted">Easiest: link Google Ads to GA4 and import the GA4 key events. Or send conversions straight from the site:</p>
+  <details class="an-guide"><summary>📘 Which way to choose?</summary>
+    <p><b>Recommended (no fields to fill):</b> set up GA4 above, then in Google Ads → <b>Tools → Data manager → Google Analytics (GA4)</b> link the property, and in <b>Goals → Conversions → New conversion action → Import → Google Analytics 4</b> pick <code>generate_lead</code> and <code>contact</code>.</p>
+    <p><b>Direct from the site:</b> Google Ads → <b>Goals → Conversions → + New conversion action → Website</b> → create “Lead form” → <b>Use Google Tag Manager</b> → copy <b>Conversion ID</b> (put it below as <code>AW-</code> + number) and <b>Conversion label</b>. Repeat for “Contact click” if you want it as a separate conversion.</p>
+  </details>
   <div class="g2">
     <label>Google tag ID<input form="anform" name="ads_id" value="<%= c.ads_id %>" placeholder="AW-123456789"></label>
     <label class="ck an-sw"><input form="anform" type="checkbox" name="ads_on" <%= c.ads_on ? 'checked' : '' %>> Send Google Ads conversions</label>
@@ -99,9 +116,14 @@
 <section class="card lform">
   <h2>Yandex Metrika</h2>
   <% if (!has.yandex_client_id || !has.yandex_client_secret) { %>
-    <div class="an-note small">
-      <b>Connect via Yandex OAuth:</b> create an app at <a href="https://oauth.yandex.ru/client/new" target="_blank" rel="noopener">oauth.yandex.ru</a> (platform “Web services”) with access <b>metrika:read</b>, <b>metrika:write</b> and <b>login:info</b>, Redirect URI <code><%= redirect.yandex %></code>.
-    </div>
+    <details class="an-guide"><summary>📘 Step-by-step: connect with a Yandex account (one-time, ~5 min)</summary>
+      <ol>
+        <li>Sign in to Yandex with the account that owns the Metrika counter and open <a href="https://oauth.yandex.ru/client/new" target="_blank" rel="noopener">oauth.yandex.ru → Create app</a>.</li>
+        <li>Name: your company. Platform: <b>Web services</b>. Redirect URI:<br><span class="an-copy"><code><%= redirect.yandex %></code><button type="button" class="btn sm sec" data-copy="<%= redirect.yandex %>">Copy</button></span></li>
+        <li>Data access: tick <b>Yandex.Metrica → Read statistics</b> (metrika:read), <b>Create and edit counters</b> (metrika:write) and <b>Yandex ID → Login</b> (login:info). Save.</li>
+        <li>Copy <b>ClientID</b> and <b>Client secret</b> into the fields below → <b>Save app</b> → <b>🔗 Connect Yandex account</b>.</li>
+      </ol>
+    </details>
   <% } %>
   <% if (!has.yandex_token) { %>
     <form method="post" action="/admin/analytics/yandex/app">
@@ -116,6 +138,7 @@
     </div>
     <% if (lists.ym) { %><form method="post" action="/admin/analytics/pick/ym" class="an-pick"><label>Pick counter<select name="i"><% lists.ym.forEach((x, i) => { %><option value="<%= i %>" <%= x.id === c.ym_id ? 'selected' : '' %>><%= x.name %> — <%= x.site %> (<%= x.id %>)</option><% }) %></select></label><button class="btn sm">Use</button></form><% } %>
   <% } %>
+  <details class="an-guide"><summary>Where do I find the counter ID?</summary><p>At <a href="https://metrika.yandex.ru/list" target="_blank" rel="noopener">metrika.yandex.ru</a> the number next to the counter name (e.g. <code>98765432</code>). No counter yet? Press <b>Add tag</b>, enter your site address, then paste the number here — the site installs the tag itself, skip the “install code” step.</p></details>
   <div class="g2">
     <label>Counter ID<input form="anform" name="ym_id" value="<%= c.ym_id %>" placeholder="12345678"></label>
     <label class="ck an-sw"><input form="anform" type="checkbox" name="ym_on" <%= c.ym_on ? 'checked' : '' %>> Load Metrika and send goals</label>
@@ -131,7 +154,14 @@
 <section class="card lform">
   <h2>Meta Pixel (Facebook Pixel) · Conversions API</h2>
   <% if (!has.meta_user_token) { %>
-    <div class="an-note small"><b>Connect via Facebook Login:</b> create an app at <a href="https://developers.facebook.com/apps" target="_blank" rel="noopener">developers.facebook.com</a> (type Business), add “Facebook Login for Business”, Valid OAuth Redirect URI <code><%= redirect.meta %></code>. Permissions asked: <b>ads_management</b>, <b>business_management</b> (work for app admins without App Review).</div>
+    <details class="an-guide"><summary>📘 Step-by-step: connect with a Facebook account (optional, ~10 min)</summary>
+      <ol>
+        <li>Open <a href="https://developers.facebook.com/apps/creation/" target="_blank" rel="noopener">developers.facebook.com → Create app</a> with the Facebook account that manages your ads. Use case: <b>Other</b> → type <b>Business</b>, connect your Business portfolio.</li>
+        <li>In the app add the product <b>Facebook Login for Business</b> → Settings → <b>Valid OAuth Redirect URIs</b>:<br><span class="an-copy"><code><%= redirect.meta %></code><button type="button" class="btn sm sec" data-copy="<%= redirect.meta %>">Copy</button></span></li>
+        <li>App settings → Basic: copy <b>App ID</b> and <b>App secret</b> into the fields below → <b>Save Meta app</b> → <b>🔗 Connect Facebook account</b>. While the app is in Development mode, only its admins can connect — that's enough.</li>
+      </ol>
+      <p class="muted">You can skip this whole step: paste the Pixel ID and a Conversions API token below — that is all the site needs.</p>
+    </details>
   <% } else { %>
     <div class="an-acc">✅ Connected as <b><%= s.meta_user_name || 'Facebook user' %></b>
       <form method="post" action="/admin/analytics/meta/refresh"><button class="btn sm sec">↻ Reload pixels</button></form>
@@ -150,7 +180,8 @@
     <button class="btn sm sec">Save Meta app</button>
     <% if (has.meta_app_id && has.meta_app_secret && !has.meta_user_token) { %><a class="btn sm" href="/admin/analytics/meta/connect">🔗 Connect Facebook account</a><% } %>
   </form>
-  <div class="g2" style="margin-top:12px">
+  <details class="an-guide" style="margin-top:12px"><summary>Where do I find the Pixel ID and the Conversions API token?</summary><p><a href="https://business.facebook.com/events_manager2" target="_blank" rel="noopener">Events Manager</a> → <b>Data sources</b> → your pixel (dataset). The <b>ID</b> (15–16 digits) is under its name. Token: open the pixel → <b>Settings</b> → <b>Conversions API → Generate access token</b>, paste it into “Conversions API token” above. To check events live, open <b>Test events</b>, copy the code (<code>TEST…</code>) into “Test event code”, and remove it when done.</p></details>
+  <div class="g2">
     <label>Pixel ID<input form="anform" name="meta_pixel_id" value="<%= c.meta_pixel_id %>" placeholder="123456789012345"></label>
     <label class="ck an-sw"><input form="anform" type="checkbox" name="meta_on" <%= c.meta_on ? 'checked' : '' %>> Load pixel and send events</label>
   </div>
@@ -178,4 +209,5 @@
   </tr><% } %></table>
   <p class="muted small" style="padding:0 18px 14px">Page view is sent automatically by every tool. Contact clicks also fire Metrika goals <code>contact_whatsapp</code>, <code>contact_line</code>, <code>contact_call</code>, <code>contact_telegram</code>. A sent viewing form fires <code>generate_lead</code> + <code>schedule_viewing</code>; owner / valuation forms fire <code>generate_lead</code> + <code>list_property</code>. Add <code>?gw_debug=1</code> to any page URL to see every event in the browser console.</p>
 </section>
+<script>document.addEventListener('click', e => { const b = e.target.closest('[data-copy]'); if (!b) return; navigator.clipboard.writeText(b.dataset.copy).then(() => { b.textContent = 'Copied ✓'; setTimeout(() => b.textContent = 'Copy', 1500); }); });</script>
 <%- include('_foot') %>
