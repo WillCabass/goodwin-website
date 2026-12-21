@@ -753,3 +753,18 @@ body.ls-open{overflow:hidden}
   .sbar-fix .sbar--compact .sbar-f .btn svg{width:20px;height:20px}
 }
 @media(max-width:760px){.sbar-fix .sbar--compact .sbar-f .btn{grid-column:auto;grid-row:auto}}
+
+/* Readable colours (WCAG AA 4.5:1, checked by npm run test:e2e / axe). Brand colours stay for
+   large text, icons and dark sections; small text and white-on-colour buttons use darker shades. */
+:root{--coral-t:#B8441F;--teal-t:#007B64;--ok-t:#087A4D;--wa-b:#15803D;--wa-bd:#0F6A33;--line-b:#05803A;--line-bd:#046C31}
+.btn-w{background:var(--wa-b)}.btn-w:hover{background:var(--wa-bd)}
+.btn-l{background:var(--line-b)}.btn-l:hover{background:var(--line-bd)}
+.kicker{color:var(--coral-t)}
+.link{color:var(--teal-t)}
+.lc-tags .y{color:var(--ok-t)}
+:is(.dark,.hero,.phero,.cta,.req,.ft) .kicker{color:var(--coral)}
+:is(.dark,.hero,.phero,.cta,.req,.ft) .link{color:var(--teal-l)}
+.btn-c,.mbar .req{background:var(--coral-t)}.btn-c:hover{background:#9E3A1A}
+.mbar .wa{background:var(--wa-b)}.mbar .ln{background:var(--line-b)}
+.acard .num,.fchips .clr{color:var(--coral-t)}
+.agent .on{color:var(--ok-t)}
