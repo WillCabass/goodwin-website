@@ -1,3 +1,4 @@
+<%- include('../../partials/nrf', { nrfVariant: 'light', nrfCompact: true, nrfSource: 'goodwin-cms', nrfLines: ['© ' + new Date().getFullYear() + ' <b>' + esc((typeof settings !== 'undefined' && settings.company_name) || 'Goodwin') + '</b> CMS', '<a href="/admin/support">Help &amp; support</a>'] }) %>
 </main>
 <% if (flash) { %><div class="toast"><%- icon('check') %><%= flash %></div><% } %>
 <div class="pal" hidden data-pal-box><div class="pal-in"><input placeholder="Search listings by ref or title, or jump to a page…" data-pal-input><div class="pal-list" data-pal-list></div></div></div>

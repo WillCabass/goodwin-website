@@ -35,8 +35,9 @@
       <div class="socials"><% if (settings.facebook) { %><a href="<%= settings.facebook %>" target="_blank" rel="noopener">Facebook</a><% } %><% if (settings.instagram) { %><a href="<%= settings.instagram %>" target="_blank" rel="noopener">Instagram</a><% } %><% if (settings.youtube) { %><a href="<%= settings.youtube %>" target="_blank" rel="noopener">YouTube</a><% } %></div>
     </div>
   </div>
-  <div class="wrap ftr-bottom"><span>© <%= new Date().getFullYear() %> <%= settings.company_name %>. <%= t.all_rights %>.</span><a href="<%= u('/privacy') %>"><%= t.privacy %></a></div>
+  <div class="wrap ftr-bottom" hidden><span>© <%= new Date().getFullYear() %> <%= settings.company_name %>. <%= t.all_rights %>.</span><a href="<%= u('/privacy') %>"><%= t.privacy %></a></div>
 </footer>
+<%- include('nrf', { nrfVariant: 'dark', nrfSource: 'goodwin-listings-site', nrfLines: ['© ' + new Date().getFullYear() + ' <b>' + esc(settings.company_name) + '</b>. ' + esc(t.all_rights), '<a href="' + u('/privacy') + '">' + esc(t.privacy) + '</a>'] }) %>
 
 <div class="mbar">
   <a href="tel:<%= settings.phone.replace(/\s/g,'') %>" data-track="call">📞 <%= t.call %></a>

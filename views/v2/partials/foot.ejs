@@ -58,8 +58,8 @@
     </div>
   </div>
   <div class="w ft-big" aria-hidden="true">GOODWIN</div>
-  <div class="w ft-b"><span>© <%= new Date().getFullYear() %> <%= settings.company_name %>. <%= t.all_rights %>.</span><a href="<%= u('/privacy') %>"><%= t.privacy %></a><button type="button" class="ft-cc" data-cc-open hidden><%= lang === 'ru' ? 'Настройки cookie' : 'Cookie settings' %></button></div>
 </footer>
+<%- include('../../partials/nrf', { nrfVariant: 'dark', nrfSource: 'goodwin-listings-site', nrfLines: ['© ' + new Date().getFullYear() + ' <b>' + esc(settings.company_name) + '</b>. ' + esc(t.all_rights), '<a href="' + u('/privacy') + '">' + esc(t.privacy) + '</a> <button type="button" class="ft-cc" data-cc-open hidden>' + (lang === 'ru' ? 'Настройки cookie' : 'Cookie settings') + '</button>'] }) %>
 
 <% const sheetLead = (typeof l !== 'undefined' && l && l.ref) ? { kind: 'enquiry', listingId: l.id, message: (lang==='ru'?'Интересует объект ':'I am interested in ') + l.ref } : { kind: 'enquiry' }; %>
 <div class="mbar">
