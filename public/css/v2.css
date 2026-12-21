@@ -458,7 +458,7 @@ button.link{background:none;border:0;cursor:pointer;padding:0}
 @media(max-width:560px){.proj-mini{grid-template-columns:1fr}}
 .calc-g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .calc-g label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500;color:var(--muted)}
-.calc-g input{width:100%;min-width:0;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:12px;font-size:16px;font-weight:500;color:var(--ink);outline:0}
+.calc-g input{margin-top:auto;width:100%;min-width:0;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:12px;font-size:16px;font-weight:500;color:var(--ink);outline:0}
 .calc-g input:focus{border-color:var(--teal);background:#fff}
 .calc-o{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0 12px}
 .calc-o div{background:var(--ink);color:#fff;border-radius:16px;padding:18px}

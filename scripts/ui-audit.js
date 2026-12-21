@@ -20,6 +20,8 @@ const OUT = process.env.OUT || path.join(process.cwd(), 'ui-audit-out');
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'admin@goodwin.local';
 const ADMIN_PASS = process.env.ADMIN_PASS || 'goodwin2026';
 const SHOTS = process.env.SHOTS !== '0';
+const PERF = process.env.PERF !== '0';
+const ONLY = (process.env.ONLY || '').split(',').filter(Boolean); // e.g. ONLY=mobile-375,laptop-1280
 
 const VIEWPORTS = [
   { name: 'mobile-320', width: 320, height: 568, mobile: true },
@@ -31,6 +33,41 @@ const VIEWPORTS = [
   { name: 'desktop-1440', width: 1440, height: 900, mobile: false },
   { name: 'desktop-1920', width: 1920, height: 1080, mobile: false },
 ];
+
+// Speed on a phone over a slow mobile network (Lighthouse "slow 4G": 1.6 Mbps, 150 ms RTT, 4x CPU slowdown).
+const PERF_PAGES = ['home', 'buy', 'listing', 'project', 'ru-home', 'areas'];
+const LIMITS = { lcp: 4000, fcp: 3000, kb: 3000, ttfb: 1800, cls: 0.1 };
+async function perfPass(browser, pages) {
+  const rows = [];
+  for (const [name, url] of pages.filter(p => PERF_PAGES.includes(p[0]))) {
+    const ctx = await browser.newContext({ viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+    const page = await ctx.newPage();
+    const cdp = await ctx.newCDPSession(page);
+    await cdp.send('Network.enable');
+    await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 1.6 * 1024 * 1024 / 8, uploadThroughput: 750 * 1024 / 8 });
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+    let bytes = 0, reqs = 0; const big = [];
+    cdp.on('Network.loadingFinished', e => { bytes += e.encodedDataLength; reqs++; });
+    cdp.on('Network.responseReceived', e => { const l = +(e.response.headers['content-length'] || e.response.headers['Content-Length'] || 0); if (l > 300 * 1024) big.push(`${e.response.url.replace(BASE, '').slice(0, 70)} (${Math.round(l / 1024)} KB)`); });
+    await page.addInitScript(() => {
+      window.__lcp = 0; window.__cls = 0;
+      new PerformanceObserver(l => { for (const e of l.getEntries()) window.__lcp = e.startTime; }).observe({ type: 'largest-contentful-paint', buffered: true });
+      new PerformanceObserver(l => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; }).observe({ type: 'layout-shift', buffered: true });
+    });
+    try {
+      await page.goto(BASE + url, { waitUntil: 'load', timeout: 90000 });
+      await page.waitForTimeout(2500);
+      const m = await page.evaluate(() => {
+        const n = performance.getEntriesByType('navigation')[0];
+        const fcp = performance.getEntriesByName('first-contentful-paint')[0];
+        return { ttfb: Math.round(n.responseStart), fcp: Math.round(fcp ? fcp.startTime : 0), lcp: Math.round(window.__lcp), load: Math.round(n.loadEventEnd), cls: +window.__cls.toFixed(3), html: Math.round(n.encodedBodySize / 1024) };
+      });
+      rows.push({ name, url, ...m, kb: Math.round(bytes / 1024), reqs, big: [...new Set(big)].slice(0, 5) });
+    } catch (e) { rows.push({ name, url, error: e.message.split('\n')[0] }); }
+    await ctx.close();
+  }
+  return rows;
+}
 
 async function discover(page) {
   // Pick one real listing, project and area from the live data.
@@ -55,8 +92,9 @@ function pageList(found) {
     ['contact', '/contact'], ['list-property', '/list-your-property'], ['favorites', '/favorites'],
     ['compare', '/compare'], ['collection-hot', '/collections/hot'], ['404', '/no-such-page-xyz'],
     ['ru-home', '/ru'], ['ru-buy', '/ru/buy'], ['ru-contact', '/ru/contact'],
+    ['th-home', '/th'], ['th-buy', '/th/buy'],
   ];
-  if (found.listing) p.push(['listing', found.listing], ['ru-listing', '/ru' + found.listing]);
+  if (found.listing) p.push(['listing', found.listing], ['ru-listing', '/ru' + found.listing], ['th-listing', '/th' + found.listing]);
   if (found.rental) p.push(['listing-rent', found.rental]);
   if (found.project) p.push(['project', found.project]);
   return p;
@@ -206,7 +244,7 @@ async function auditPage(page, name, url, vp, report) {
     errors.push('Navigation: ' + e.message.split('\n')[0]);
   }
   // trigger lazy content
-  await page.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 600) { window.scrollTo(0, y); await new Promise(r => setTimeout(r, 40)); } window.scrollTo(0, 0); }).catch(() => {});
+  await page.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 500) { window.scrollTo(0, y); await new Promise(r => setTimeout(r, 120)); } window.scrollTo(0, 0); }).catch(() => {});
   await page.waitForTimeout(300);
   let issues = await page.evaluate(inPageChecks, { mobile: vp.mobile, skipTiles: process.env.SKIP_MAP_TILES === '1' }).catch(e => [{ type: 'audit-error', severity: 'low', msg: e.message }]);
   if (status >= 500 || (status >= 400 && name !== '404')) issues.unshift({ type: 'http', severity: 'high', msg: `HTTP ${status}` });
@@ -282,7 +320,7 @@ async function interactions(page, vp, report) {
   await probe.close();
   const pages = pageList(found);
 
-  for (const vp of VIEWPORTS) {
+  for (const vp of VIEWPORTS.filter(v => !ONLY.length || ONLY.includes(v.name))) {
     const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, isMobile: vp.mobile && vp.width < 768, hasTouch: vp.mobile, deviceScaleFactor: 1 });
     const page = await ctx.newPage();
     for (const [name, url] of pages) await auditPage(page, name, url, vp, report);
@@ -299,9 +337,21 @@ async function interactions(page, vp, report) {
     }
     await ctx.close();
   }
+  const perf = PERF ? await perfPass(browser, pages) : [];
+  for (const r of perf) {
+    const iss = [];
+    if (r.error) iss.push({ type: 'speed', severity: 'high', msg: 'Did not load on slow 4G: ' + r.error });
+    else {
+      if (r.lcp > LIMITS.lcp) iss.push({ type: 'speed', severity: r.lcp > 6000 ? 'high' : 'medium', msg: `Slow main content on phone/slow 4G: LCP ${(r.lcp / 1000).toFixed(1)} s (goal < 2.5 s, max ${LIMITS.lcp / 1000} s)` });
+      if (r.kb > LIMITS.kb) iss.push({ type: 'speed', severity: 'medium', msg: `Heavy page: ${r.kb} KB downloaded (goal < ${LIMITS.kb} KB)` });
+      if (r.ttfb > LIMITS.ttfb) iss.push({ type: 'speed', severity: 'medium', msg: `Server answers slowly: TTFB ${r.ttfb} ms` });
+      if (r.cls > LIMITS.cls) iss.push({ type: 'speed', severity: 'medium', msg: `Layout jumps while loading: CLS ${r.cls}` });
+    }
+    report.push({ page: r.name, url: r.url, viewport: 'phone-slow4g', status: 200, issues: iss, shot: null });
+  }
   await browser.close();
 
-  fs.writeFileSync(path.join(OUT, 'report.json'), JSON.stringify({ base: BASE, date: new Date().toISOString(), results: report }, null, 2));
+  fs.writeFileSync(path.join(OUT, 'report.json'), JSON.stringify({ base: BASE, date: new Date().toISOString(), results: report, perf }, null, 2));
 
   // Markdown summary: group identical issues across viewports
   const groups = new Map();
@@ -321,6 +371,12 @@ async function interactions(page, vp, report) {
     md += `## ${s.toUpperCase()}\n\n`;
     for (const x of items) md += `- [${x.type}] **${x.page}** (${x.url || 'interaction'}) — ${x.example}${x.sel ? ` — \`${x.sel}\`` : ''} — screens: ${x.vps.join(', ')}\n`;
     md += '\n';
+  }
+  if (perf.length) {
+    md += `## Speed (phone, slow 4G 1.6 Mbps / 150 ms, CPU ×4)\n\n| Page | TTFB | FCP | LCP | Load | CLS | KB | Requests |\n|---|---|---|---|---|---|---|---|\n`;
+    for (const r of perf) md += r.error ? `| ${r.name} | error: ${r.error} |||||||\n` : `| ${r.name} | ${r.ttfb} ms | ${(r.fcp / 1000).toFixed(1)} s | ${(r.lcp / 1000).toFixed(1)} s | ${(r.load / 1000).toFixed(1)} s | ${r.cls} | ${r.kb} | ${r.reqs} |\n`;
+    const bigs = [...new Set(perf.flatMap(r => r.big || []))];
+    if (bigs.length) md += `\nLargest files (>300 KB):\n${bigs.map(b => '- ' + b).join('\n')}\n`;
   }
   fs.writeFileSync(path.join(OUT, 'report.md'), md);
   console.log(md.split('\n').slice(0, 8).join('\n'));

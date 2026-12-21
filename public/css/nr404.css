@@ -24,7 +24,7 @@
 .nr404__case svg{width:22px;height:22px;display:block}
 .nr404__case.is-glow{color:#FFD54A;border-color:#FFD54A;background:rgba(255,213,74,.18);box-shadow:0 0 0 2px rgba(255,213,74,.6),0 0 22px 8px rgba(255,200,60,.85),0 0 60px 18px rgba(255,190,40,.45)}
 .nr404__links{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0 0 16px;font-size:13px;line-height:1.4}
-.nr404__links a{color:#fff!important;text-decoration:underline!important;text-underline-offset:3px;text-decoration-color:rgba(255,255,255,.45)!important}
+.nr404__links a{display:inline-block;padding:6px 0;color:#fff!important;text-decoration:underline!important;text-underline-offset:3px;text-decoration-color:rgba(255,255,255,.45)!important}
 .nr404__links a:hover{text-decoration-color:#E2643F!important}
 .nr404__meter{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 10px;margin-bottom:8px}
 .nr404__lbl{font-size:12px;font-weight:700;letter-spacing:.15em;color:#D7E3E2;text-transform:uppercase}
