@@ -10,11 +10,11 @@ const router = express.Router();
 const adminOnly = (req, res, next) => req.session.user.role === 'admin' ? next() : res.status(403).send('Admins only');
 const flash = (req, msg) => { req.session.flash = msg; };
 const actor = req => req.session.user?.name || 'CMS';
-const D = { STATUSES: crm.STATUSES, QUALITY: crm.QUALITY, LOST_REASONS: crm.LOST_REASONS, CHANNELS: crm.CHANNELS };
+const D = { STATUSES: crm.STATUSES, QUALITY: crm.QUALITY, LOST_REASONS: crm.LOST_REASONS, CHANNELS: crm.CHANNELS, GROUPS: crm.GROUPS };
 function page(res, name, data) { res.render('v2/admin/' + name, { ...D, ...data, view: 'admin/' + name, design: 'v2' }); }
 const origin = req => (process.env.BASE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/+$/, '');
 const agents = () => db.prepare('SELECT id, name, email, role, ref_code, gets_leads, active FROM users WHERE active=1 ORDER BY name').all();
-const aiReady = () => !!(process.env.ANTHROPIC_API_KEY || getSettings().anthropic_api_key);
+const aiReady = () => { try { return require('../lib/ai').enabled(); } catch { return false; } };
 
 // ---------- Leads: board + table ----------
 function leadFilters(q, me) {
@@ -120,8 +120,11 @@ router.post('/leads/:id/delete', adminOnly, (req, res) => {
 router.get('/crm/report', (req, res) => {
   const days = req.query.days ?? '30', group = crm.GROUPS[req.query.group] ? req.query.group : 'channel';
   const r = crm.report({ days, group, channel: req.query.channel || '' });
-  const daily = db.prepare(`SELECT date(created_at) d, COUNT(*) n, SUM(quality='good') good, SUM(quality IN ('bad','spam') OR status='spam') bad FROM leads
-    WHERE created_at >= date('now', @s) GROUP BY d ORDER BY d`).all({ s: `-${Math.min(Number(days) || 90, 90) - 1} days` });
+  const span = Math.min(Number(days) || 90, 90);
+  const map = Object.fromEntries(db.prepare(`SELECT date(created_at) d, COUNT(*) n, SUM(quality='good') good, SUM(quality IN ('bad','spam') OR status='spam') bad FROM leads
+    WHERE created_at >= date('now', @s) GROUP BY d`).all({ s: `-${span - 1} days` }).map(r => [r.d, r]));
+  const daily = [];
+  for (let i = span - 1; i >= 0; i--) { const d = new Date(Date.now() - i * 864e5).toISOString().slice(0, 10); daily.push(map[d] || { d, n: 0, good: 0, bad: 0 }); }
   page(res, 'crm-report', { title: 'Leads', section: 'leads', ...r, days, groupKey: group, channel: req.query.channel || '', daily });
 });
 

@@ -128,8 +128,8 @@ router.get('/', (req, res) => {
     leadsNew: c(`SELECT COUNT(*) n FROM leads WHERE status='new'`),
     projects: c(`SELECT COUNT(*) n FROM projects`),
   };
-  const sources = db.prepare(`SELECT COALESCE(utm_source, CASE WHEN gclid IS NOT NULL THEN 'google (gclid)' WHEN fbclid IS NOT NULL THEN 'facebook (fbclid)' ELSE 'direct / organic' END) AS src, COUNT(*) n
-     FROM leads WHERE created_at >= datetime('now','-30 days') GROUP BY src ORDER BY n DESC`).all();
+  const CH = require('../lib/crm').CHANNELS;
+  const sources = db.prepare(`SELECT COALESCE(channel, 'direct') AS ch, COUNT(*) n FROM leads WHERE created_at >= datetime('now','-30 days') GROUP BY ch ORDER BY n DESC`).all().map(r => ({ src: CH[r.ch] || r.ch, n: r.n }));
   const top = db.prepare(`SELECT l.id, l.ref, l.title_en, l.views, (SELECT COUNT(*) FROM leads WHERE listing_id=l.id) AS leads FROM listings l ORDER BY l.views DESC LIMIT 8`).all();
   const leads = db.prepare(`SELECT ld.*, l.ref FROM leads ld LEFT JOIN listings l ON l.id=ld.listing_id ORDER BY ld.id DESC LIMIT 8`).all();
   const noPhotos = db.prepare(`SELECT id, ref, title_en FROM listings l WHERE status='published' AND NOT EXISTS (SELECT 1 FROM listing_photos p WHERE p.listing_id=l.id) LIMIT 10`).all();

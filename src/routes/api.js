@@ -76,7 +76,7 @@ router.all('/bot-lead', async (req, res) => {
   const info = db.prepare(`INSERT INTO leads (kind,name,phone,email,messenger,message,listing_id,page_url,lang,utm_source,utm_medium,utm_campaign)
     VALUES (@kind,@name,@phone,@email,@messenger,@message,@listing_id,@page_url,@lang,@utm_source,@utm_medium,@utm_campaign)`).run(lead);
   lead.id = Number(info.lastInsertRowid);
-  forwardLead(lead).catch(() => {});
+  crm.onCreated(lead.id, 'Chat bot').catch(e => console.error('crm:', e.message)).then(() => forwardLead(lead)).catch(() => {});
   res.json({ ok: true, lead_id: lead.id, message: 'Thank you! Our agent will contact you shortly.' });
 });
 

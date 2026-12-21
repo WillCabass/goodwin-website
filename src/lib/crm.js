@@ -120,6 +120,7 @@ const SOCIAL = /(^|\.)(facebook\.com|fb\.com|instagram\.com|t\.co|twitter\.com|x
 const MESSENGER = /(^|\.)(t\.me|telegram\.|whatsapp\.com|wa\.me|line\.me|web\.telegram\.org)/;
 const PAID_MEDIUM = /^(cpc|ppc|paid|paidsocial|paid_social|paid-social|cpm|cpa|cpv|display|banner|retargeting|ads?)$/i;
 
+const MANUAL = { phone: 'Phone call', 'walk-in': 'Walk-in', whatsapp: 'WhatsApp chat', line: 'LINE chat', facebook: 'Facebook / Instagram (manual)', google: 'Google (manual)', referral: 'Recommendation', ddproperty: 'Property portal', signboard: 'Sign on the building', event: 'Exhibition / event' };
 function host(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } }
 
 // → { channel, label } for a lead (stored on insert, recomputed by backfill)
@@ -127,7 +128,8 @@ function classify(l) {
   const src = String(l.utm_source || '').toLowerCase().trim(), med = String(l.utm_medium || '').toLowerCase().trim();
   const ref = host(l.referrer);
   const tag = (channel, label) => ({ channel, label: label || CHANNELS[channel] });
-  if (l.external_source && !src && !l.gclid && !l.fbclid) return tag(l.external_source === 'manual' ? 'offline' : 'api', l.external_source === 'manual' ? 'Added by hand' : `From ${l.external_source}`);
+  if (l.external_source === 'manual') return tag('offline', MANUAL[src] || (src ? src : 'Added by hand'));
+  if (l.external_source && !src && !l.gclid && !l.fbclid) return tag('api', `From ${l.external_source}`);
   if (l.gclid || ((src === 'google' || src === 'adwords') && PAID_MEDIUM.test(med))) return tag('google_ads');
   if (l.yclid || (/^(yandex|direct)/.test(src) && PAID_MEDIUM.test(med))) return tag('yandex_direct');
   if (l.ttclid || (src.includes('tiktok') && PAID_MEDIUM.test(med))) return tag('tiktok_ads');
@@ -143,7 +145,7 @@ function classify(l) {
     return tag('referral', sm);
   }
   if (ref) {
-    if (SEARCH.test(ref)) return tag('seo', `${ref.split('.').slice(-2, -1)[0] || ref} (organic)`);
+    if (SEARCH.test(ref)) { const n = ref.split('.').slice(-2, -1)[0] || ref; return tag('seo', `${n[0].toUpperCase() + n.slice(1)} (organic)`); }
     if (SOCIAL.test(ref)) return tag('social', ref);
     if (MESSENGER.test(ref)) return tag('messenger', ref);
     return tag('referral', ref);
@@ -481,7 +483,7 @@ function update(leadId, patch, actor = 'system', opts = {}) {
 function create(b, actor = 'API', extSource = 'api') {
   const s = v => (v == null || v === '' ? null : String(v).slice(0, 500));
   const lead = {
-    kind: ['enquiry', 'viewing', 'valuation', 'list_property', 'callback', 'request'].includes(b.kind || b.form) ? (b.kind || b.form) : 'enquiry',
+    kind: ['enquiry', 'viewing', 'valuation', 'list_property', 'callback', 'request', 'chatbot'].includes(b.kind || b.form) ? (b.kind || b.form) : 'enquiry',
     name: s(b.name), phone: s(b.phone), email: s(b.email), messenger: s(b.messenger), message: b.message ? String(b.message).slice(0, 3000) : null,
     listing_id: null, page_url: s(b.page_url), lang: s(b.lang),
     utm_source: s(b.utm_source), utm_medium: s(b.utm_medium), utm_campaign: s(b.utm_campaign), utm_term: s(b.utm_term), utm_content: s(b.utm_content),

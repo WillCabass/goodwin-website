@@ -23,14 +23,14 @@
   <div><b><%= T.won || 0 %></b><span>Deals<%= T.value ? ' · ฿' + Math.round(T.value / 1e6 * 10) / 10 + 'M' : '' %></span></div>
   <div><b><%= mins(T.reply_min) %></b><span>Avg. first reply</span></div>
 </div>
-<% if (daily.length) { %><section class="blk"><div class="blk-h"><h2>Leads per day</h2><span class="small muted"><i class="lg-good"></i> target <i class="lg-bad"></i> not target / spam <i class="lg-n"></i> not rated</span></div>
-  <div class="crm-days"><% for (const d of daily) { const g = d.good || 0, b = d.bad || 0, r = d.n - g - b; %><div title="<%= d.d %>: <%= d.n %> leads, <%= g %> target, <%= b %> bad"><i class="n" style="height:<%= r / mx * 110 %>px"></i><i class="b" style="height:<%= b / mx * 110 %>px"></i><i class="g" style="height:<%= g / mx * 110 %>px"></i><small><%= d.d.slice(8) %></small></div><% } %></div></section><% } %>
+<% if (daily.some(d => d.n)) { %><section class="blk"><div class="blk-h"><h2>Leads per day</h2><span class="small muted"><i class="lg-good"></i> target <i class="lg-bad"></i> not target / spam <i class="lg-n"></i> not rated</span></div>
+  <div class="crm-days"><% for (const d of daily) { const g = d.good || 0, b = d.bad || 0, r = d.n - g - b; %><div title="<%= d.d %>: <%= d.n %> leads, <%= g %> target, <%= b %> bad"><i class="n" style="height:<%= r / mx * 110 %>px"></i><i class="b" style="height:<%= b / mx * 110 %>px"></i><i class="g" style="height:<%= g / mx * 110 %>px"></i><small><%= daily.length <= 31 || d.d.endsWith('01') || d.d.endsWith('15') ? d.d.slice(8) : '' %></small></div><% } %></div></section><% } %>
 <section class="blk"><div class="blk-h"><h2><%= group.label %></h2><span class="small muted">Click a row to open these leads</span></div>
 <div style="overflow-x:auto"><table class="ltbl crm-rep">
   <tr><th><%= group.label %></th><th>Leads</th><th>New</th><th>Target</th><th>Not target</th><th>Spam</th><th>Qualified</th><th>Viewings</th><th>Won</th><th>Deal value</th><th>Lead → deal</th><th>1st reply</th></tr>
   <% for (const r of rows) { const href = groupKey === 'channel' ? `/admin/leads?channel=${encodeURIComponent(r.k || '')}&days=${days}` : groupKey === 'campaign' && r.k !== '(no campaign)' ? `/admin/leads?campaign=${encodeURIComponent(r.k)}&days=${days}` : null; const tq = pct(r.good || 0, rated(r)); %>
   <tr <%- href ? `data-href="${href}" class="clk"` : '' %>>
-    <td><b><%= fmtK(r.k) %></b><% if (groupKey === 'channel' && r.k) { %> <a class="lnk small" href="?group=campaign&days=<%= days %>&channel=<%= r.k %>">campaigns →</a><% } %></td>
+    <td><b><%= fmtK(r.k) %></b><% if (groupKey === 'channel' && /_ads|paid|direct_ads/.test(r.k || '')) { %> <a class="lnk small" href="?group=campaign&days=<%= days %>&channel=<%= r.k %>">campaigns →</a><% } %></td>
     <td><b><%= r.n %></b></td><td><%= r.fresh || '' %></td>
     <td><%= r.good || '' %><% if (tq != null) { %> <span class="qbar <%= tq >= 60 ? 'ok' : tq >= 30 ? 'mid' : 'bad' %>"><%= tq %>%</span><% } %></td>
     <td><%= r.bad || '' %></td><td><%= r.spam || '' %></td><td><%= r.qualified || '' %></td><td><%= r.viewing || '' %></td><td><b><%= r.won || '' %></b></td>
