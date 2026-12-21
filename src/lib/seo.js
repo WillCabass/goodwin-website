@@ -85,6 +85,25 @@ function splitLang(p, langs = ['en', 'ru']) {
 
 const getOverride = (path, lang) => db.prepare('SELECT * FROM seo_pages WHERE path=? AND lang=?').get(normPath(path), lang) || null;
 
+// Partial update of a URL override (fields not in `patch` stay as they are); empty row is deleted
+const PAGE_FIELDS = ['title', 'description', 'h1', 'intro', 'text_html', 'canonical', 'robots', 'og_title', 'og_description', 'og_image', 'schema_json', 'priority', 'changefreq'];
+function upsertPageOverride(path, lang, patch) {
+  const p = normPath(path);
+  const cur = getOverride(p, lang) || { in_sitemap: 1 };
+  const v = { path: p, lang };
+  for (const f of PAGE_FIELDS) {
+    const x = f in patch ? patch[f] : cur[f];
+    v[f] = x == null || String(x).trim() === '' ? null : (f === 'priority' ? (Number.isFinite(Number(x)) ? Number(x) : null) : String(x).trim());
+  }
+  v.in_sitemap = 'in_sitemap' in patch ? (patch.in_sitemap ? 1 : 0) : (cur.in_sitemap ?? 1);
+  if (v.schema_json) JSON.parse(v.schema_json); // throws on invalid JSON
+  if (v.robots && !ROBOTS.includes(v.robots)) throw new Error('robots must be one of: ' + ROBOTS.join(' | '));
+  if (PAGE_FIELDS.every(f => v[f] == null) && v.in_sitemap === 1) { db.prepare('DELETE FROM seo_pages WHERE path=? AND lang=?').run(p, lang); return null; }
+  db.prepare(`INSERT INTO seo_pages (path, lang, ${PAGE_FIELDS.join(',')}, in_sitemap, updated_at) VALUES (@path, @lang, ${PAGE_FIELDS.map(f => '@' + f).join(',')}, @in_sitemap, datetime('now'))
+    ON CONFLICT(path, lang) DO UPDATE SET ${PAGE_FIELDS.map(f => `${f}=excluded.${f}`).join(',')}, in_sitemap=excluded.in_sitemap, updated_at=datetime('now')`).run(v);
+  return getOverride(p, lang);
+}
+
 const ROBOTS = ['index, follow', 'noindex, follow', 'noindex, nofollow', 'index, nofollow'];
 
 // Query parameters that do not create a new page (tracking, pagination)
@@ -125,4 +144,4 @@ function organization(settings, baseUrl) {
   };
 }
 
-module.exports = { TEMPLATES, template, fill, plain, normPath, splitLang, getOverride, ROBOTS, hasFilterParams, ldScript, breadcrumbs, organization };
+module.exports = { PAGE_FIELDS, upsertPageOverride, TEMPLATES, template, fill, plain, normPath, splitLang, getOverride, ROBOTS, hasFilterParams, ldScript, breadcrumbs, organization };

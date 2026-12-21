@@ -29,6 +29,7 @@ app.use(redirects.middleware); // Admin → SEO → Redirects, plus trailing-sla
 app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 app.use(express.json({ limit: '1mb' }));
 app.use(cookieParser());
+app.all('/mcp', require('./src/mcp').handle); // MCP server for Claude (token auth) — Admin → SEO → Claude & MCP
 app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '30d', immutable: true }));
 app.use(express.static(path.join(__dirname, 'public'), { maxAge: '1h' }));
 app.use('/vendor/leaflet', express.static(path.join(__dirname, 'node_modules', 'leaflet', 'dist'), { maxAge: '30d' }));

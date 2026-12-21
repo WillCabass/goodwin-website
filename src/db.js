@@ -140,6 +140,12 @@ CREATE TABLE IF NOT EXISTS seo_pages (
   updated_at TEXT DEFAULT (datetime('now')),
   UNIQUE(path, lang)
 );
+-- what changed through the MCP server / AI (audit trail shown in Admin → SEO → Claude & MCP)
+CREATE TABLE IF NOT EXISTS change_log (
+  id INTEGER PRIMARY KEY,
+  source TEXT, action TEXT, target TEXT, detail TEXT,
+  created_at TEXT DEFAULT (datetime('now'))
+);
 -- 301/302 redirects; from_path is stored decoded (UTF-8), without trailing slash
 CREATE TABLE IF NOT EXISTS redirects (
   id INTEGER PRIMARY KEY,
@@ -197,6 +203,9 @@ const DEFAULT_SETTINGS = {
   anthropic_api_key: '',
   ai_model: 'claude-opus-5-5',
   ai_effort: 'low',
+  // MCP server (/mcp) for Claude and other AI clients
+  mcp_token: '',
+  mcp_readonly: '0',
 };
 const insSetting = db.prepare('INSERT OR IGNORE INTO settings(key,value) VALUES (?,?)');
 for (const [k, v] of Object.entries(DEFAULT_SETTINGS)) insSetting.run(k, v);

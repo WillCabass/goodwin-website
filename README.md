@@ -48,6 +48,8 @@ Everything is managed from the CMS, no code changes needed:
 - **Audit** — duplicate titles, missing RU texts, thin descriptions, listings without photos, broken redirects.
 - Priority of every field: URL override → object fields → template → built-in default. Filtered search URLs (`?beds=…`) get `noindex, follow`; `NOINDEX=1` env blocks indexing on staging.
 - schema.org: RealEstateAgent + WebSite (home), RealEstateListing, ApartmentComplex, BreadcrumbList, FAQPage (areas).
+- **Google Search Console** (SEO → Google Search Console) — connect a Google account, the site is verified via meta tag automatically and `sitemap.xml` is submitted with one button; sitemap status from Google is shown. Uses the Google OAuth client (`GOOGLE_CLIENT_ID/SECRET` or the form), enable *Search Console API* + *Site Verification API*, redirect URI `<BASE_URL>/admin/seo/gsc/callback`.
+- **MCP server** `POST /mcp` (SEO → Claude & MCP) — connect Claude (claude.ai custom connector, Desktop, Claude Code) with `Authorization: Bearer <token>`; tools for SEO audit, URL/listing/project/area SEO and texts, redirects, templates, sitemap submit. Read-only mode and a change log. Env `MCP_TOKEN` overrides the admin token.
 - **AI (Claude)** — “Generate with AI” for meta/H1/SEO texts and “Translate” EN→RU in listings. Add a Claude API key in SEO → Settings (or env `ANTHROPIC_API_KEY`); output goes into the form for review.
 
 ## Structure

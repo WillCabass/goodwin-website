@@ -1,0 +1,47 @@
+<%- include('_head') %>
+<%- include('_seo-tabs') %>
+<% const url = baseUrl + '/mcp'; const tok = s.mcp_token; %>
+<div class="cols wide2">
+<section>
+  <div class="card lform"><h2>Connect Claude to this site (MCP)</h2>
+    <p class="muted small">Claude can then audit SEO, write and translate meta and texts, fix titles, manage redirects and templates — just by chatting: “check SEO of all Jomtien condos and rewrite weak descriptions”. Every change is logged below.</p>
+    <% if (envToken) { %><p class="flash">The token is set by the server env <code>MCP_TOKEN</code>.</p>
+    <% } else if (!tok) { %><p><b>MCP is off.</b> Create a token to turn it on.</p>
+      <form method="post"><input type="hidden" name="action" value="generate"><button class="btn">Create token & enable</button></form>
+    <% } else { %>
+      <label>Server URL<input readonly value="<%= url %>" onclick="this.select()"></label>
+      <label>Token<input readonly value="<%= tok %>" onclick="this.select()"></label>
+      <div style="display:flex;gap:8px">
+        <form method="post" onsubmit="return confirm('Create a new token? Connected apps must be updated.')"><input type="hidden" name="action" value="generate"><button class="btn sec">Regenerate token</button></form>
+        <form method="post" onsubmit="return confirm('Disable MCP access?')"><input type="hidden" name="action" value="disable"><button class="btn danger">Disable</button></form>
+      </div>
+    <% } %>
+    <form method="post" style="margin-top:12px"><input type="hidden" name="action" value="mode">
+      <label>Access<select name="mcp_readonly" onchange="this.form.submit()"><option value="0" <%= s.mcp_readonly!=='1'?'selected':'' %>>Read & write (SEO, texts, redirects, templates)</option><option value="1" <%= s.mcp_readonly==='1'?'selected':'' %>>Read-only (audit and suggestions only)</option></select></label>
+    </form>
+  </div>
+  <div class="card"><h2>How to connect</h2>
+    <h3>claude.ai / Claude Desktop</h3>
+    <ol class="small">
+      <li>Settings → Connectors → <b>Add custom connector</b>.</li>
+      <li>URL: <code><%= url %></code></li>
+      <li>Authentication: request header <code>Authorization</code> = <code>Bearer <%= tok ? tok.slice(0, 6) + '…' : 'TOKEN' %></code></li>
+      <li>Enable the connector in a chat and ask, e.g. “Run the SEO audit of Goodwin and fix the top problems”.</li>
+    </ol>
+    <h3>Claude Code</h3>
+    <pre class="small" style="white-space:pre-wrap;background:#f1f5f9;padding:10px;border-radius:8px">claude mcp add --transport http goodwin <%= url %> --header "Authorization: Bearer <%= tok || 'TOKEN' %>"</pre>
+    <p class="muted small">Tools: site_overview, seo_audit, list_pages, get_page_seo, update_page_seo, reset_page_seo, search_listings, get_listing, update_listing, list_projects, get_project, update_project, list_areas, update_area, list_redirects, add_redirect, delete_redirect, get_seo_settings, update_seo_settings, submit_sitemap_to_google. Prices, statuses, leads and users are not exposed.</p>
+  </div>
+</section>
+<section>
+  <div class="card"><h2>AI buttons in the CMS</h2>
+    <p class="small"><%= aiOn ? '✅ Claude API key is set — “Generate with AI” and “Translate” buttons work.' : '⚠️ No Claude API key yet.' %> <a href="/admin/seo/settings">Settings →</a></p>
+  </div>
+  <div class="card p0"><h2 style="padding:14px 16px 0">Changes made by Claude (MCP)</h2>
+    <table class="tbl list small"><tr><th>When</th><th>Action</th><th>Target</th><th>Details</th></tr>
+    <% for (const r of log) { %><tr><td class="nowrap"><%= r.created_at %></td><td><%= r.action %></td><td><code><%= r.target %></code></td><td class="muted"><%= (r.detail || '').slice(0, 160) %></td></tr><% } %>
+    <% if (!log.length) { %><tr><td colspan="4" class="muted">Nothing yet</td></tr><% } %></table>
+  </div>
+</section>
+</div>
+<%- include('_foot') %>

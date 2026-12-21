@@ -13,7 +13,6 @@ const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 
 const adminOnly = (req, res, next) => req.session.user.role === 'admin' ? next() : res.status(403).send('Admins only');
 const flash = (req, msg) => { req.session.flash = msg; };
 const langPath = (l, p) => (l === 'en' ? p : '/' + l + (p === '/' ? '' : p));
-const PAGE_FIELDS = ['title', 'description', 'h1', 'intro', 'text_html', 'canonical', 'robots', 'og_title', 'og_description', 'og_image', 'schema_json', 'priority', 'changefreq'];
 
 function kindOf(p) {
   if (p === '/') return 'home';
@@ -71,18 +70,14 @@ router.get('/page', async (req, res) => {
 router.post('/page', (req, res) => {
   const b = req.body;
   const path = SEO.splitLang(b.path || '/', LANGS).path;
-  for (const l of LANGS) {
-    const v = { path, lang: l };
-    for (const f of PAGE_FIELDS) { const x = b[`${l}_${f}`]; v[f] = x == null || String(x).trim() === '' ? null : String(x).trim(); }
-    v.priority = toFloat(v.priority);
-    v.in_sitemap = b[`${l}_in_sitemap`] ? 1 : 0;
-    if (v.schema_json) { try { JSON.parse(v.schema_json); } catch { flash(req, `Error: ${l.toUpperCase()} JSON-LD is not valid JSON — not saved`); return res.redirect('/admin/seo/page?path=' + encodeURIComponent(path)); } }
-    const empty = PAGE_FIELDS.every(f => v[f] == null) && v.in_sitemap === 1;
-    if (empty) db.prepare('DELETE FROM seo_pages WHERE path=? AND lang=?').run(path, l);
-    else db.prepare(`INSERT INTO seo_pages (path, lang, ${PAGE_FIELDS.join(',')}, in_sitemap, updated_at) VALUES (@path, @lang, ${PAGE_FIELDS.map(f => '@' + f).join(',')}, @in_sitemap, datetime('now'))
-      ON CONFLICT(path, lang) DO UPDATE SET ${PAGE_FIELDS.map(f => `${f}=excluded.${f}`).join(',')}, in_sitemap=excluded.in_sitemap, updated_at=datetime('now')`).run(v);
-  }
-  flash(req, 'SEO saved for ' + path);
+  try {
+    for (const l of LANGS) {
+      const patch = { in_sitemap: !!b[`${l}_in_sitemap`] };
+      for (const f of SEO.PAGE_FIELDS) patch[f] = b[`${l}_${f}`];
+      SEO.upsertPageOverride(path, l, patch);
+    }
+    flash(req, 'SEO saved for ' + path);
+  } catch (e) { flash(req, 'Error: ' + e.message + ' — not saved'); }
   res.redirect('/admin/seo/page?path=' + encodeURIComponent(path));
 });
 router.post('/page/delete', (req, res) => {
@@ -204,6 +199,63 @@ router.post('/ai', express.json(), async (req, res) => {
   }
 });
 
+// ---------- Google Search Console ----------
+const gsc = require('../lib/gsc');
+router.get('/gsc', adminOnly, async (req, res) => {
+  const s = getSettings();
+  let sites = [], sitemaps = [], error = null;
+  if (gsc.connected()) {
+    try {
+      sites = await gsc.listSites();
+      if (s.gsc_site) sitemaps = await gsc.listSitemaps(s.gsc_site);
+    } catch (e) { error = e.message; }
+  }
+  res.render('admin/seo-gsc', { title: 'SEO', tab: 'gsc', s, c: gsc.creds(s), connected: gsc.connected(), sites, sitemaps, error, redirectUri: gsc.redirectUri(res.locals.baseUrl), noindex: /^(1|true|yes)$/i.test(process.env.NOINDEX || '') });
+});
+router.post('/gsc/creds', adminOnly, (req, res) => {
+  if (req.body.google_client_id != null) setSetting('google_client_id', String(req.body.google_client_id).trim());
+  if (String(req.body.google_client_secret || '').trim()) setSetting('google_client_secret', String(req.body.google_client_secret).trim());
+  flash(req, 'Google OAuth client saved');
+  res.redirect('/admin/seo/gsc');
+});
+router.get('/gsc/connect', adminOnly, (req, res) => {
+  if (!gsc.creds().id) { flash(req, 'Error: add a Google OAuth client first'); return res.redirect('/admin/seo/gsc'); }
+  req.session.gscState = require('crypto').randomBytes(16).toString('hex');
+  res.redirect(gsc.authUrl(res.locals.baseUrl, req.session.gscState));
+});
+router.get('/gsc/callback', adminOnly, async (req, res) => {
+  try {
+    if (req.query.error) throw new Error(req.query.error);
+    if (!req.query.state || req.query.state !== req.session.gscState) throw new Error('Session expired, try again');
+    delete req.session.gscState;
+    const email = await gsc.exchangeCode(String(req.query.code || ''), res.locals.baseUrl);
+    flash(req, `Google Search Console connected${email ? ' (' + email + ')' : ''}. Now press “Submit sitemap to Google”.`);
+  } catch (e) { flash(req, 'Error: ' + e.message); }
+  res.redirect('/admin/seo/gsc');
+});
+router.post('/gsc/site', adminOnly, (req, res) => { setSetting('gsc_site', String(req.body.site || '')); flash(req, 'Property selected'); res.redirect('/admin/seo/gsc'); });
+router.post('/gsc/submit', adminOnly, async (req, res) => {
+  try {
+    const r = await gsc.submitOwnSitemap(res.locals.baseUrl);
+    flash(req, `✅ Sitemap ${r.sitemap} submitted to Google Search Console (${r.site})`);
+  } catch (e) { flash(req, 'Error: ' + e.message); }
+  res.redirect('/admin/seo/gsc');
+});
+router.post('/gsc/disconnect', adminOnly, (req, res) => { gsc.disconnect(); flash(req, 'Google Search Console disconnected'); res.redirect('/admin/seo/gsc'); });
+
+// ---------- Claude & MCP ----------
+router.get('/mcp', adminOnly, (req, res) => {
+  const log = db.prepare('SELECT * FROM change_log ORDER BY id DESC LIMIT 100').all();
+  res.render('admin/seo-mcp', { title: 'SEO', tab: 'mcp', s: getSettings(), envToken: !!process.env.MCP_TOKEN, log, aiOn: require('../lib/ai').enabled() });
+});
+router.post('/mcp', adminOnly, (req, res) => {
+  const b = req.body;
+  if (b.action === 'generate') { setSetting('mcp_token', 'gw_' + require('crypto').randomBytes(24).toString('base64url')); flash(req, 'New MCP token created — the old one stops working now'); }
+  else if (b.action === 'disable') { setSetting('mcp_token', ''); flash(req, 'MCP disabled'); }
+  else if (b.action === 'mode') { setSetting('mcp_readonly', b.mcp_readonly === '1' ? '1' : '0'); flash(req, 'Saved'); }
+  res.redirect('/admin/seo/mcp');
+});
+
 // ---------- Audit ----------
 function audit() {
   const live = `status IN ('published','reserved')`;
@@ -231,3 +283,6 @@ router.get('/audit', (req, res) => res.render('admin/seo-audit', { title: 'SEO',
 
 module.exports = router;
 module.exports.audit = audit;
+module.exports.livePreview = livePreview;
+module.exports.kindOf = kindOf;
+module.exports.pageContext = pageContext;
