@@ -278,4 +278,42 @@ router.post('/bulk/start', adminOnly, (req, res) => {
   res.redirect('/admin/ai/bulk');
 });
 
+// ---------- Built-in AI bots: site assistant + CMS copilot ----------
+const A = require('../lib/assistant');
+router.post('/chat', (req, res) => A.handleAdmin(req, res).catch(e => { console.error(e); if (!res.headersSent) res.status(500).json({ ok: false, error: e.message }); else res.end(); }));
+const SITE_KEYS = ['bot_site_name', 'bot_site_avatar', 'bot_site_greeting_en', 'bot_site_greeting_ru', 'bot_site_chips_en', 'bot_site_chips_ru', 'bot_site_instructions', 'bot_site_faq',
+  'bot_site_model', 'bot_site_effort', 'bot_site_position', 'bot_site_pages', 'bot_site_teaser', 'bot_site_rate_hour', 'bot_site_daily_chats', 'bot_site_month_usd', 'bot_site_max_turns'];
+const ADMIN_KEYS = ['bot_admin_name', 'bot_admin_model', 'bot_admin_effort', 'bot_admin_instructions', 'bot_admin_month_usd'];
+const CHECKS = { site: ['bot_site_enabled', 'bot_site_leads', 'bot_site_mobile'], admin: ['bot_admin_enabled', 'bot_admin_write'] };
+router.get('/assistants', adminOnly, (req, res) => {
+  const stat = bot => db.prepare(`SELECT COUNT(*) chats, COALESCE(SUM(turns),0) msgs, COALESCE(SUM(cost_usd),0) cost, COALESCE(SUM(lead_id IS NOT NULL),0) leads FROM ai_chats WHERE bot=? AND updated_at >= datetime('now','start of month')`).get(bot);
+  res.render('admin/ai-assistants', { title: 'AI', tab: 'assistants', c: A.cfg(), M: A.MODELS, aiOn: A.keyOn(), stats: { site: stat('site'), admin: stat('admin') }, D: A.DEFAULTS });
+});
+router.post('/assistants', adminOnly, (req, res) => {
+  const b = req.body, bot = b.bot === 'admin' ? 'admin' : 'site';
+  for (const k of bot === 'site' ? SITE_KEYS : ADMIN_KEYS) if (k in b) setSetting(k, String(b[k] ?? '').slice(0, 20000).replace(/\r\n/g, '\n'));
+  for (const k of CHECKS[bot]) setSetting(k, b[k] ? '1' : '0');
+  if (b.reset_texts) for (const k of ['bot_site_greeting_en', 'bot_site_greeting_ru', 'bot_site_chips_en', 'bot_site_chips_ru']) setSetting(k, A.DEFAULTS[k]);
+  flash(req, bot === 'site' ? (b.bot_site_enabled ? '✅ Site assistant saved — it is on the site now' : 'Site assistant saved — switched off') : (b.bot_admin_enabled ? '✅ CMS assistant saved' : 'CMS assistant switched off'));
+  res.redirect('/admin/ai/assistants#' + bot);
+});
+router.post('/assistants/toggle', adminOnly, (req, res) => {
+  const k = req.body.bot === 'admin' ? 'bot_admin_enabled' : 'bot_site_enabled';
+  setSetting(k, A.cfg()[k] === '1' ? '0' : '1');
+  res.redirect('/admin/ai/assistants');
+});
+router.get('/chats', adminOnly, (req, res) => {
+  const bot = ['site', 'admin'].includes(req.query.bot) ? req.query.bot : 'site';
+  const w = ['c.bot=@bot'], p = { bot };
+  if (req.query.leads) w.push('c.lead_id IS NOT NULL');
+  if (req.query.q) { w.push('c.transcript LIKE @q'); p.q = '%' + req.query.q + '%'; }
+  const rows = db.prepare(`SELECT c.id, c.cid, c.lang, c.page_url, c.turns, c.cost_usd, c.lead_id, c.created_at, c.updated_at, c.model, u.name AS user_name,
+    substr(c.transcript, 1, 600) AS head FROM ai_chats c LEFT JOIN users u ON u.id=c.user_id WHERE ${w.join(' AND ')} ORDER BY c.updated_at DESC LIMIT 200`).all(p);
+  for (const r of rows) { const m = r.head.match(/"text":"((?:[^"\\]|\\.)*)/); try { r.first = m ? JSON.parse('"' + m[1] + '"') : ''; } catch { r.first = m ? m[1] : ''; } }
+  const sel = req.query.id ? db.prepare('SELECT c.*, u.name AS user_name FROM ai_chats c LEFT JOIN users u ON u.id=c.user_id WHERE c.id=?').get(req.query.id) : null;
+  if (sel) sel.items = JSON.parse(sel.transcript || '[]');
+  res.render('admin/ai-chats', { title: 'AI', tab: 'chats', bot, rows, sel, q: req.query });
+});
+router.post('/chats/:id/delete', adminOnly, (req, res) => { db.prepare('DELETE FROM ai_chats WHERE id=?').run(req.params.id); flash(req, 'Conversation deleted'); res.redirect('/admin/ai/chats?bot=' + (req.body.bot || 'site')); });
+
 module.exports = router;

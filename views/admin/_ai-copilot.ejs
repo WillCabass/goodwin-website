@@ -1,0 +1,7 @@
+<%# CMS copilot (Admin → AI → AI bots → CMS assistant). %>
+<% const aic = typeof aiCopilot === 'function' && typeof me !== 'undefined' && me ? aiCopilot(me) : null;
+   if (aic) { %>
+<link rel="stylesheet" href="/css/assistant.css">
+<script>window.GW_AI = <%- JSON.stringify(aic).replace(/</g, '\\u003c') %>;</script>
+<script src="/js/assistant.js" defer></script>
+<% } %>
