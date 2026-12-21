@@ -665,3 +665,30 @@ button.link{background:none;border:0;cursor:pointer;padding:0}
 body.ls-open{overflow:hidden}
 @media(min-width:901px){.lsheet{align-items:center;justify-content:center}.lsheet-in{max-width:480px;border-radius:22px}}
 @media(max-width:760px){body.dd-open .fbar-wrap{z-index:1001}body.dd-open .mbar,body.dd-open .dsw,body.ls-open .mbar,body.ls-open .dsw{display:none!important}}
+
+/* ---- Home: search bar that follows you down the page ---- */
+.sbar-fix{position:fixed;left:0;right:0;top:var(--hd);z-index:990;padding:10px 0;background:rgba(12,20,23,.88);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid rgba(255,255,255,.08);transform:translateY(-110%);opacity:0;pointer-events:none;transition:transform .3s var(--ease,ease),opacity .3s}
+.sbar-fix.on{transform:none;opacity:1;pointer-events:auto}
+.sbar--compact{margin:0;max-width:none;display:flex;align-items:center;gap:10px;padding:0;background:none;border:0;backdrop-filter:none}
+.sbar--compact .sbar-tabs{padding:0;flex:none}
+.sbar--compact .sbar-tabs span{padding:8px 14px;font-size:14px}
+.sbar--compact .sbar-f{flex:1;padding:4px;border-radius:14px}
+.sbar--compact .sbar-f .fld{padding:3px 12px}
+.sbar--compact .sbar-f small{font-size:10px}
+.sbar--compact .sbar-f select{font-size:14.5px}
+.sbar--compact .sbar-f .btn{height:44px;border-radius:11px}
+@media(max-width:760px){
+  .sbar-fix{padding:8px 0}
+  .sbar--compact{flex-direction:column;align-items:stretch;gap:6px}
+  .sbar--compact .sbar-tabs{display:none}
+  .sbar--compact .sbar-f{grid-template-columns:1fr 1fr auto}
+  .sbar--compact .sbar-f .fld:nth-child(3){display:none}
+  .sbar--compact .sbar-f .btn{height:42px;padding:0 14px}
+}
+@media(max-width:760px){
+  .sbar-fix .sbar--compact .sbar-f{display:grid;grid-template-columns:1fr 1fr 48px;gap:4px;padding:4px}
+  .sbar-fix .sbar--compact .sbar-f .fld{padding:4px 10px;border:0;background:var(--bg)}
+  .sbar-fix .sbar--compact .sbar-f .btn{height:46px;width:48px;padding:0;font-size:0;gap:0;justify-content:center}
+  .sbar-fix .sbar--compact .sbar-f .btn svg{width:20px;height:20px}
+}
+@media(max-width:760px){.sbar-fix .sbar--compact .sbar-f .btn{grid-column:auto;grid-row:auto}}
