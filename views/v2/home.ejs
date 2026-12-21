@@ -1,0 +1,148 @@
+<%- include('partials/head') %>
+<% const R = lang === 'ru';
+   const pool = [...featured, ...latest, ...hot];
+   const coverOf = k => (pool.find(x => x.type === k && x.cover) || {}).cover || typeCover(k);
+   const top = featured[0] || latest[0]; %>
+<section class="hero">
+  <span class="glow a"></span><span class="glow b"></span><span class="gridbg"></span>
+  <div class="w">
+    <div class="hero-g">
+      <div>
+        <div class="chip-live"><%= R ? 'Агентство недвижимости · Паттайя · с 2014' : 'Real estate agency · Pattaya · since 2014' %></div>
+        <h1 class="h1"><% if (seo.h1) { %><%= seo.h1 %><% } else { %><%- R ? 'Недвижимость в Паттайе. <em>Проверенная.</em> С юристом и без сюрпризов.' : 'Pattaya property. <em>Verified.</em> With legal support and no surprises.' %><% } %></h1>
+        <p class="lead"><%= t.hero_sub %></p>
+        <%- include('partials/searchbar', { sbOpts: { areas } }) %>
+        <div class="sbar-x" style="max-width:760px">
+          <% for (const k of liveCollections.slice(0, 4)) { %><a href="<%= u('/collections/' + k) %>"><%= d('collections', k) %></a><% } %>
+        </div>
+      </div>
+      <div class="hero-photo r" style="--d:.15s">
+        <img src="/img/hero-pattaya.webp" alt="Pattaya" fetchpriority="high">
+        <div class="float-card fc2"><span class="dot"><%- icon('star') %></span><div><b><%= settings.google_rating %></b><small class="muted"><%= settings.google_reviews %> <%= t.reviews %></small></div></div>
+        <% if (top) { %><a class="float-card fc3" href="<%= u('/property/' + top.slug) %>"><div><small><%= R ? 'Объект недели' : 'Pick of the week' %> · <%= top.ref %></small><b><%= money(top.price_sale || top.price_rent) %></b></div><span class="btn btn-c xs"><%- icon('arrow') %></span></a><% } %>
+      </div>
+    </div>
+    <div class="proof" data-stagger>
+      <div class="r"><b data-count="<%= total %>"><%= total %></b><span><%= R ? 'объектов в базе' : 'listings in our database' %></span></div>
+      <div class="r"><b><%= settings.years %>+</b><span><%= t.years_on_market %></span></div>
+      <div class="r"><b><%= settings.google_rating %> ★</b><span><%= settings.google_reviews %> <%= R ? 'отзывов в Google' : 'Google reviews' %></span></div>
+      <div class="r"><b>EN · RU · TH</b><span><%= R ? 'говорим на вашем языке' : 'we speak your language' %></span></div>
+    </div>
+  </div>
+</section>
+
+<div class="band">
+  <div class="w">
+    <small><%= R ? 'Районы' : 'Areas' %></small>
+    <% for (const a of areas.slice(0, 7)) { %><a href="<%= u('/buy/' + a.slug) %>"><%= loc(a,'name') %> <span class="n"><%= a.n %></span></a><% } %>
+  </div>
+</div>
+
+<section class="sec soft">
+  <div class="w">
+    <div class="sec-h r">
+      <div><p class="kicker"><%= R ? 'Что ищете' : 'What are you looking for' %></p><h2 class="h2"><%- R ? 'Кондо, дома, виллы и земля. <em>Всё в одном месте.</em>' : 'Condos, houses, villas and land. <em>All in one place.</em>' %></h2></div>
+      <a class="btn btn-k sm" href="<%= u('/buy') %>"><%= t.view_all %> <%- icon('arrow','arrow') %></a>
+    </div>
+    <div class="tiles" data-stagger>
+      <% for (const k of ['condo','house','villa','land']) { %>
+      <a class="tile r" href="<%= u('/buy/' + k) %>"><img src="<%= coverOf(k) ? img(coverOf(k)) : '/img/hero-pattaya.webp' %>" alt="" loading="lazy"><b><%= d('type', k, true) %></b><span><%= t.buy %> · <%= t.rent %> <%- icon('arrow','arrow') %></span></a>
+      <% } %>
+    </div>
+    <div class="pills-row r">
+      <% const CI = { hot: 'flame', 'price-drop': 'trend', 'high-yield': 'sparkle', 'sea-view': 'globe', 'under-3m': 'key', exclusive: 'gem' };
+         for (const k of Object.keys(CI).filter(k => liveCollections.includes(k))) { %><a class="pill" href="<%= u('/collections/' + k) %>"><%- icon(CI[k]) %><%= d('collections', k) %></a><% } %>
+    </div>
+  </div>
+</section>
+
+<% if (featured.length) { %>
+<section class="sec">
+  <div class="w">
+    <div class="sec-h r">
+      <div><p class="kicker"><%= R ? 'Подборка агентов' : 'Agents’ picks' %></p><h2 class="h2"><%= t.featured_listings %></h2></div>
+      <a class="link" href="<%= u('/buy') %>"><%= t.view_all %> <%- icon('arrow','arrow') %></a>
+    </div>
+    <div class="grid"><%- include('partials/cards', { rows: featured }) %></div>
+  </div>
+</section>
+<% } %>
+
+<% if (projects.length) { %>
+<section class="sec dark" style="position:relative;overflow:hidden;isolation:isolate">
+  <span class="glow a"></span>
+  <div class="w">
+    <div class="sec-h r">
+      <div><p class="kicker"><%= R ? 'Новостройки' : 'New developments' %></p><h2 class="h2"><%= t.new_projects %></h2><p class="lead"><%= R ? 'Цены от застройщика, планировки и рассрочка. Поможем выбрать проект и квоту.' : 'Developer prices, floor plans and payment plans. We help you choose the project and the quota.' %></p></div>
+      <a class="btn btn-g sm" href="<%= u('/projects') %>"><%= t.view_all %> <%- icon('arrow','arrow') %></a>
+    </div>
+    <div class="grid" data-stagger>
+      <% for (const p of projects) { %>
+      <a class="pc r" href="<%= u('/projects/' + p.slug) %>">
+        <div class="pc-img"><img src="<%= img(p.cover) %>" alt="<%= p.name %>" loading="lazy"><span class="bdg"><%= t['stage_' + p.stage] %><%= p.completion_year ? ' · ' + p.completion_year : '' %></span></div>
+        <div class="pc-b"><h3><%= p.name %></h3><span class="muted small"><%- icon('pin') %> <%= R ? (p.area_name_ru||p.area_name_en) : p.area_name_en %></span>
+          <div class="pc-meta"><span><%= p.price_from ? t.from + ' ' : '' %><b><%= p.price_from ? money(p.price_from, {short:true}) : '' %></b></span><span class="muted"><%= p.n ? p.n + (R ? ' объектов' : ' units') : '' %></span></div></div>
+      </a>
+      <% } %>
+    </div>
+  </div>
+</section>
+<% } %>
+
+<section class="sec">
+  <div class="w">
+    <div class="sec-h r">
+      <div><p class="kicker"><%= R ? 'Только что добавлены' : 'Just listed' %></p><h2 class="h2"><%= t.latest %></h2></div>
+      <a class="link" href="<%= u('/buy') %>"><%= t.view_all %> <%- icon('arrow','arrow') %></a>
+    </div>
+    <div class="grid"><%- include('partials/cards', { rows: latest }) %></div>
+  </div>
+</section>
+
+<section class="sec soft">
+  <div class="w">
+    <div class="sec-h r">
+      <div><p class="kicker"><%= R ? 'Аналитика рынка' : 'Market data' %></p><h2 class="h2"><%= t.market_title %></h2><p class="lead"><%= R ? 'Медианные цены и доходность по районам. Считается автоматически по нашей базе.' : 'Median prices and yields by district, calculated live from our listings.' %></p></div>
+    </div>
+    <% const maxY = Math.max(1, ...stats.map(s => s.avg_yield || 0)); %>
+    <div class="tbl-wrap r"><table class="mkt">
+      <thead><tr><th><%= t.area %></th><th><%= t.for_sale %></th><th><%= t.for_rent %></th><th><%= t.median_sale %></th><th><%= t.median_rent %></th><th><%= t.gross_yield %></th></tr></thead>
+      <tbody><% for (const s of stats) { %><tr>
+        <td><a href="<%= u('/buy/' + s.slug) %>"><%= R ? (s.name_ru||s.name_en) : s.name_en %></a></td>
+        <td><a href="<%= u('/buy/' + s.slug) %>"><%= s.n_sale %></a></td><td><a href="<%= u('/rent/' + s.slug) %>"><%= s.n_rent %></a></td>
+        <td><%= s.median_sale ? money(s.median_sale, {short:true}) : '—' %></td><td><%= s.median_rent ? money(s.median_rent, {short:true}) : '—' %></td>
+        <td><% if (s.avg_yield) { %><span class="ybar"><i style="width:<%= Math.round(s.avg_yield / maxY * 80) %>px"></i><%= s.avg_yield.toFixed(1) %>%</span><% } else { %>—<% } %></td></tr><% } %></tbody>
+    </table></div>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="w">
+    <div class="sec-h r"><div><p class="kicker"><%= R ? 'Почему Goodwin' : 'Why Goodwin' %></p><h2 class="h2"><%- R ? 'Обычная работа хорошего агентства. <em>Только честно и быстро.</em>' : 'What a good agency does. <em>Done honestly and fast.</em>' %></h2></div></div>
+    <div class="why" data-stagger>
+      <div class="r"><span class="ico"><%- icon('check') %></span><h3><%= R?'Проверенные объекты':'Verified listings' %></h3><p><%= R?'Каждый объект проверен агентом, цены обновляются ежедневно.':'Every listing is checked by an agent; prices are updated daily.' %></p></div>
+      <div class="r"><span class="ico"><%- icon('shield') %></span><h3><%= R?'Юридическое сопровождение':'Legal support' %></h3><p><%= R?'Проверка чанота, договоры, квоты и переоформление.':'Chanote checks, contracts, quota and transfer.' %></p></div>
+      <div class="r"><span class="ico"><%- icon('globe') %></span><h3><%= R?'Говорим на вашем языке':'We speak your language' %></h3><p><%= R?'Русский, английский, тайский. Ответ за 15 минут.':'English, Russian and Thai. Reply within 15 minutes.' %></p></div>
+      <div class="r"><span class="ico"><%- icon('key') %></span><h3><%= R?'Управление после покупки':'After-sale management' %></h3><p><%= R?'Сдадим, проверим арендаторов, TM30 и платежи.':'Tenant search, TM30, rent collection.' %></p></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec dark" style="position:relative;overflow:hidden;isolation:isolate">
+  <span class="glow b"></span><span class="gridbg"></span>
+  <div class="w two">
+    <div class="r">
+      <p class="kicker"><%= R ? 'Собственникам' : 'For owners' %></p>
+      <h2 class="h2"><%= t.valuation_title %></h2>
+      <p class="lead"><%= t.valuation_sub %></p>
+      <ul class="checks">
+        <li><%- icon('check') %><%= R?'Оценка по реальным сделкам в вашем проекте':'Valuation based on real deals in your building' %></li>
+        <li><%- icon('check') %><%= R?'Фото, видео и 3D-тур бесплатно':'Free photos, video and 360° tour' %></li>
+        <li><%- icon('check') %><%= R?'Реклама в Google, Meta и на порталах':'Promotion on Google, Meta and major portals' %></li>
+        <li><%- icon('check') %><%= R?'Юридическая проверка и переоформление':'Title check and transfer at the Land Office' %></li>
+      </ul>
+    </div>
+    <div class="panel r" style="--d:.1s"><%- include('partials/lead-form', { leadOpts: { kind: 'valuation', title: t.get_valuation, button: t.get_valuation } }) %></div>
+  </div>
+</section>
+<%- include('partials/foot', { ctaBg: '#fff' }) %>

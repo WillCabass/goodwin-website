@@ -1,0 +1,15 @@
+<%- include('_head', { section: 'projects' }) %>
+<div class="phd">
+  <div><h1>Projects <span class="cnt"><%= rows.length %></span></h1><p>Condo buildings and developments. Each one gets its own page with all units.</p></div>
+  <div class="acts"><a class="btn acc" href="/admin/projects/new"><%- icon('plus') %> Add project</a></div>
+</div>
+<div class="toolbar"><label class="search"><%- icon('search') %><input placeholder="Filter by name, area, developer…" data-filter-rows></label></div>
+<div class="rows">
+<% for (const p of rows) { %><div class="row" data-href="/admin/projects/<%= p.id %>" data-pal-item="<%= p.name %>" data-filter-text="<%= [p.name, p.area, p.developer].join(' ').toLowerCase() %>">
+  <a href="/admin/projects/<%= p.id %>"><img class="th" src="<%= img(p.cover) %>" alt="" loading="lazy"></a>
+  <div class="tt"><h3><a href="/admin/projects/<%= p.id %>"><%= p.name %></a> <%= p.featured ? '★' : '' %></h3>
+    <div class="meta"><span><%= p.area || '—' %></span><span><%= p.developer || '' %></span><span class="tag"><%= (p.stage || '').replace(/_/g,' ') %><%= p.completion_year ? ' · ' + p.completion_year : '' %></span><a class="lnk" href="/admin/listings?q=<%= encodeURIComponent(p.name) %>"><b><%= p.n %></b> listings</a></div></div>
+  <div class="ra"><a href="/admin/projects/<%= p.id %>"><%- icon('edit') %> Edit</a><a href="/projects/<%= p.slug %>" target="_blank"><%- icon('external') %></a></div>
+</div><% } %>
+</div>
+<%- include('_foot') %>

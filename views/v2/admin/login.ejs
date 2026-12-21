@@ -1,0 +1,13 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Login · Goodwin CMS</title><meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/v2-admin.css"><link rel="icon" href="/img/favicon-32.png" type="image/png"></head>
+<body><div class="login-pg">
+  <div class="art"><div><h2>Pattaya property,<br>managed in one place.</h2><p>Listings, projects, leads and SEO for Goodwin Properties.</p></div></div>
+  <form method="post" class="login-box f">
+    <img src="/img/logo.webp" alt="Goodwin Properties" style="height:44px;width:auto;align-self:flex-start">
+    <h1>Sign in</h1><p class="muted" style="margin:0 0 30px">Goodwin CMS</p>
+    <% if (error) { %><div class="err"><%= error %></div><% } %>
+    <label><span class="lb">Email</span><input name="email" type="email" required autofocus autocomplete="username"></label>
+    <label><span class="lb">Password</span><input name="password" type="password" required autocomplete="current-password"></label>
+    <button class="btn acc lg full" style="margin-top:8px">Sign in</button>
+  </form>
+</div></body></html>

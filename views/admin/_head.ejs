@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<% if (typeof design !== 'undefined' && design === 'v2') { %><%- include('../v2/admin/_head', { section: title === 'SEO' ? 'seo' : (title === 'Analytics' ? 'analytics' : undefined), legacy: true }) %><% } else { %><!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title><%= title %> · Goodwin CMS</title><meta name="robots" content="noindex">
 <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/css/admin.css"><link rel="icon" href="/img/favicon-32.png" type="image/png"></head>
@@ -25,3 +25,4 @@
 </aside>
 <main class="main">
 <% if (flash) { %><div class="flash"><%= flash %></div><% } %>
+<% } %>

@@ -1,0 +1,48 @@
+<%- include('_head') %>
+<% const days = leadsByDay(14); const mx = Math.max(1, ...days.map(x => x.n)); const h = new Date().getHours(); %>
+<div class="phd">
+  <div><div class="eyebrow"><%= new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) %></div>
+  <h1><%= h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening' %>, <%= (me.name || '').split(' ')[0] %></h1>
+  <p><% if (stats.leadsNew) { %><b style="color:var(--acc)"><%= stats.leadsNew %> new <%= stats.leadsNew === 1 ? 'lead' : 'leads' %></b> waiting for a reply. <% } %><%= stats.published %> listings are live on the site.</p></div>
+  <div class="acts"><a class="btn ghost" href="/admin/leads"><%- icon('inbox') %> Leads</a><a class="btn acc" href="/admin/listings/new"><%- icon('plus') %> Add listing</a></div>
+</div>
+<div class="kpis">
+  <a href="/admin/leads?status=new" class="<%= stats.leadsNew ? 'hl' : '' %>"><b><%= stats.leadsNew %></b><span>New leads</span></a>
+  <a href="/admin/leads"><b><%= stats.leads7 %></b><span>Leads · 7 days</span></a>
+  <a href="/admin/listings?status=published"><b><%= stats.published %></b><span>Published</span></a>
+  <a href="/admin/listings?status=draft"><b><%= stats.drafts %></b><span>Drafts</span></a>
+  <a href="/admin/listings?status=sold"><b><%= stats.sold %></b><span>Sold / rented</span></a>
+  <a href="/admin/projects"><b><%= stats.projects %></b><span>Projects</span></a>
+</div>
+<div class="cols">
+  <div>
+    <section class="blk"><div class="blk-h"><h2>Leads, last 14 days</h2><a href="/admin/leads">All leads →</a></div>
+      <div class="chart"><% days.forEach((x, i) => { %><div class="<%= i === days.length - 1 ? 'today' : '' %>" title="<%= x.d %>: <%= x.n %>"><b><%= x.n %></b><i style="height:<%= Math.max(2, x.n / mx * 120) %>px"></i><small><%= x.d.slice(8) %></small></div><% }) %></div>
+    </section>
+    <section class="blk"><div class="blk-h"><h2>Latest leads</h2><a href="/admin/leads">Open board →</a></div>
+      <div class="rows">
+        <% for (const l of leads) { %><div class="row">
+          <span class="ava"><%= (l.name || '?').slice(0,1).toUpperCase() %></span>
+          <div class="tt"><h3><a href="/admin/leads"><%= l.name || 'No name' %></a></h3>
+            <div class="meta"><span class="st st-<%= l.status %>"><%= l.status.replace('_',' ') %></span><span><%= l.phone %><%= l.messenger ? ' · ' + l.messenger : '' %></span><span><%= l.kind %><%= l.ref ? ' · ' + l.ref : '' %></span><span><%= l.utm_source || (l.gclid ? 'google' : 'direct') %></span></div></div>
+          <span class="muted small nowrap"><%= l.created_at.slice(5,16).replace('T',' ') %></span>
+        </div><% } %>
+        <% if (!leads.length) { %><div class="empty">No leads yet. They will appear here as soon as someone fills in a form on the site.</div><% } %>
+      </div>
+    </section>
+  </div>
+  <div>
+    <section class="blk"><div class="blk-h"><h2>Lead sources · 30 days</h2></div>
+      <% const ms = Math.max(1, ...sources.map(s => s.n)); %>
+      <div class="bars"><% for (const s of sources) { %><div><span><%= s.src %></span><i style="width:<%= s.n / ms * 100 %>%"></i><b><%= s.n %></b></div><% } %></div>
+      <% if (!sources.length) { %><p class="muted">No leads in the last 30 days.</p><% } %>
+    </section>
+    <section class="blk"><div class="blk-h"><h2>Most viewed</h2><a href="/admin/listings">Listings →</a></div>
+      <div class="rows"><% for (const t of top) { %><a class="row" href="/admin/listings/<%= t.id %>" style="grid-template-columns:70px 1fr auto;padding:12px 4px">
+        <code><%= t.ref %></code><div class="tt"><h3 style="font-size:14.5px"><%= t.title_en %></h3></div>
+        <span class="small nowrap"><%- icon('eye') %> <%= t.views %> · <%- icon('inbox') %> <%= t.leads %></span></a><% } %></div>
+    </section>
+    <% if (noPhotos.length) { %><section class="box warn"><h3 style="font-size:15px;margin-bottom:10px">Published without photos</h3><% for (const n of noPhotos) { %><a class="lnk small" href="/admin/listings/<%= n.id %>"><%= n.ref %> — <%= n.title_en %></a><br><% } %></section><% } %>
+  </div>
+</div>
+<%- include('_foot') %>

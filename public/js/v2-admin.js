@@ -1,0 +1,182 @@
+/* Goodwin CMS v2 — UI layer on top of admin.js (photos, tabs, coordinates stay there). */
+(function () {
+  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+  const fmt = n => '฿' + Number(n).toLocaleString('en-US');
+
+  // ---- light / dark theme ----
+  const root = document.documentElement;
+  $$('[data-theme-toggle]').forEach(b => b.addEventListener('click', () => {
+    const t = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    root.dataset.theme = t; localStorage.setItem('gw_theme', t);
+  }));
+
+  // ---- filter selects submit on change ----
+  $$('form[data-autosubmit]').forEach(f => f.addEventListener('change', e => { if (e.target.matches('select')) f.submit(); }));
+
+  // ---- instant client-side filter for rows/cards ----
+  $$('[data-filter-rows]').forEach(inp => inp.addEventListener('input', () => {
+    const q = inp.value.trim().toLowerCase();
+    $$('[data-filter-text]').forEach(el => { el.hidden = q && !el.dataset.filterText.includes(q); });
+    $$('[data-col]').forEach(c => { const n = $('[data-col-n]', c); if (n) n.textContent = $$('.lcard:not([hidden])', c).length; });
+  }));
+
+  // ---- list / grid, board / table toggles (remembered) ----
+  $$('[data-view-toggle]').forEach(vt => {
+    const key = vt.dataset.key || 'gw_view_' + location.pathname;
+    const set = v => {
+      $$('[data-v]', vt).forEach(b => b.classList.toggle('on', b.dataset.v === v));
+      $$('[data-view]').forEach(p => { p.hidden = p.dataset.view !== v; });
+      localStorage.setItem(key, v);
+    };
+    vt.addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) set(b.dataset.v); });
+    const saved = localStorage.getItem(key);
+    if (saved && $(`[data-v="${saved}"]`, vt)) set(saved);
+  });
+
+  // ---- settings: Tilda-like tabs on the left ----
+  const setForm = $('[data-settings]');
+  if (setForm) {
+    const show = k => {
+      if (!$(`[data-set-pane="${k}"]`)) k = 'main';
+      $$('[data-set-pane]').forEach(p => p.hidden = p.dataset.setPane !== k);
+      $$('[data-set-tab]').forEach(a => a.classList.toggle('on', a.dataset.setTab === k));
+    };
+    addEventListener('hashchange', () => show(location.hash.slice(1)));
+    show(location.hash.slice(1) || 'main');
+    $$('[data-jump]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); const t = $(a.getAttribute('href')); t && t.scrollIntoView({ behavior: 'smooth', block: 'start' }); const i = t && $('input', t); i && setTimeout(() => i.focus(), 300); }));
+  }
+
+  // ---- unsaved changes → save bar ----
+  $$('form[data-dirty]').forEach(f => {
+    const bar = $('.savebar', f), st = $('[data-save-state]', f);
+    const mark = () => { bar && bar.classList.add('show'); if (st) st.textContent = 'Unsaved changes'; };
+    f.addEventListener('input', mark); f.addEventListener('change', mark);
+    const rs = $('[data-reset]', f); if (rs) rs.addEventListener('click', () => setTimeout(() => bar.classList.remove('show')));
+    document.addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key === 's') { e.preventDefault(); f.requestSubmit ? f.requestSubmit() : f.submit(); } });
+  });
+
+  // ---- listing editor: scroll spy, counters, live preview, SERP ----
+  const spy = $('[data-spy]');
+  if (spy && 'IntersectionObserver' in window) {
+    const links = $$('a', spy);
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) links.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + e.target.id)); }), { rootMargin: '-30% 0px -60% 0px' });
+    links.forEach(a => { const s = $(a.getAttribute('href')); s && io.observe(s); });
+  }
+  $$('[data-count-for]').forEach(c => {
+    const inp = $(`[name="${c.dataset.countFor}"]`); if (!inp) return;
+    const max = +c.dataset.max;
+    const upd = () => { const n = inp.value.length; c.textContent = n + ' / ' + max; c.classList.toggle('over', n > max); };
+    inp.addEventListener('input', upd); upd();
+  });
+  const prev = $('[data-prev]');
+  if (prev) {
+    const f = prev.closest('form');
+    const upd = () => {
+      const v = k => (f.elements[k] && f.elements[k].value || '').trim();
+      const deal = (f.querySelector('[name=deal]:checked') || {}).value;
+      $('[data-prev-title]', prev).textContent = v('title_en') || 'Title';
+      $('[data-prev-price]', prev).textContent = deal === 'rent' ? (v('price_rent') ? fmt(v('price_rent').replace(/\D/g, '')) + '/mo' : '—') : (v('price_sale') ? fmt(v('price_sale').replace(/\D/g, '')) : '—');
+      const serp = $('[data-serp][data-base]');
+      if (serp) {
+        $('.u', serp).textContent = serp.dataset.base + (v('slug') || '…');
+        $('.t', serp).textContent = (v('meta_title') || v('title_en') + (v('ref') ? ' — ' + v('ref') : '')).slice(0, 65) + ' | Goodwin Properties';
+        $('.d', serp).textContent = (v('meta_description') || v('description_en')).slice(0, 160) || 'Description of the listing…';
+      }
+      const ac = $('[data-amen-count]'); if (ac) ac.textContent = $$('[name=amenities]:checked', f).length;
+    };
+    f.addEventListener('input', upd); f.addEventListener('change', upd); upd();
+  }
+
+  // ---- leads: drag between columns + details drawer ----
+  const board = $('.board');
+  if (board) {
+    let drag = null;
+    board.addEventListener('dragstart', e => { drag = e.target.closest('.lcard'); if (drag) { drag.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; } });
+    board.addEventListener('dragend', () => { drag && drag.classList.remove('dragging'); $$('.col.over').forEach(c => c.classList.remove('over')); });
+    $$('.col', board).forEach(col => {
+      col.addEventListener('dragover', e => { e.preventDefault(); col.classList.add('over'); });
+      col.addEventListener('dragleave', e => { if (!col.contains(e.relatedTarget)) col.classList.remove('over'); });
+      col.addEventListener('drop', async e => {
+        e.preventDefault(); col.classList.remove('over');
+        if (!drag || drag.parentElement === col) return;
+        const from = drag.parentElement; col.insertBefore(drag, $('.lcard', col)); recount();
+        const body = new URLSearchParams({ status: col.dataset.col, assigned_to: drag.dataset.assigned || '', note: drag.dataset.note || '' });
+        try { await fetch('/admin/leads/' + drag.dataset.lead, { method: 'POST', body }); toast('Moved to ' + $('.col-h b', col).textContent.trim()); }
+        catch { from.appendChild(drag); recount(); alert('Could not save, check the connection'); }
+      });
+    });
+    const recount = () => $$('.col', board).forEach(c => { $('[data-col-n]', c).textContent = $$('.lcard', c).length; });
+    const dr = $('[data-drawer]'), sc = $('[data-scrim]');
+    const close = () => { dr.classList.remove('open'); sc.classList.remove('open'); };
+    board.addEventListener('click', e => {
+      const c = e.target.closest('.lcard'); if (!c || e.target.closest('a')) return;
+      $('[data-drawer-title]', dr).textContent = $('h4', c).textContent;
+      const b = $('[data-drawer-body]', dr); b.innerHTML = ''; b.appendChild($('template', c).content.cloneNode(true));
+      dr.classList.add('open'); sc.classList.add('open');
+    });
+    sc.addEventListener('click', close); $('[data-drawer-close]', dr).addEventListener('click', close);
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+  }
+
+  // ---- toast ----
+  function toast(msg) {
+    const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t);
+    setTimeout(() => t.remove(), 4200);
+  }
+
+  // ---- command palette (Ctrl/Cmd + K) ----
+  const box = $('[data-pal-box]');
+  if (box) {
+    const inp = $('[data-pal-input]', box), list = $('[data-pal-list]', box);
+    const PAGES = [['Dashboard', '/admin'], ['Listings', '/admin/listings'], ['Add listing', '/admin/listings/new'], ['Drafts', '/admin/listings?status=draft'], ['Projects', '/admin/projects'], ['Add project', '/admin/projects/new'], ['Areas & SEO', '/admin/areas'], ['Leads', '/admin/leads'], ['New leads', '/admin/leads?status=new'], ['Team', '/admin/users'], ['Settings', '/admin/settings'], ['Settings · Forms & leads', '/admin/settings#forms'], ['Settings · Analytics', '/admin/settings#analytics'], ['Settings · SEO', '/admin/settings#seo'], ['Open website', '/']];
+    let items = [], sel = 0, timer;
+    const draw = () => {
+      list.innerHTML = '';
+      let grp = '';
+      items.forEach((it, i) => {
+        if (it.g !== grp) { grp = it.g; const g = document.createElement('div'); g.className = 'grp'; g.textContent = grp; list.appendChild(g); }
+        const a = document.createElement('a'); a.href = it.href; a.textContent = it.label; if (i === sel) a.className = 'on';
+        if (it.sub) { const s = document.createElement('small'); s.textContent = it.sub; a.appendChild(s); }
+        list.appendChild(a);
+      });
+    };
+    const search = () => {
+      const q = inp.value.trim().toLowerCase();
+      items = PAGES.filter(([l]) => !q || l.toLowerCase().includes(q)).map(([label, href]) => ({ g: 'Go to', label, href }));
+      sel = 0; draw();
+      clearTimeout(timer);
+      if (q.length < 2) return;
+      timer = setTimeout(async () => {
+        try {
+          const html = await (await fetch('/admin/listings?q=' + encodeURIComponent(q))).text();
+          const doc = new DOMParser().parseFromString(html, 'text/html');
+          const found = $$('.row[data-href]', doc).slice(0, 8).map(r => ({ g: 'Listings', label: $('h3', r).textContent.trim(), href: r.dataset.href, sub: ($('code', r) || {}).textContent }));
+          if (inp.value.trim().toLowerCase() === q) { items = items.concat(found); draw(); }
+        } catch {}
+      }, 180);
+    };
+    const open = () => { box.hidden = false; inp.value = ''; search(); inp.focus(); };
+    const shut = () => { box.hidden = true; };
+    document.addEventListener('keydown', e => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); box.hidden ? open() : shut(); }
+      if (box.hidden) return;
+      if (e.key === 'Escape') shut();
+      if (e.key === 'ArrowDown') { sel = Math.min(items.length - 1, sel + 1); draw(); e.preventDefault(); }
+      if (e.key === 'ArrowUp') { sel = Math.max(0, sel - 1); draw(); e.preventDefault(); }
+      if (e.key === 'Enter' && items[sel]) location.href = items[sel].href;
+    });
+    inp.addEventListener('input', search);
+    box.addEventListener('click', e => { if (e.target === box) shut(); });
+    $$('[data-pal]').forEach(b => b.addEventListener('click', open));
+  }
+})();
+
+// ---- "How this page works" card: shown until the user hides it, "?" in the top bar brings it back ----
+(() => {
+  const card = document.querySelector('[data-help]'); if (!card) return;
+  const key = 'gw_help_' + card.dataset.help, btn = document.querySelector('[data-help-toggle]');
+  const set = show => { card.hidden = !show; if (btn) btn.classList.toggle('on', show); };
+  set(localStorage.getItem(key) !== 'hidden');
+  card.querySelector('[data-help-close]').addEventListener('click', () => { localStorage.setItem(key, 'hidden'); set(false); });
+  if (btn) btn.addEventListener('click', () => { const show = card.hidden; localStorage.setItem(key, show ? 'shown' : 'hidden'); set(show); if (show) card.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+})();

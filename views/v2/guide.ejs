@@ -1,0 +1,23 @@
+<%- include('partials/head') %>
+<% const R = lang === 'ru'; const slug = s => 'g' + s.length + '-' + s.replace(/[^\p{L}\p{N}]+/gu, '-').toLowerCase().slice(0, 40); %>
+<section class="phero">
+  <span class="glow a"></span><span class="gridbg"></span>
+  <div class="w">
+    <div class="crumbs"><a href="<%= u('/') %>"><%= t.home %></a><%- icon('right') %><%= t.guide %></div>
+    <div class="chip-live"><%= R ? 'Гайд покупателя · 2026' : 'Buyer’s guide · 2026' %></div>
+    <h1 class="h1"><%= seo.h1 || c.title %></h1>
+    <p class="lead"><%= c.lead %></p>
+  </div>
+</section>
+<section class="sec"><div class="w two" style="grid-template-columns:1.4fr .8fr">
+  <article class="prose">
+    <% for (const [h, html] of c.sections) { %><h2 id="<%= slug(h) %>"><%= h %></h2><%- html %><% } %>
+    <%- include('partials/faq', { faqItems: c.faq }) %>
+    <p class="small muted" style="margin-top:24px"><%= R?'Информация носит справочный характер и не является юридической консультацией. Перед сделкой уточняйте актуальные ставки.':'This guide is general information, not legal advice. Check current rates before a transaction.' %></p>
+  </article>
+  <div class="sticky">
+    <nav class="toc"><p class="kicker"><%= R ? 'Содержание' : 'Contents' %></p><% for (const [h] of c.sections) { %><a href="#<%= slug(h) %>"><%= h %></a><% } %></nav>
+    <div class="panel"><%- include('partials/lead-form', { leadOpts: { kind: 'callback', title: R?'Бесплатная консультация':'Free consultation', email: false } }) %></div>
+  </div>
+</div></section>
+<%- include('partials/foot', { ctaBg: '#fff' }) %>

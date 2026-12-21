@@ -1,0 +1,13 @@
+<% const sb = typeof sbOpts !== 'undefined' ? sbOpts : {}; const fx = sb.f || {}; const dealSel = sb.deal || 'sale'; %>
+<form class="sbar" action="<%= u(dealSel === 'rent' ? '/rent' : '/buy') %>" method="get" data-searchbar>
+  <div class="sbar-tabs">
+    <label><input type="radio" name="_deal" value="sale" <%= dealSel !== 'rent' ? 'checked' : '' %>><span><%= t.buy %></span></label>
+    <label><input type="radio" name="_deal" value="rent" <%= dealSel === 'rent' ? 'checked' : '' %>><span><%= t.rent %></span></label>
+  </div>
+  <div class="sbar-f">
+    <label class="fld"><small><%= t.type %></small><select name="type"><option value=""><%= t.any %></option><% for (const k of TYPES) { %><option value="<%= k %>" <%= fx.type===k?'selected':'' %>><%= d('type', k) %></option><% } %></select></label>
+    <label class="fld"><small><%= t.area %></small><select name="area"><option value=""><%= lang==='ru'?'Вся Паттайя':'All Pattaya' %></option><% for (const a of (sb.areas||[])) { %><option value="<%= a.slug %>" <%= fx.area===a.slug?'selected':'' %>><%= loc(a,'name') %></option><% } %></select></label>
+    <label class="fld"><small><%= t.price %></small><select name="pmax" data-sale-prices="3000000,5000000,8000000,12000000,20000000,40000000" data-rent-prices="15000,25000,40000,60000,100000,200000"><option value=""><%= t.any %></option></select></label>
+    <button class="btn btn-c sheen" type="submit"><%- icon('search') %> <%= t.search %></button>
+  </div>
+</form>
