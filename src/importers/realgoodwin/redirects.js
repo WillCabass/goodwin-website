@@ -24,7 +24,7 @@ const add = (oldUrl, newPath, kind, lang, note = '') => {
 const withLang = (alt, enPath, kind, extra = {}) => {
   for (const [lang, url] of Object.entries(alt || {})) {
     if (lang === 'x-default') continue;
-    add(url, lang === 'ru' ? (enPath === '/' ? '/ru/' : '/ru' + enPath) : enPath, kind, lang, lang === 'th' ? 'no Thai version yet → EN' : extra.note || '');
+    add(url, lang === 'ru' || lang === 'th' ? (enPath === '/' ? `/${lang}/` : `/${lang}` + enPath) : enPath, kind, lang, extra.note || '');
   }
 };
 

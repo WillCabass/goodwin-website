@@ -1,19 +1,23 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Login · <%= brand.cms %></title><meta name="robots" content="noindex">
-<%- fontsHead('en') %><link rel="stylesheet" href="<%= asset('/css/v2-admin.css') %>"><link rel="stylesheet" href="<%= asset('/css/nrf.css') %>"><%- brandCss('admin') %><link rel="icon" href="<%= brand.favicon %>" type="image/png"></head>
-<body><div class="login-pg">
-  <div class="art"><div><h2>Pattaya property,<br>managed in one place.</h2><p>Listings, projects, leads and SEO for <%= brand.name %>.</p></div></div>
-  <form method="post" class="login-box f">
-    <img src="<%= brand.logoDark %>" alt="<%= brand.name %>" style="height:44px;width:auto;align-self:flex-start">
-    <h1>Sign in</h1><p class="muted" style="margin:0 0 30px"><%= brand.cms %></p>
-    <% if (error) { %><div class="err"><%= error %></div><% } %>
-    <% if (typeof notice !== 'undefined' && notice) { %><div class="help-tip" style="margin:0 0 20px"><%= notice %></div><% } %>
-    <% const lp = typeof loginProviders !== 'undefined' ? loginProviders : []; if (lp.length) { %>
-    <div class="sso"><% for (const p of lp) { %><a class="btn ghost lg full" href="/admin/auth/<%= p.id %>">Continue with <%= p.label %></a><% } %></div>
-    <div class="or"><span>or with password</span></div><% } %>
-    <label><span class="lb">Email</span><input name="email" type="email" required autofocus autocomplete="username"></label>
-    <label><span class="lb">Password</span><input name="password" type="password" required autocomplete="current-password"></label>
-    <button class="btn acc lg full" style="margin-top:8px">Sign in</button>
-  </form>
-</div>
-<%- include('../../partials/nrf', { nrfVariant: 'light', nrfCompact: true, nrfSource: 'goodwin-cms-login', nrfLines: [] }) %>
-</body></html>
+<%- include('_auth-top', { title: 'Sign in', artTitle: 'Pattaya property,<br>managed in one place.', artText: 'Listings, projects, leads and SEO for ' + brand.name + '.', chips: true }) %>
+<% const lp = typeof loginProviders !== 'undefined' ? loginProviders : []; %>
+      <h1>Welcome back</h1>
+      <p class="sub">Sign in to <%= brand.cms %></p>
+      <% if (error) { %><div class="au-msg err" role="alert"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg><span><%= error %><% if (typeof kevin !== 'undefined' && kevin) { %><em class="kevin">It's because of you, Kevin!</em><% } %></span></div><% } %>
+      <% if (typeof notice !== 'undefined' && notice) { %><div class="au-msg info" role="status"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg><span><%= notice %></span></div><% } %>
+
+      <%- include('_auth-sso', { loginProviders: lp, ssoVerb: 'Continue with' }) %>
+      <% if (lp.length) { %><div class="or"><span>or with email</span></div><% } %>
+
+      <form method="post" action="/admin/login" data-login novalidate>
+        <div class="fld"><input id="em" name="email" type="email" required autocomplete="username" placeholder=" " value="<%= typeof email !== 'undefined' ? email : '' %>" <%= typeof email !== 'undefined' && email ? '' : 'autofocus' %>><label for="em">Email</label></div>
+        <div class="fld pw"><input id="pw" name="password" type="password" required autocomplete="current-password" placeholder=" " <%= typeof email !== 'undefined' && email ? 'autofocus' : '' %>><label for="pw">Password</label>
+          <button type="button" class="eye" data-eye aria-label="Show password"><svg class="see" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="hide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.9 4.2A10 10 0 0 1 12 4c6.5 0 10 8 10 8a18 18 0 0 1-2.2 3.2M6.6 6.6A18 18 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6M14.1 14.1a3 3 0 1 1-4.2-4.2M2 2l20 20"/></svg></button></div>
+        <p class="hint warn" data-caps hidden>Caps Lock is on</p>
+        <div class="row">
+          <label class="sw"><input type="checkbox" name="remember" value="1" data-remember <%= typeof remember !== 'undefined' && remember ? 'checked' : '' %>><i></i><span>Keep me signed in</span></label>
+          <a class="lnk" href="/admin/login/forgot" data-forgot>Forgot password?</a>
+        </div>
+        <button class="go" type="submit"><span>Sign in</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      </form>
+      <p class="foot">New to the team? Ask your admin for an invitation link.</p>
+<%- include('_auth-bottom') %>

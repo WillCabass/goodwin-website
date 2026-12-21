@@ -5,7 +5,7 @@
   <div class="acts"><% if (p.id) { %><a class="btn ghost" href="/projects/<%= p.slug %>" target="_blank"><%- icon('external') %> View on site</a>
     <form method="post" action="/admin/projects/<%= p.id %>/delete" onsubmit="return confirm('Delete project? Listings stay but lose the link.')"><button class="btn danger"><%- icon('trash') %></button></form><% } %></div>
 </div>
-<form method="post" action="/admin/projects/save" enctype="multipart/form-data" class="f" data-dirty>
+<form method="post" action="/admin/projects/save" enctype="multipart/form-data" class="f" data-dirty data-tr-form="project" data-ai="<%= aiOn ? 1 : 0 %>">
   <input type="hidden" name="id" value="<%= p.id || '' %>">
   <div class="cols side">
     <div>
@@ -26,15 +26,15 @@
           <label><span class="lb">Latitude</span><input name="lat" value="<%= p.lat || '' %>"></label>
           <label><span class="lb">Longitude</span><input name="lng" value="<%= p.lng || '' %>"></label>
         </div>
-        <div class="lt" data-tabs><button type="button" class="on" data-tab="en">English</button><button type="button" data-tab="ru">Русский</button></div>
+        <div class="lt" data-tabs data-tr-tabs><button type="button" class="on" data-tab="en" translate="no">English</button><% for (const x of ['ru', 'th']) { %><button type="button" data-tab="<%= x %>" translate="no"><%= LANG_META[x].native %><i class="tr-dot" data-tr-dot="<%= x %>"></i></button><% } %></div>
         <div data-pane="en"><label><span class="lb">Description</span><textarea name="description_en" rows="8"><%= p.description_en || '' %></textarea></label></div>
-        <div data-pane="ru" hidden><label><span class="lb">Описание</span><textarea name="description_ru" rows="8"><%= p.description_ru || '' %></textarea></label></div>
+        <% for (const x of ['ru', 'th']) { %><div data-pane="<%= x %>" hidden data-tr-pane="<%= x %>"><%- include('_ai-translate', { x }) %><label><span class="lb" translate="no"><%= x === 'ru' ? 'Описание' : 'รายละเอียด' %> <small>· <%= LANG_META[x].name %></small></span><textarea name="description_<%= x %>" rows="8" data-tr-field="description"><%= p['description_' + x] || '' %></textarea></label></div><% } %>
       </section>
       <section class="ed-sec" style="border:0"><h2>Facilities</h2>
         <div class="chips"><% for (const k of Object.keys(DICT.amenity)) { %><label><input type="checkbox" name="facilities" value="<%= k %>" <%= fac.includes(k)?'checked':'' %>><span><%= DICT.amenity[k].en %></span></label><% } %></div>
       </section>
       <section class="ed-sec" style="border:0"><h2>SEO</h2>
-        <%- include('_seo-fields', { o: p, fields: { en: { title: 'meta_title_en', description: 'meta_description_en' }, ru: { title: 'meta_title_ru', description: 'meta_description_ru' } }, urls: { en: baseUrl + '/projects/' + (p.slug || '…'), ru: baseUrl + '/ru/projects/' + (p.slug || '…') }, aiTarget: p.id ? 'project:' + p.id : '' }) %>
+        <%- include('_seo-fields', { o: p, fields: { en: { title: 'meta_title_en', description: 'meta_description_en' }, ru: { title: 'meta_title_ru', description: 'meta_description_ru' }, th: { title: 'meta_title_th', description: 'meta_description_th' } }, urls: { en: baseUrl + '/projects/' + (p.slug || '…'), ru: baseUrl + '/ru/projects/' + (p.slug || '…'), th: baseUrl + '/th/projects/' + (p.slug || '…') }, aiTarget: p.id ? 'project:' + p.id : '' }) %>
         <p class="help">Changing the slug creates a 301 redirect from the old URL automatically.</p>
       </section>
     </div>

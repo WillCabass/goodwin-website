@@ -90,6 +90,7 @@ const POLICY_FIELDS = {
   auth_allowed_emails: 'AUTH_ALLOWED_EMAILS',
   auth_default_role: 'AUTH_DEFAULT_ROLE',
   auth_require_2fa: 'AUTH_REQUIRE_2FA', // '' | admins | all  (Admin → Security)
+  auth_login_buttons: 'AUTH_LOGIN_BUTTONS', // all | set — show not-yet-configured providers on the login page
 };
 
 // Linked external accounts. One CMS user can link several providers.
@@ -116,6 +117,7 @@ function policy(s = getSettings()) {
     emails: list(raw.auth_allowed_emails),
     defaultRole: raw.auth_default_role && require('./perms').role(raw.auth_default_role) ? raw.auth_default_role : 'agent',
     require2fa: ['admins', 'all'].includes(raw.auth_require_2fa) ? raw.auth_require_2fa : '',
+    loginButtons: raw.auth_login_buttons === 'set' ? 'set' : 'all',
     raw, fromEnv,
   };
 }
@@ -133,6 +135,8 @@ function provider(id, s = getSettings()) {
 }
 const providers = () => { const s = getSettings(); return Object.keys(PROVIDERS).map(id => provider(id, s)); };
 const enabledProviders = () => providers().filter(p => p.enabled);
+// Buttons for the login page: switched-on providers, plus (setting "all") the ones not set up yet, shown as "off".
+const loginButtons = () => { const all = providers(); return policy().loginButtons === 'all' ? all : all.filter(p => p.enabled); };
 
 function saveSettings(body) {
   const keys = [...Object.keys(POLICY_FIELDS).map(k => [k, POLICY_FIELDS[k]])];
@@ -230,4 +234,4 @@ function resolveUser(g) {
   return active ? { user: db.prepare('SELECT * FROM users WHERE id=?').get(id) } : { pending: true };
 }
 
-module.exports = { PROVIDERS, SIGNUP_MODES, policy, provider, providers, enabledProviders, saveSettings, redirectUri, startUrl, finish, resolveUser, AuthError };
+module.exports = { PROVIDERS, SIGNUP_MODES, policy, provider, providers, enabledProviders, loginButtons, saveSettings, redirectUri, startUrl, finish, resolveUser, AuthError };

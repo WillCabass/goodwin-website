@@ -1,6 +1,6 @@
 const express = require('express');
 const { db } = require('../db');
-const { DICT } = require('../i18n');
+const { DICT, tr } = require('../i18n');
 const { search, getListing, marketStats } = require('../lib/search');
 const { json, money } = require('../lib/util');
 const SEO = require('../lib/seo');
@@ -17,7 +17,7 @@ router.get('/', (req, res) => {
   const featured = search({ collection: 'featured', per: 8 }).rows;
   const hot = search({ collection: 'hot', per: 4 }).rows;
   const latest = search({ per: 8 }).rows;
-  const projects = db.prepare(`SELECT p.*, a.name_en AS area_name_en, a.name_ru AS area_name_ru,
+  const projects = db.prepare(`SELECT p.*, a.name_en AS area_name_en, a.name_ru AS area_name_ru, a.name_th AS area_name_th,
       (SELECT COUNT(*) FROM listings l WHERE l.project_id=p.id AND l.status='published') AS n
       FROM projects p LEFT JOIN areas a ON a.id=p.area_id ORDER BY p.featured DESC, p.id DESC LIMIT 4`).all();
   const stats = marketStats().filter(s => s.n_sale || s.n_rent);
@@ -46,13 +46,13 @@ function searchPage(req, res, deal, segs, extra = {}) {
   // H1 / title built from filters — gives every combination a unique SEO title
   let h1 = extra.h1;
   if (!h1) {
-    const what = seoType ? d('type', seoType, true) : (lang === 'ru' ? 'Недвижимость' : 'Property');
-    const verb = deal === 'rent' ? (lang === 'ru' ? 'в аренду' : 'for rent') : (lang === 'ru' ? 'на продажу' : 'for sale');
-    const where = area ? (lang === 'ru' ? `— ${area.name_ru || area.name_en}` : `in ${area.name_en}`) : (lang === 'ru' ? 'в Паттайе' : 'in Pattaya');
+    const what = seoType ? d('type', seoType, true) : tr(lang, 'Property', 'Недвижимость', 'อสังหาริมทรัพย์');
+    const verb = deal === 'rent' ? tr(lang, 'for rent', 'в аренду', 'ให้เช่า') : tr(lang, 'for sale', 'на продажу', 'ขาย');
+    const where = area ? tr(lang, `in ${area.name_en}`, `— ${area.name_ru || area.name_en}`, `ใน${area.name_th || area.name_en}`) : tr(lang, 'in Pattaya', 'в Паттайе', 'ในพัทยา');
     h1 = `${what} ${verb} ${where}`;
   }
   const S = res.locals.settings;
-  const vars = { h1, count: result.total, type: seoType ? d('type', seoType, true) : '', area: area ? (lang === 'ru' ? area.name_ru || area.name_en : area.name_en) : 'Pattaya', deal: deal === 'rent' ? (lang === 'ru' ? 'в аренду' : 'rent') : (lang === 'ru' ? 'на продажу' : 'sale') };
+  const vars = { h1, count: result.total, type: seoType ? d('type', seoType, true) : '', area: area ? (area['name_' + lang] || area.name_en) : tr(lang, 'Pattaya', 'Паттайя', 'พัทยา'), deal: deal === 'rent' ? tr(lang, 'rent', 'в аренду', 'ให้เช่า') : tr(lang, 'sale', 'на продажу', 'ขาย') };
   const u = res.locals.u, crumbs = [[t.home, u('/')]];
   if (extra.collection) crumbs.push([h1]);
   else {
@@ -96,7 +96,7 @@ router.get('/collections/:key', (req, res, next) => {
 
 router.get('/areas', (req, res) => {
   res.render('areas', { title: res.locals.t.area_guides, areas: areasList(), stats: marketStats(),
-    metaDescription: res.locals.lang === 'ru' ? 'Районы Паттайи для покупки и аренды недвижимости: Джомтьен, Пратамнак, Вонгамат, Наклуа, Восточная Паттайя и другие.' : 'Pattaya districts for buying and renting property: Jomtien, Pratumnak, Wongamat, Na Kluea, East Pattaya and more.' });
+    metaDescription: tr(res.locals.lang, 'Pattaya districts for buying and renting property: Jomtien, Pratumnak, Wongamat, Na Kluea, East Pattaya and more.', 'Районы Паттайи для покупки и аренды недвижимости: Джомтьен, Пратамнак, Вонгамат, Наклуа, Восточная Паттайя и другие.', 'ย่านต่างๆ ในพัทยาสำหรับซื้อและเช่าอสังหาริมทรัพย์: จอมเทียน พระตำหนัก วงศ์อมาตย์ นาเกลือ พัทยาตะวันออก และอื่นๆ') });
 });
 router.get('/areas/:slug', (req, res, next) => {
   const a = db.prepare('SELECT slug FROM areas WHERE slug=?').get(req.params.slug);
@@ -117,14 +117,14 @@ router.get('/property/:slug', (req, res, next) => {
   const projectUnits = project ? db.prepare(`SELECT COUNT(*) n FROM listings WHERE project_id=? AND status='published'`).get(project.id).n : 0;
   const { lang, t, d, u, settings: S } = res.locals;
   const title = res.locals.loc(l, 'title');
-  const areaName = lang === 'ru' ? (l.area_name_ru || l.area_name_en) : l.area_name_en;
+  const areaName = l['area_name_' + lang] || l.area_name_en;
   const rent = l.deal === 'rent';
   const vars = {
     title, ref: l.ref, type: d('type', l.type), area: areaName || 'Pattaya', project: project ? project.name : '',
-    deal: rent ? (lang === 'ru' ? 'в аренду' : 'rent') : (lang === 'ru' ? 'на продажу' : 'sale'),
-    beds: l.type === 'land' ? '' : l.bedrooms ? (lang === 'ru' ? `спален: ${l.bedrooms}` : `${l.bedrooms} bed${l.bedrooms > 1 ? 's' : ''}`) : (lang === 'ru' ? 'студия' : 'studio'),
+    deal: rent ? tr(lang, 'rent', 'в аренду', 'ให้เช่า') : tr(lang, 'sale', 'на продажу', 'ขาย'),
+    beds: l.type === 'land' ? '' : l.bedrooms ? tr(lang, `${l.bedrooms} bed${l.bedrooms > 1 ? 's' : ''}`, `спален: ${l.bedrooms}`, `${l.bedrooms} ห้องนอน`) : tr(lang, 'studio', 'студия', 'สตูดิโอ'),
     size: l.area_sqm ? `${Math.round(l.area_sqm)} m²` : (l.land_sqm ? `${Math.round(l.land_sqm)} m²` : ''),
-    price: rent ? (l.price_rent ? money(l.price_rent, 'THB', S) + (lang === 'ru' ? '/мес' : '/mo') : '') : (l.price_sale ? money(l.price_sale, 'THB', S) : ''),
+    price: rent ? (l.price_rent ? money(l.price_rent, 'THB', S) + tr(lang, '/mo', '/мес', '/เดือน') : '') : (l.price_sale ? money(l.price_sale, 'THB', S) : ''),
     excerpt: SEO.plain(res.locals.loc(l, 'description'), 120),
   };
   const seg = rent ? '/rent' : '/buy';
@@ -135,12 +135,12 @@ router.get('/property/:slug', (req, res, next) => {
     title: SEO.fill(SEO.template('listing_title', lang, S), vars) || `${title} — ${l.ref}`,
     metaDescription: SEO.fill(SEO.template('listing_description', lang, S), vars),
     entitySeo: {
-      title: lang === 'ru' ? l.meta_title_ru : l.meta_title, description: lang === 'ru' ? l.meta_description_ru : l.meta_description,
+      title: lang === 'en' ? l.meta_title : l['meta_title_' + lang], description: lang === 'en' ? l.meta_description : l['meta_description_' + lang],
       h1: l['h1_' + lang], canonical: l.canonical, og_image: l.og_image, schema_json: l.schema_json, noindex: !!l.noindex || l.status === 'draft',
     },
     ld: [SEO.breadcrumbs(crumbs, res.locals.baseUrl)],
     ogType: 'product',
-    ogImage: `/media/og/listing/${l.id}${lang === 'en' ? '' : '-' + lang}.jpg`, // branded preview, src/lib/media.js
+    ogImage: `/media/og/listing/${l.id}${lang === 'ru' ? '-ru' : ''}.jpg`, // branded preview, src/lib/media.js
     l, photos, agent, project, similar, projectUnits, amenities: json(l.amenities),
     ...(LX => ({ history: LX.priceHistory(l), verifiedInfo: LX.verified(l, S), fair: LX.fairPrice(l, S), nearby: LX.nearby(l, S) }))(require('../lib/listing-extras')),
   });
@@ -171,21 +171,21 @@ router.get('/owner/:token', (req, res, next) => {
 // ---------- Projects ----------
 router.get('/projects', (req, res) => {
   const stage = req.query.stage;
-  const projects = db.prepare(`SELECT p.*, a.name_en AS area_name_en, a.name_ru AS area_name_ru,
+  const projects = db.prepare(`SELECT p.*, a.name_en AS area_name_en, a.name_ru AS area_name_ru, a.name_th AS area_name_th,
       (SELECT COUNT(*) FROM listings l WHERE l.project_id=p.id AND l.status='published') AS n,
       (SELECT MIN(price_sale) FROM listings l WHERE l.project_id=p.id AND l.status='published') AS min_price
       FROM projects p LEFT JOIN areas a ON a.id=p.area_id ${stage ? 'WHERE p.stage=@stage' : ''} ORDER BY p.featured DESC, p.name`).all(stage ? { stage } : {});
   res.render('projects', { title: res.locals.t.projects, projects, stage });
 });
 router.get('/projects/:slug', (req, res, next) => {
-  const p = db.prepare(`SELECT p.*, a.name_en AS area_name_en, a.name_ru AS area_name_ru, a.slug AS area_slug FROM projects p LEFT JOIN areas a ON a.id=p.area_id WHERE p.slug=?`).get(req.params.slug);
+  const p = db.prepare(`SELECT p.*, a.name_en AS area_name_en, a.name_ru AS area_name_ru, a.name_th AS area_name_th, a.slug AS area_slug FROM projects p LEFT JOIN areas a ON a.id=p.area_id WHERE p.slug=?`).get(req.params.slug);
   if (!p) return next();
   const units = search({ project: p.slug, per: 60, sort: 'price_asc' });
   const { lang, t, u, settings: S, baseUrl } = res.locals;
-  const areaName = lang === 'ru' ? (p.area_name_ru || p.area_name_en) : p.area_name_en;
+  const areaName = p['area_name_' + lang] || p.area_name_en;
   const vars = { name: p.name, area: areaName || 'Pattaya', developer: p.developer || '', year: p.completion_year || '', units_for_sale: units.total,
     price_from: p.price_from ? money(p.price_from, 'THB', S) : '', excerpt: SEO.plain(res.locals.loc(p, 'description'), 120),
-    price_from_text: p.price_from ? (lang === 'ru' ? `, цены от ${money(p.price_from, 'THB', S)}` : `, prices from ${money(p.price_from, 'THB', S)}`) : '' };
+    price_from_text: p.price_from ? tr(lang, `, prices from ${money(p.price_from, 'THB', S)}`, `, цены от ${money(p.price_from, 'THB', S)}`, ` ราคาเริ่มต้น ${money(p.price_from, 'THB', S)}`) : '' };
   const pageUrl = baseUrl + u('/projects/' + p.slug);
   const ld = [SEO.breadcrumbs([[t.home, u('/')], [t.projects, u('/projects')], [p.name]], baseUrl), {
     '@context': 'https://schema.org', '@type': 'ApartmentComplex', name: p.name, url: pageUrl,
@@ -198,7 +198,7 @@ router.get('/projects/:slug', (req, res, next) => {
     title: SEO.fill(SEO.template('project_title', lang, S), vars) || p.name,
     metaDescription: SEO.fill(SEO.template('project_description', lang, S), vars),
     entitySeo: { title: p['meta_title_' + lang], description: p['meta_description_' + lang], h1: p['h1_' + lang], canonical: p.canonical, og_image: p.og_image, schema_json: p.schema_json, noindex: !!p.noindex },
-    ld, p, units: units.rows, facilities: json(p.facilities), mk: require('../lib/market').stats('project', p.id), city: require('../lib/market').cityStats(), mkName: p.name, ogImage: `/media/og/project/${p.id}${res.locals.lang === 'en' ? '' : '-' + res.locals.lang}.jpg` });
+    ld, p, units: units.rows, facilities: json(p.facilities), mk: require('../lib/market').stats('project', p.id), city: require('../lib/market').cityStats(), mkName: p.name, ogImage: `/media/og/project/${p.id}${res.locals.lang === 'ru' ? '-ru' : ''}.jpg` });
 });
 
 // ---------- Static-ish pages ----------

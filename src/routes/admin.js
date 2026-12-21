@@ -22,6 +22,12 @@ function seoFields(b, titleCols) {
   v.noindex = b.noindex ? 1 : 0;
   return v;
 }
+// Thai (and other added-language) columns: change only when the form sent the field, so older forms / API keep the text
+function sentOnly(b, existing, cols, conv = v => (String(v ?? '').trim() || null)) {
+  const v = {};
+  for (const c of cols) { if (c in b) v[c] = conv(b[c]); else if (existing && c in existing) v[c] = existing[c]; }
+  return v;
+}
 // page moved: 301 from the old URL in every language
 function movedAll(oldPath, newPath, note) {
   try { db.prepare('UPDATE seo_pages SET path=? WHERE path=?').run(newPath, oldPath); } catch {} // keep manual SEO
@@ -42,6 +48,7 @@ function uniqueSlug(table, base, id) {
 }
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 15 * 1024 * 1024, files: 40 } });
 
+router.use(require('./admin-languages').uiLang); // CMS interface language (account menu → Language; Settings → Languages)
 router.use((req, res, next) => {
   Object.assign(res.locals, { lang: 'en', t: T.en, d: (g, k, p) => d(g, k, 'en', p), DICT, me: req.session.user, flash: req.session.flash });
   delete req.session.flash;
@@ -51,19 +58,32 @@ const flash = (req, msg) => { req.session.flash = msg; };
 const analytics = require('../lib/analytics');
 
 // ---------- Auth ----------
-router.use((req, res, next) => { res.locals.loginProviders = oauth.enabledProviders(); next(); });
+router.use((req, res, next) => { res.locals.loginProviders = oauth.loginButtons(); next(); });
+// Brute-force brake: 8 wrong passwords per IP+email in 15 minutes → wait.
+const loginFails = new Map();
+const failKey = (req, email) => `${req.ip}|${email}`;
+const recentFails = k => (loginFails.get(k) || []).filter(t => Date.now() - t < 15 * 60e3);
 router.get('/login', (req, res) => {
+  if (req.session.user) return res.redirect('/admin');
   const error = req.session.loginError || null, notice = req.session.loginNotice || null;
   delete req.session.loginError; delete req.session.loginNotice;
-  res.render('admin/login', { title: 'Login', error, notice });
+  res.render('admin/login', { title: 'Login', error, notice, email: '' });
 });
 // brute force: 10 failed passwords or 2FA codes per IP → 15 min pause (covers /login/2fa too)
 router.use('/login', require('../lib/security').loginLimiter());
 router.post('/login', (req, res) => {
-  const u = db.prepare('SELECT * FROM users WHERE email=? AND active=1').get(String(req.body.email || '').toLowerCase().trim());
+  const email = String(req.body.email || '').toLowerCase().trim();
+  const k = failKey(req, email), fails = recentFails(k);
+  const fail = (status, error, kevin) => res.status(status).render('admin/login', { title: 'Login', error, kevin, notice: null, email, remember: !!req.body.remember });
+  if (fails.length >= 8) return fail(429, 'Too many wrong passwords. Wait 15 minutes or reset your password.');
+  const u = db.prepare('SELECT * FROM users WHERE email=? AND active=1').get(email);
   if (!u || !bcrypt.compareSync(String(req.body.password || ''), u.password_hash)) {
-    return res.status(401).render('admin/login', { title: 'Login', error: 'Wrong email or password' });
+    fails.push(Date.now()); loginFails.set(k, fails);
+    if (loginFails.size > 5000) loginFails.clear();
+    return fail(401, 'Wrong email or password', true); // easter egg line under the error (user's wish)
   }
+  loginFails.delete(k);
+  req.loginRemember = !!req.body.remember;
   security.completeLogin(req, res, u); // asks for the 2FA code when it is on
 });
 router.use(security.login); // /login/2fa
@@ -71,7 +91,12 @@ router.use(require('./admin-users').invite); // /invite/:token — accept an inv
 // Sign in / sign up with Google, LINE, Microsoft (see src/lib/oauth.js)
 router.get('/auth/:provider', (req, res) => {
   const url = oauth.startUrl(req, req.params.provider);
-  if (!url) return res.redirect('/admin/login');
+  if (!url) {
+    const p = oauth.provider(req.params.provider);
+    if (p) req.session.loginError = `${p.label} sign-in isn't switched on yet. An admin turns it on in Users → Sign-in options.`;
+    return res.redirect('/admin/login');
+  }
+  req.session.loginRemember = req.query.remember === '1';
   req.session.save(() => res.redirect(url));
 });
 router.get('/auth/:provider/callback', async (req, res) => {
@@ -103,7 +128,7 @@ router.use((req, res, next) => {
   if (!req.session.user) return res.redirect('/admin/login');
   res.locals.me = req.session.user;
   // auto sign-out after inactivity: Settings → General → "Keep me signed in" (rolling)
-  const hrs = Math.min(720, Math.max(1, parseInt(getSettings().session_hours, 10) || 12));
+  const hrs = req.session.remember ? 720 : Math.min(720, Math.max(1, parseInt(getSettings().session_hours, 10) || 12));
   req.session.cookie.maxAge = hrs * 3600 * 1000;
   res.locals.newLeads = db.prepare(`SELECT COUNT(*) n FROM leads WHERE status='new'`).get().n;
   next();
@@ -144,6 +169,7 @@ router.use((req, res, next) => { res.locals.aiCopilot = copilotOk(req.perms) ? r
 router.post('/ai/chat', (req, res, next) => copilotOk(req.perms) ? next() : res.status(403).json({ ok: false, error: 'Your role has no access to the CMS assistant. Ask an administrator.' }));
 router.use('/ai', require('./admin-ai'));
 router.use('/setup', need('settings'), require('./admin-setup'));
+router.use(require('./admin-languages').router); // /lang (own choice), /languages (rights: settings), /ai-translate (form suggestions)
 // saved searches, alert channels, PDF brochure, calculators — buyer contacts, so only people who see all leads
 router.use('/buyers', needScope('leads', 'all'), require('./admin-buyers'));
 const adminOnly = need('settings');
@@ -259,6 +285,7 @@ router.post('/listings/save', upload.array('photos', 40), async (req, res) => {
     featured: b.featured ? 1 : 0, hot: b.hot ? 1 : 0, exclusive: b.exclusive ? 1 : 0,
     rental_yield: toFloat(b.rental_yield),
     ...seoFields(b, ['meta_title', 'meta_description', 'meta_title_ru', 'meta_description_ru']),
+    ...sentOnly(b, existing, ['meta_title_th', 'meta_description_th', 'h1_th']),
     owner_name: b.owner_name || null, owner_phone: b.owner_phone || null, internal_note: b.internal_note || null,
   };
   // auto yield if both prices known
@@ -368,6 +395,7 @@ router.post('/projects/save', upload.single('cover'), async (req, res) => {
     description_en: b.description_en || null, description_ru: b.description_ru || null,
     lat: toFloat(b.lat), lng: toFloat(b.lng), featured: b.featured ? 1 : 0,
     ...seoFields(b, ['meta_title_en', 'meta_title_ru', 'meta_description_en', 'meta_description_ru']),
+    ...sentOnly(b, id ? db.prepare('SELECT description_th, meta_title_th, meta_description_th, h1_th FROM projects WHERE id=?').get(id) : null, ['description_th', 'meta_title_th', 'meta_description_th', 'h1_th']),
     updated_at: new Date().toISOString().slice(0, 19).replace('T', ' '),
   };
   v.slug = uniqueSlug('projects', v.slug, id);
@@ -396,6 +424,8 @@ router.post('/areas/save', (req, res) => {
   const b = req.body, id = toInt(b.id);
   const old = id ? db.prepare('SELECT slug FROM areas WHERE id=?').get(id) : null;
   const v = { name_en: b.name_en, name_ru: b.name_ru || null, slug: slugify(b.slug || b.name_en), intro_en: b.intro_en || null, intro_ru: b.intro_ru || null, seo_en: b.seo_en || null, seo_ru: b.seo_ru || null, faq_en: parseFaq(b.faq_en), faq_ru: parseFaq(b.faq_ru), lat: toFloat(b.lat), lng: toFloat(b.lng), sort: toInt(b.sort) || 0 };
+  const prevTh = id ? db.prepare('SELECT name_th, intro_th, seo_th, faq_th FROM areas WHERE id=?').get(id) : null;
+  Object.assign(v, sentOnly(b, prevTh, ['name_th', 'intro_th', 'seo_th']), sentOnly(b, prevTh, ['faq_th'], parseFaq));
   v.slug = uniqueSlug('areas', v.slug, id);
   if (old && old.slug !== v.slug) {
     for (const seg of ['/buy', '/rent']) {

@@ -4,7 +4,7 @@
   <span class="glow a"></span><span class="glow b"></span><span class="gridbg"></span>
   <div class="w">
     <div class="crumbs"><a href="<%= u('/') %>"><%= t.home %></a><%- icon('right') %><%= t.projects %></div>
-    <h1 class="h1"><% if (seo.h1) { %><%= seo.h1 %><% } else { %><%- R ? 'Новостройки <em>и проекты</em> Паттайи' : 'New developments <em>& condo projects</em> in Pattaya' %><% } %></h1>
+    <h1 class="h1"><% if (seo.h1) { %><%= seo.h1 %><% } else { %><%- tr('New developments <em>& condo projects</em> in Pattaya', 'Новостройки <em>и проекты</em> Паттайи', 'โครงการใหม่ <em>และคอนโด</em> ในพัทยา') %><% } %></h1>
     <p class="lead"><%= R ? 'Цены от застройщика, рассрочка и квоты для иностранцев. Сравним проекты и покажем на месте.' : 'Developer prices, payment plans and foreign quota. We compare projects and show them on site.' %></p>
     <div class="tabs-row">
       <a class="<%= !stage?'on':'' %>" href="<%= u('/projects') %>"><%= t.any %> · <%= projects.length %></a>
@@ -17,8 +17,8 @@
   <a class="pc r" href="<%= u('/projects/' + p.slug) %>">
     <div class="pc-img"><img src="<%= img(p.cover) %>" alt="<%= p.name %>" loading="lazy"><span class="bdg"><%= t['stage_' + p.stage] %><%= p.completion_year ? ' · ' + p.completion_year : '' %></span></div>
     <div class="pc-b"><h3><%= p.name %></h3>
-      <span class="muted small"><%- icon('pin') %> <%= R ? (p.area_name_ru||p.area_name_en) : p.area_name_en %><%= p.developer ? ' · ' + p.developer : '' %></span>
-      <div class="pc-meta"><span><% if (p.min_price || p.price_from) { %><%= t.from %> <b><%= money(p.min_price || p.price_from, {short:true}) %></b><% } %></span><span class="muted"><%= p.n ? p.n + (R?' в продаже':' available') : '' %></span></div>
+      <span class="muted small"><%- icon('pin') %> <%= (p['area_name_' + lang] || p.area_name_en) %><%= p.developer ? ' · ' + p.developer : '' %></span>
+      <div class="pc-meta"><span><% if (p.min_price || p.price_from) { %><%= t.from %> <b><%= money(p.min_price || p.price_from, {short:true}) %></b><% } %></span><span class="muted"><%= p.n ? p.n + tr(' available', ' в продаже', ' ยูนิตว่าง') : '' %></span></div>
     </div>
   </a>
   <% } %>

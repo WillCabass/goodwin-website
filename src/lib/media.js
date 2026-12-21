@@ -134,7 +134,7 @@ async function ogProject(id, lang = 'en') {
   const stage = { ready: R ? 'Готов' : 'Ready', under_construction: R ? 'Строится' : 'Under construction', off_plan: R ? 'Off-plan' : 'Off-plan' }[p.stage] || '';
   const data = {
     title: p.name, kicker: R ? 'Новостройка · Паттайя' : 'Development · Pattaya',
-    facts: [(R ? p.name_ru || p.name_en : p.name_en) || 'Pattaya', stage, p.completion_year, n.n ? `${n.n} ${R ? 'в продаже' : n.n === 1 ? 'unit listed' : 'units listed'}` : ''].filter(Boolean).join(' · '),
+    facts: [((p['name_' + lang] || p.name_en)) || 'Pattaya', stage, p.completion_year, n.n ? `${n.n} ${R ? 'в продаже' : n.n === 1 ? 'unit listed' : 'units listed'}` : ''].filter(Boolean).join(' · '),
     price: from ? (R ? 'от ' : 'from ') + money(from, 'THB', getSettings()) : '', badge: '',
   };
   return cached(`og:p:${JSON.stringify(data)}:${p.cover}:v2`, () => compose(p.cover, overlaySvg(data)));

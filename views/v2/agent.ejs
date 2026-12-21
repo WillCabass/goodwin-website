@@ -9,7 +9,7 @@
       <img src="<%= img(a.photo) %>" alt="<%= a.name %>">
       <div>
         <h1 class="h1"><%= seo.h1 || a.name %></h1>
-        <p class="lead" style="margin:6px 0 12px"><%= (R ? a.title_ru : a.title_en) || (R ? 'Агент по недвижимости' : 'Property agent') %> · <%= settings.company_name %></p>
+        <p class="lead" style="margin:6px 0 12px"><%= ((a['title_' + lang] || a.title_en)) || (R ? 'Агент по недвижимости' : 'Property agent') %> · <%= settings.company_name %></p>
         <div class="ag-stats">
           <% if (a.languages) { %><span><%- icon('globe') %> <%= a.languages %></span><% } %>
           <span><%- icon('home') %> <%= listings.total %> <%= R ? 'объектов' : 'listings' %></span>

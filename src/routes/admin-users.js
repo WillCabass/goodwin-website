@@ -19,9 +19,9 @@ const validEmail = e => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e);
 const origin = req => new URL(oauth.redirectUri(req, 'x')).origin;
 
 // New one-time link; only its hash is stored, so the link itself is shown once.
-function newInvite(userId, byId) {
+function newInvite(userId, byId, ttl = `+${INVITE_DAYS} days`) {
   const token = crypto.randomBytes(24).toString('base64url');
-  db.prepare(`UPDATE users SET invite_hash=?, invite_expires=datetime('now', '+${INVITE_DAYS} days'), invited_by=? WHERE id=?`).run(hash(token), byId, userId);
+  db.prepare(`UPDATE users SET invite_hash=?, invite_expires=datetime('now', ?), invited_by=? WHERE id=?`).run(hash(token), ttl, byId, userId);
   return token;
 }
 function inviteMessage(req, u, token) {
@@ -43,7 +43,7 @@ function findInvite(token) {
   if (u.invite_expires && u.invite_expires < db.prepare(`SELECT datetime('now') t`).get().t) return { error: 'This invitation link has expired. Ask your administrator to send a new one.' };
   return { u };
 }
-const renderInvite = (res, data) => res.render('admin/invite', { title: 'Join the team', company: getSettings().company_name || '', error: null, u: null, ...data });
+const renderInvite = (res, data) => res.render('admin/invite', { title: data.u && data.u.last_login_at ? 'New password' : 'Join the team', company: getSettings().company_name || '', error: null, u: null, ...data });
 invite.get('/invite/:token', (req, res) => {
   const { u, error } = findInvite(req.params.token);
   renderInvite(res.status(u ? 200 : 410), { u, error, token: req.params.token });
@@ -58,6 +58,46 @@ invite.post('/invite/:token', (req, res) => {
   db.prepare(`UPDATE users SET name=?, password_hash=?, password_changed_at=datetime('now'), invite_hash=NULL, invite_expires=NULL WHERE id=?`).run(name, bcrypt.hashSync(pw, 10), u.id);
   security.completeLogin(req, res, getUser(u.id));
 });
+
+// ---------- Forgot password (login page) ----------
+// Emails a one-hour link to the same "set your password" page as invitations. Needs SMTP
+// (Buyers → Channels → Email). Always answers the same way, so nobody can test which emails exist.
+const RESET_TTL = '+1 hour';
+const resetHits = new Map(); // ip -> [times]
+function resetLimited(ip) {
+  const now = Date.now(), list = (resetHits.get(ip) || []).filter(t => now - t < 15 * 60e3);
+  list.push(now); resetHits.set(ip, list);
+  if (resetHits.size > 5000) resetHits.clear();
+  return list.length > 5;
+}
+const mailReady = () => { const s = getSettings(); return !!(s.smtp_host && s.smtp_from); };
+invite.get('/login/forgot', (req, res) => {
+  res.render('v2/admin/login-forgot', { title: 'Reset password', canMail: mailReady(), sent: false, email: String(req.query.email || ''), error: null });
+});
+invite.post('/login/forgot', (req, res) => {
+  const email = String(req.body.email || '').toLowerCase().trim();
+  const view = extra => res.render('v2/admin/login-forgot', { title: 'Reset password', canMail: mailReady(), email, error: null, sent: false, ...extra });
+  if (!mailReady()) return view({});
+  if (!validEmail(email)) return view({ error: 'Enter the email you use to sign in.' });
+  if (resetLimited(req.ip)) return view({ error: 'Too many requests. Wait 15 minutes and try again.' });
+  const u = db.prepare('SELECT * FROM users WHERE email=? AND active=1').get(email);
+  if (u) {
+    try {
+      const token = newInvite(u.id, u.invited_by || null, RESET_TTL);
+      const link = `${origin(req)}/admin/invite/${token}`;
+      const company = getSettings().company_name || 'CMS';
+      const { transport, from } = require('../lib/alerts').mailer();
+      // not awaited: the answer takes the same time whether the email exists or not
+      transport.sendMail({
+        from, to: u.email, subject: `Reset your ${company} CMS password`,
+        text: `Hi ${u.name},\n\nSomeone (hopefully you) asked to reset the password for ${u.email}.\nOpen this link within 1 hour to choose a new password:\n${link}\n\nIf it wasn't you, ignore this email: your password stays the same.`,
+        html: `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#111;max-width:520px"><p>Hi ${escHtml(u.name)},</p><p>Someone (hopefully you) asked to reset the password for <b>${escHtml(u.email)}</b>.</p><p><a href="${escHtml(link)}" style="display:inline-block;background:#111;color:#fff;padding:12px 22px;border-radius:10px;text-decoration:none;font-weight:bold">Choose a new password</a></p><p style="color:#777;font-size:13px">The link works for 1 hour. If it wasn't you, ignore this email: your password stays the same.</p></div>`,
+      }).catch(e => console.error('password reset email failed:', e.message));
+    } catch (e) { console.error('password reset email failed:', e.message); }
+  }
+  view({ sent: true });
+});
+const escHtml = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // ---------- Users ----------
 const router = express.Router();

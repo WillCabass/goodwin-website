@@ -28,9 +28,10 @@
       <button type="button" class="ava" data-me-btn title="<%= me.name %>" aria-haspopup="true"><%= (me.name || '?').split(' ').map(x => x[0]).join('').slice(0,2).toUpperCase() %></button>
       <div class="me-menu" data-me-menu hidden>
         <div class="me-h"><b><%= me.name %></b><span><%= me.email %> · <%= typeof roleName !== 'undefined' ? roleName : me.role %></span></div>
-        <% if (CAN('settings')) { %><a href="/admin/settings#general"><%- icon('settings') %> General settings</a><% } %>
+        <% if (CAN('settings')) { %><a href="/admin/settings#general"><%- icon('settings') %> General settings</a><a href="/admin/languages"><%- icon('globe') %> Languages</a><% } %>
         <% if (CAN('team')) { %><a href="/admin/users?edit=<%= me.id %>"><%- icon('users') %> My profile</a><% } %>
         <a href="/admin/security"><%- icon('shield') %> Security · password & 2FA</a>
+        <form class="me-row" method="post" action="/admin/lang"><span>Language</span><span class="me-seg"><% for (const l of (locals.ADMIN_LANGS || ['en'])) { %><button name="lang" value="<%= l %>" class="<%= locals.uiLang === l ? 'on' : '' %>" title="<%= LANG_META[l].native %>" translate="no"><%= l.toUpperCase() %></button><% } %></span></form>
         <div class="me-row"><span>Theme</span><span class="me-seg" data-theme-seg><button type="button" data-v="light">Light</button><button type="button" data-v="dark">Dark</button><button type="button" data-v="auto">Auto</button></span></div>
         <a href="/admin/app"><%- icon('phone') %> Mobile app <span class="soon">Soon</span></a>
         <a href="/admin/support"><%- icon('chat') %> Help &amp; support</a>

@@ -80,7 +80,7 @@ const VIEWPORTS = { desktop: { width: 1366, height: 860 }, phone: { width: 390, 
       await adm.goto(base + '/admin/login');
       await adm.fill('input[name=email]', 'admin@goodwin.local');
       await adm.fill('input[name=password]', 'goodwin2026');
-      await Promise.all([adm.waitForNavigation(), adm.click('form.login-box button, form[method=post] button')]);
+      await Promise.all([adm.waitForNavigation(), adm.click('form[method=post] button[type=submit]')]);
       if (!/\/admin(\/|$)/.test(new URL(adm.url()).pathname) || /login/.test(adm.url())) errors.push('admin: sign-in through the form failed: ' + adm.url());
       for (const p of ['/admin', '/admin/listings', '/admin/leads', '/admin/settings']) { await adm.goto(base + p); await adm.waitForTimeout(200); }
       await ctx.close();
