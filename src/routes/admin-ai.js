@@ -8,7 +8,7 @@ const { livePreview, kindOf } = require('./admin-seo');
 const GUIDE = require('../content/setup-guide');
 
 const router = express.Router();
-const adminOnly = (req, res, next) => req.session.user.role === 'admin' ? next() : res.status(403).send('Admins only');
+const adminOnly = require('../lib/perms').need('ai'); // Admin → Users → Roles & rights → “AI settings”
 const flash = (req, msg) => { req.session.flash = msg; };
 const langPath = (l, p) => (l === 'en' ? p : '/' + l + (p === '/' ? '' : p));
 const guide = id => GUIDE.find(g => g.id === id);
@@ -174,15 +174,48 @@ router.post('/describe', express.json({ limit: '1mb' }), async (req, res) => {
   } catch (e) { res.status(e.status && e.status < 600 ? e.status : 500).json({ ok: false, error: e.message }); }
 });
 
+// ---------- AI: one-button autofill of a new listing (title / pasted text / photos → all fields) ----------
+// Returns values for the form only; the client fills empty fields (or all, if asked). Nothing is saved here.
+router.post('/autofill', express.json({ limit: '12mb' }), async (req, res) => {
+  try {
+    const b = req.body || {};
+    const f = b.form || {};
+    const text = String(b.text || '').slice(0, 8000).trim();
+    const images = [].concat(b.images || []).slice(0, 4).map(String)
+      .map(u => /^data:(image\/(?:jpeg|png|webp|gif));base64,(.+)$/.exec(u)).filter(Boolean)
+      .map(m => ({ media_type: m[1], data: m[2] })).filter(i => i.data.length < 3e6);
+    if (!text && !f.title_en && !images.length) throw Object.assign(new Error('Write a title or paste any text about the property (or add photos) first'), { status: 400 });
+    const areas = db.prepare('SELECT id, name_en FROM areas ORDER BY name_en').all();
+    const projects = db.prepare('SELECT id, name FROM projects').all();
+    const facts = describeFacts(f);
+    const filled = Object.fromEntries(Object.entries(facts).filter(([k, v]) => v !== undefined && !(Array.isArray(v) && !v.length) && k !== 'city' && k !== 'agent_notes'));
+    const opts = { types: Object.keys(DICT.type), views: Object.keys(DICT.view), furnished: Object.keys(DICT.furnished), ownership: Object.keys(DICT.ownership), amenities: Object.keys(DICT.amenity), areas: areas.map(a => a.name_en) };
+    const r = await ai.autofillListing({ city: 'Pattaya, Thailand', text_from_agent: text || undefined, agent_notes: f.ai_notes || undefined, filled_fields: filled,
+      amenity_names: Object.fromEntries(opts.amenities.map(k => [k, DICT.amenity[k].en])) }, opts, images);
+    // names → ids
+    const norm = v => String(v || '').toLowerCase().replace(/[^a-z0-9а-яё]+/g, ' ').trim();
+    const area = r.area && areas.find(a => norm(a.name_en) === norm(r.area));
+    let project = null;
+    if (r.project) {
+      const n = norm(r.project);
+      project = projects.find(p => norm(p.name) === n) || projects.filter(p => norm(p.name).length > 4 && (n.includes(norm(p.name)) || norm(p.name).includes(n))).sort((a, b) => b.name.length - a.name.length)[0] || null;
+    }
+    const out = { ...r, area_id: area ? area.id : null, area_name: area ? area.name_en : null, project_id: project ? project.id : null, project_name: project ? project.name : null,
+      slug: r.title_en ? require('../lib/util').slugify(r.title_en) : null };
+    delete out.area; delete out.project;
+    res.json({ ok: true, ...out });
+  } catch (e) { res.status(e.status && e.status < 600 ? e.status : 500).json({ ok: false, error: e.message }); }
+});
+
 // ---------- AI: draft reply to a lead (UI: lead card in CRM; fallback page /admin/ai/reply?lead=ID) ----------
 const STATUS_TXT = { published: 'available', reserved: 'reserved', sold: 'sold', rented: 'rented out', draft: 'not published' };
 function listingBrief(l, base) {
   return { id: l.id, ref: l.ref, title: l.title_en, title_ru: l.title_ru || undefined, deal: l.deal, type: l.type, bedrooms: l.bedrooms, size_sqm: l.area_sqm,
     price_thb: l.price_sale || undefined, rent_thb_month: l.price_rent || undefined, area: l.area_en, status: STATUS_TXT[l.status] || l.status, url: base + '/property/' + l.slug };
 }
-function replyContext(leadId, base, channel, tone) {
+function replyContext(leadId, base, channel, tone, req) {
   const lead = db.prepare('SELECT * FROM leads WHERE id=?').get(leadId);
-  if (!lead) throw Object.assign(new Error('Lead not found'), { status: 404 });
+  if (!lead || (req && !require('../lib/perms').canSeeLead(req.perms, req.me, lead))) throw Object.assign(new Error('Lead not found'), { status: 404 });
   const q = `SELECT l.*, a.name_en AS area_en FROM listings l LEFT JOIN areas a ON a.id=l.area_id`;
   const listing = lead.listing_id ? db.prepare(q + ' WHERE l.id=?').get(lead.listing_id) : null;
   let similar = [];
@@ -211,7 +244,7 @@ async function leadReply(req) {
   const channel = ['whatsapp', 'line', 'telegram', 'email', 'sms'].includes(b.channel) ? b.channel
     : /line/i.test(m) ? 'line' : /telegram/i.test(m) ? 'telegram' : !ld.phone && ld.email ? 'email' : 'whatsapp';
   const tone = ['friendly', 'formal', 'short'].includes(b.tone) ? b.tone : 'friendly';
-  const { lead, ctx } = replyContext(parseInt(b.lead_id || b.lead, 10), res_base(req), channel, tone === 'short' ? 'friendly, very short (max 60 words)' : tone);
+  const { lead, ctx } = replyContext(parseInt(b.lead_id || b.lead, 10), res_base(req), channel, tone === 'short' ? 'friendly, very short (max 60 words)' : tone, req);
   const out = await ai.leadReply(ctx);
   const byRef = new Map(ctx.similar.concat(ctx.listing ? [ctx.listing] : []).map(x => [String(x.ref), x]));
   const suggested = (out.suggested_refs || []).map(r => byRef.get(String(r))).filter(Boolean);
@@ -227,7 +260,7 @@ router.post('/lead-reply', express.json(), async (req, res) => {
 });
 router.get('/reply', async (req, res) => {
   const lead = db.prepare('SELECT * FROM leads WHERE id=?').get(req.query.lead);
-  if (!lead) return res.status(404).send('Lead not found');
+  if (!lead || !require('../lib/perms').canSeeLead(req.perms, req.me, lead)) return res.status(404).send('Lead not found');
   let r = null, error = null;
   if (req.query.go) { try { r = await leadReply(req); } catch (e) { error = e.message; } }
   res.render('admin/ai-reply', { title: 'Leads', lead, r, error, q: req.query, aiOn: ai.enabled() });

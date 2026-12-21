@@ -1,0 +1,90 @@
+<%- include('_head', { section: 'listings' }) %>
+<%
+  const c = st.config;
+  const n = (v) => Number(v || 0).toLocaleString('en-US');
+  const ACT = { new: 'New', updated: 'Updated', hidden: 'Hidden (gone from realgoodwin.com)', back: 'Back on realgoodwin.com', kept: 'Kept your edits' };
+  const FIELD = { price_sale: 'sale price', price_rent: 'rent price', status: 'status', title_en: 'title EN', title_ru: 'title RU', description_en: 'description EN', description_ru: 'description RU', photos: 'photos', bedrooms: 'bedrooms', bathrooms: 'bathrooms', area_sqm: 'size', land_sqm: 'land', floor: 'floor', deal: 'sale/rent', type: 'type', amenities: 'amenities', view: 'view', area_id: 'area', project_id: 'project', ownership: 'ownership', meta_description: 'meta description', internal_note: 'private note' };
+  const fl = (a) => (a || []).map(f => FIELD[f] || f.replace(/_/g, ' ')).join(', ');
+  const summary = (s) => [s.listings_new && `${n(s.listings_new)} new`, s.listings_updated && `${n(s.listings_updated)} updated`, s.listings_hidden && `${n(s.listings_hidden)} hidden`, s.listings_back && `${n(s.listings_back)} back`, s.kept_edits && `${n(s.kept_edits)} of your edits kept`].filter(Boolean).join(' · ') || 'no changes';
+%>
+<div class="phd">
+  <div><h1>Sync with realgoodwin.com</h1><p>Once a day the CMS reads the old website and brings new and changed listings here. Your own edits in the CMS are never overwritten.</p></div>
+  <div class="acts">
+    <a class="btn ghost" href="/admin/listings"><%- icon('home') %> Listings</a>
+    <form method="post" action="/admin/sync/run" style="display:inline"><button class="btn acc" <%= st.running ? 'disabled' : '' %>><%- icon('download') %> <%= st.running ? 'Syncing…' : 'Sync now' %></button></form>
+  </div>
+</div>
+
+<% if (st.running) { %>
+<div class="box" style="margin-bottom:28px" data-sync-running><b>Sync is running</b> · <%= st.running.phase %> · <%= st.running.seconds %> s. You can leave this page, the sync continues on the server.</div>
+<script>setTimeout(function poll(){fetch('/admin/sync/status.json').then(r=>r.json()).then(j=>{if(!j.running)location.reload();else setTimeout(poll,5000)}).catch(()=>setTimeout(poll,10000))},5000)</script>
+<% } %>
+<% if (c.envOff) { %><div class="box warn" style="margin-bottom:28px">The daily sync is turned off on the server (environment variable <code>RG_SYNC=0</code>). “Sync now” still works.</div><% } %>
+
+<div class="cols even">
+<div>
+  <section class="blk"><div class="blk-h"><h2>Status</h2><span class="st <%= c.enabled ? 'st-published' : 'st-draft' %>"><%= c.enabled ? 'Daily sync on' : 'Daily sync off' %></span></div>
+    <div class="rows">
+      <div class="row"><div class="tt"><h3>Last successful sync</h3><div class="meta"><span><%= st.lastOk ? fmtDate(st.lastOk) : 'never yet' %></span></div></div></div>
+      <div class="row"><div class="tt"><h3>Next automatic sync</h3><div class="meta"><span><%= !c.enabled ? 'off' : `${st.nextRun.today ? 'today' : 'tomorrow'} after ${String(c.hour).padStart(2, '0')}:00 (${c.timezone})` %></span></div></div></div>
+      <div class="row"><div class="tt"><h3>Listings linked to realgoodwin.com</h3><div class="meta"><span><%= n(st.tracked) %></span></div></div></div>
+      <div class="row"><div class="tt"><h3>Photos still on the old site’s server</h3><div class="meta"><span><%= n(st.remotePhotos) %><%= st.remotePhotos ? ' · they are being copied to our disk in the background' : ' · all photos are on our disk' %></span></div></div></div>
+    </div>
+  </section>
+
+  <section class="blk"><div class="blk-h"><h2>Schedule</h2></div>
+    <form method="post" action="/admin/sync/settings" class="f">
+      <label><span class="lb">Daily sync</span><select name="mode">
+        <option value="auto" <%= c.mode === 'auto' ? 'selected' : '' %>>Automatic — on when listings were imported from realgoodwin.com</option>
+        <option value="on" <%= c.mode === 'on' ? 'selected' : '' %>>On</option>
+        <option value="off" <%= c.mode === 'off' ? 'selected' : '' %>>Off</option>
+      </select></label>
+      <label><span class="lb">Time of day</span><select name="hour"><% for (let h = 0; h < 24; h++) { %><option value="<%= h %>" <%= h === c.hour ? 'selected' : '' %>><%= String(h).padStart(2, '0') %>:00</option><% } %></select>
+        <span class="help">In the site time zone (<%= c.timezone %>, change it in Settings → General). Night hours are best: fewer visitors.</span></label>
+      <p><button class="btn acc">Save</button></p>
+    </form>
+  </section>
+</div>
+<div>
+  <section class="blk"><div class="blk-h"><h2>What the sync does</h2></div>
+    <ol class="steps">
+      <li><b>New listing on realgoodwin.com</b> → it appears here as Published, with photos.</li>
+      <li><b>Price, text, photos or details changed there</b> → updated here, but only the fields you have not changed in the CMS.</li>
+      <li><b>Marked “not available” there</b> → Sold (or Rented) here, and it disappears from search.</li>
+      <li><b>Removed from realgoodwin.com</b> → hidden here (status Draft). If it comes back, it is published again.</li>
+      <li><b>You edited something in the CMS</b> → your version stays. Example: you changed the price → the sync never touches that price again.</li>
+    </ol>
+    <p class="muted small">Photos are replaced only if you did not add, delete or re-order photos of that listing. Listings you created yourself are never touched. A listing you deleted is not brought back. If the old site is down or shows far fewer listings than usual, the sync stops and changes nothing.</p>
+  </section>
+</div>
+</div>
+
+<% if (run) { %>
+<section class="blk" id="run"><div class="blk-h"><h2>Run #<%= run.id %> · <%= fmtDate(run.started_at) %></h2><a class="btn ghost sm" href="/admin/sync">Close</a></div>
+  <% if (run.error) { %><div class="box warn" style="margin-bottom:16px"><%= run.error %></div><% } %>
+  <% if (!run.changes.length) { %><p class="muted">No changes.</p><% } else { %>
+  <table class="ltbl"><tr><th>What</th><th>Listing</th><th>Details</th></tr>
+    <% for (const ch of run.changes) { %><tr>
+      <td><%= ACT[ch.action] || ch.action %><%= ch.kind === 'project' ? ' project' : '' %></td>
+      <td><% if (ch.id) { %><a href="/admin/<%= ch.kind === 'project' ? 'projects' : 'listings' %>/<%= ch.id %>"><%= ch.ref ? ch.ref + ' · ' : '' %><%= ch.title || ch.name %></a><% } else { %><%= ch.ref || ch.name %><% } %></td>
+      <td class="muted small"><%= ch.fields && ch.fields.length ? 'changed: ' + fl(ch.fields) : '' %><%= ch.kept && ch.kept.length ? (ch.fields && ch.fields.length ? ' · ' : '') + 'kept your: ' + fl(ch.kept) : '' %></td>
+    </tr><% } %>
+  </table>
+  <% if (run.changes.length >= 300) { %><p class="muted small">Only the first 300 changes are listed.</p><% } %>
+  <% } %>
+</section>
+<% } %>
+
+<section class="blk"><div class="blk-h"><h2>History</h2></div>
+  <% if (!st.runs.length) { %><p class="muted">No syncs yet. Press “Sync now” to run the first one, it takes 3–5 minutes.</p><% } else { %>
+  <table class="ltbl"><tr><th>When</th><th>How</th><th>Result</th><th>Changes</th><th></th></tr>
+    <% for (const r of st.runs) { %><tr>
+      <td><%= fmtDate(r.started_at) %></td>
+      <td><%= r.trigger === 'daily' ? 'Daily' : r.trigger === 'manual' ? 'Sync now' : r.trigger === 'cli' ? 'Command line' : r.trigger %></td>
+      <td><span class="st <%= r.status === 'ok' ? 'st-published' : r.status === 'running' ? 'st-reserved' : 'st-lost' %>"><%= r.status === 'ok' ? 'OK' : r.status === 'running' ? 'Running' : 'Error' %></span></td>
+      <td class="small"><%= r.status === 'error' ? r.error : summary(r.stats) %></td>
+      <td><% if (r.status !== 'running') { %><a href="/admin/sync?run=<%= r.id %>#run">Details</a><% } %></td>
+    </tr><% } %>
+  </table><% } %>
+</section>
+<%- include('_foot') %>

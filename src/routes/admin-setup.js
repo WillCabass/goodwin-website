@@ -14,7 +14,8 @@ function status(s) {
     basics: !!(s.company_name && s.phone && (s.whatsapp || s.line_id) && s.email),
     indexing: !process.env.NOINDEX && !!process.env.BASE_URL,
     gsc: !!(s.gsc_refresh_token && s.gsc_last_submit),
-    yandex: !!s.yandex_verification,
+    yandex: !!(s.yw_last_submit || s.yandex_verification),
+    domain: s.seo_main_host === '1' || null,
     bing: null,
     analytics,
     ai: ai.enabled(),
@@ -36,7 +37,7 @@ router.get('/', (req, res) => {
   res.render('admin/setup', { title: 'Setup', items, doneCount: required.filter(i => i.done).length, total: required.length });
 });
 router.post('/mark', (req, res) => {
-  if (req.session.user.role !== 'admin') return res.status(403).send('Admins only');
+  // mounted behind need('settings') in admin.js
   const s = getSettings(), man = manual(s);
   const id = String(req.body.id || '');
   if (GUIDE.some(g => g.id === id)) { man[id] = req.body.done === '1'; setSetting('setup_done', JSON.stringify(man)); }

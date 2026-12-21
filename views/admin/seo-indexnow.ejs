@@ -1,0 +1,33 @@
+<%- include('_head') %>
+<%- include('_seo-tabs') %>
+<div class="cols wide2">
+<section>
+  <div class="card lform"><h2>IndexNow</h2>
+    <p class="small"><span class="hl-en">When you publish or change a listing or project, the site tells <b>Yandex, Bing</b> (and Seznam, Naver) right away — new listings get into search in hours instead of days.</span><span class="hl-ru">Когда вы публикуете или меняете объект или проект, сайт сразу сообщает об этом <b>Яндексу и Bing</b> (а также Seznam, Naver) — новые объекты попадают в поиск за часы, а не за дни.</span></p>
+    <% if (on) { %>
+      <p class="status-line ok">✅ <span class="hl-en">On</span><span class="hl-ru">Включено</span></p>
+      <p class="small">Key file: <a href="/<%= key %>.txt" target="_blank">/<%= key %>.txt</a></p>
+      <% if (!live) { %><p class="warn small"><span class="hl-en">This copy of the site is hidden from search (NOINDEX) or BASE_URL is not set — nothing is sent from here. It works on the live site.</span><span class="hl-ru">Эта копия сайта скрыта от поиска (NOINDEX) или не задан BASE_URL — отсюда ничего не отправляется. На рабочем сайте всё заработает.</span></p><% } %>
+      <% if (last) { %><p class="muted small"><span class="hl-en">Last send:</span><span class="hl-ru">Последняя отправка:</span> <%= last.at.replace('T', ' ').slice(0, 16) %> — <%= last.error ? 'error: ' + last.error : last.sent + ' URLs, HTTP ' + last.status %></p><% } %>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <form method="post" onsubmit="return confirm('Send all URLs from sitemap.xml to IndexNow now?')"><input type="hidden" name="action" value="all"><button class="btn" <%= live ? '' : 'disabled' %>>📤 Send all pages now</button></form>
+        <form method="post"><input type="hidden" name="action" value="off"><button class="btn sec">Switch off</button></form>
+      </div>
+    <% } else { %>
+      <p class="status-line warn">○ <span class="hl-en">Off</span><span class="hl-ru">Выключено</span></p>
+      <form method="post"><input type="hidden" name="action" value="on"><button class="btn">Switch on IndexNow</button></form>
+    <% } %>
+    <p class="hint"><span class="hl-en">Google doesn’t use IndexNow — for Google, submit the sitemap in the <a href="/admin/seo/gsc">Google</a> tab.</span><span class="hl-ru">Google не использует IndexNow — для Google отправьте sitemap во вкладке <a href="/admin/seo/gsc">Google</a>.</span></p>
+  </div>
+</section>
+<section>
+  <form method="post" class="card lform"><h2>Bing Webmaster Tools</h2><input type="hidden" name="action" value="bing">
+    <ol class="small hl-en"><li>Open <a href="https://www.bing.com/webmasters" target="_blank">Bing Webmaster Tools</a> and sign in.</li><li>Easiest: <b>Import from Google Search Console</b> — the site and sitemap are copied (connect <a href="/admin/seo/gsc">Google</a> first).</li><li>Or add the site by hand, choose <b>HTML Meta Tag</b> and paste the code below → <b>Save</b> → <b>Verify</b> in Bing.</li></ol>
+    <ol class="small hl-ru"><li>Откройте <a href="https://www.bing.com/webmasters" target="_blank">Bing Webmaster Tools</a> и войдите.</li><li>Проще всего: <b>Import from Google Search Console</b> — сайт и sitemap перенесутся сами (сначала подключите <a href="/admin/seo/gsc">Google</a>).</li><li>Или добавьте сайт вручную, выберите <b>HTML Meta Tag</b> и вставьте код ниже → <b>Save</b> → <b>Verify</b> в Bing.</li></ol>
+    <label>Bing verification code (msvalidate.01)<input name="bing_verification" value="<%= s.bing_verification || '' %>" placeholder="code or the whole <meta> tag"></label>
+    <button class="btn sec">Save</button>
+    <p class="hint"><span class="hl-en">Bing also powers ChatGPT search and Copilot.</span><span class="hl-ru">Данные Bing используются также в поиске ChatGPT и Copilot.</span></p>
+  </form>
+</section>
+</div>
+<%- include('_foot') %>

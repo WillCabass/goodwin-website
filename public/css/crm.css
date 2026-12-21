@@ -106,3 +106,26 @@
 .crm-map select{border:0;border-bottom:1px solid var(--line);background:none;padding:4px 0}
 .crm-hooks tr.off td{opacity:.55}
 @media(max-width:900px){.crm-cols{grid-template-columns:1fr}.crm-dl{grid-template-columns:110px 1fr}}
+
+/* CRM → Telegram */
+.tg-connect{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:flex-end;margin:0 0 16px}
+.tg-for{display:flex;flex-direction:column;gap:6px;min-width:240px}
+.tg-for select{min-width:240px}
+.tg-btns{display:flex;flex-wrap:wrap;gap:8px}
+.tg-wait{flex-basis:100%;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:10px;background:rgba(42,171,238,.08);font-size:14px}
+.tg-wait .spin{width:16px;height:16px;border:2px solid rgba(42,171,238,.3);border-top-color:#2AABEE;border-radius:50%;animation:tgspin .8s linear infinite}
+@keyframes tgspin{to{transform:rotate(360deg)}}
+.tg-chat{border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:0 0 14px;background:var(--card,#fff)}
+.tg-chat.off{opacity:.6}
+.tg-chat.new{box-shadow:0 0 0 2px #2AABEE}
+.tg-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.tg-title{font-weight:600;font-size:15.5px;border:1px solid transparent!important;background:none!important;padding:4px 6px!important;margin-left:-6px;width:auto;min-width:120px;max-width:320px}
+.tg-title:hover,.tg-title:focus{border-color:var(--line)!important}
+.tg-err{margin:-4px 0 12px;color:var(--bad);font-size:13.5px}
+.tg-ev{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px 24px}
+.tg-ev>div{display:flex;flex-direction:column;gap:6px}
+.tg-cb{display:flex;gap:8px;align-items:flex-start;font-size:14px;cursor:pointer;line-height:1.35}
+.tg-cb input{margin-top:2px;accent-color:#2AABEE}
+.tg-cb small{display:block;color:var(--muted);font-size:12px}
+.tg-foot{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.tg-foot .tg-for{min-width:180px}.tg-foot .tg-for select{min-width:180px}

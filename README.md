@@ -94,6 +94,12 @@ Import options: `--no-photos` (data only), `--remote-photos` (link photos to the
 - The old site only has sub-districts (Nong Prue, Na Kluea…). Areas are split by coordinates into Jomtien / Pratumnak / Wongamat / … — the boxes are in `src/importers/realgoodwin/areas.js`.
 - Descriptions are converted from HTML to plain text. Thai texts stay in the JSON for a future TH version. Address, unit number, garages, short-term price and the old location go to the private note.
 
+### Daily sync with realgoodwin.com
+After the first import the site keeps itself up to date: once a day (default 05:00 in the site time zone) the web process reads realgoodwin.com and applies the changes — new listings, price/text/photo changes, "not available" → Sold/Rented, removed → Draft. Fields edited in the CMS are never overwritten (the last imported value of every field is kept in `import_items`; a field is updated only while the CMS value still equals it). Photos are replaced only while a listing still has exactly the imported set. If the old site returns < 70% of the known listings, nothing is changed.
+- Admin → Listings → **Sync** (`/admin/sync`): status, schedule (auto/on/off, hour), **Sync now**, history with per-listing details.
+- CLI: `npm run sync:realgoodwin`. Env `RG_SYNC=0` turns the daily run off. New photos are copied to the disk by `src/localize-photos.js` (one copy at a time, `LOCALIZE_PHOTOS=0` to keep them linked).
+- Code: `src/lib/rg-sync.js`, route `src/routes/admin-sync.js`, mapping shared with the importer in `src/importers/realgoodwin/rows.js`.
+
 ## Next steps (not in prototype)
 Blog/articles section, Thai/Chinese languages, XML feed for portals (DDproperty, FazWaz), Kommo API (two-way), image CDN, backups.
 

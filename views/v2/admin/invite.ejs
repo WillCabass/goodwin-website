@@ -1,0 +1,27 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Join the team · <%= company || 'CMS' %></title><meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/v2-admin.css"><link rel="icon" href="/img/favicon-32.png" type="image/png"></head>
+<body><div class="login-pg">
+  <div class="art"><div><h2>Welcome<%= u ? ', ' + u.name.split(' ')[0] : '' %>.</h2><p>You were invited to <%= company || 'the team' %> CMS: listings, projects and leads in one place.</p></div></div>
+  <% if (!u) { %>
+  <div class="login-box f">
+    <img src="/img/logo.webp" alt="" style="height:44px;width:auto;align-self:flex-start">
+    <h1>Link doesn't work</h1>
+    <div class="err"><%= error %></div>
+    <a class="btn ghost lg full" href="/admin/login">Go to sign in</a>
+  </div>
+  <% } else { %>
+  <form method="post" class="login-box f" action="/admin/invite/<%= token %>">
+    <img src="/img/logo.webp" alt="" style="height:44px;width:auto;align-self:flex-start">
+    <h1>Set your password</h1><p class="muted" style="margin:0 0 30px">Your login is <b><%= u.email %></b></p>
+    <% if (error) { %><div class="err"><%= error %></div><% } %>
+    <label><span class="lb">Your name</span><input name="name" value="<%= u.name %>" required autocomplete="name"></label>
+    <label><span class="lb">New password <small>· at least 8 characters</small></span><input name="password" type="password" minlength="8" required autofocus autocomplete="new-password"></label>
+    <label><span class="lb">Repeat the password</span><input name="password2" type="password" minlength="8" required autocomplete="new-password"></label>
+    <button class="btn acc lg full" style="margin-top:8px">Save and sign in</button>
+    <% const lp = typeof loginProviders !== 'undefined' ? loginProviders : []; if (lp.length) { %>
+    <div class="or"><span>or skip the password</span></div>
+    <div class="sso"><% for (const p of lp) { %><a class="btn ghost lg full" href="/admin/auth/<%= p.id %>">Continue with <%= p.label %></a><% } %></div>
+    <p class="muted small" style="margin-top:10px">Use an account with the email <%= u.email %>.</p><% } %>
+  </form>
+  <% } %>
+</div></body></html>

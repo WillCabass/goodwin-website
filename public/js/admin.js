@@ -88,6 +88,67 @@
     } catch (err) { alert(err.message); b.innerHTML = label; }
     finally { b.disabled = false; }
   });
+  // ✨ Fill everything with AI: title / pasted text / photos → parameters, texts EN/RU/TH, SEO, URL
+  async function shrink(src) { // File or <img> → JPEG data URL, max 1024 px
+    const bmp = src instanceof File ? await createImageBitmap(src) : await createImageBitmap(await (await fetch(src.currentSrc || src.src)).blob());
+    const k = Math.min(1, 1024 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.8);
+  }
+  document.addEventListener('click', async e => {
+    const b = e.target.closest('[data-ai-fill-go]'); if (!b) return;
+    const box = b.closest('[data-ai-fill]'), form = b.closest('form'), out = box.querySelector('[data-ai-fill-result]');
+    const over = box.querySelector('[data-ai-fill-over]').checked;
+    const fd = new FormData(form), f = {};
+    for (const [k, v] of fd.entries()) { if (v instanceof File) continue; if (k in f) f[k] = [].concat(f[k], v); else f[k] = v; }
+    if (f.amenities && !Array.isArray(f.amenities)) f.amenities = [f.amenities];
+    const label = b.innerHTML; b.disabled = true; out.textContent = '';
+    try {
+      const images = [];
+      if (box.querySelector('[data-ai-fill-photos]').checked) {
+        const files = [...form.querySelectorAll('input[type=file]')].flatMap(i => [...i.files]).filter(x => /^image\//.test(x.type));
+        const srcs = files.length ? files : [...form.querySelectorAll('#photos img')];
+        b.textContent = '✨ Preparing photos…';
+        for (const x of srcs.slice(0, 4)) { try { images.push(await shrink(x)); } catch {} }
+      }
+      b.textContent = '✨ AI is filling the form… (~30–60 s)';
+      const r = await fetch('/admin/ai/autofill', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ form: f, text: box.querySelector('[data-ai-fill-text]').value, images }) });
+      const j = await r.json().catch(() => ({ ok: false, error: r.status === 413 ? 'Photos are too big' : 'HTTP ' + r.status }));
+      if (!j.ok) throw new Error(j.error || 'AI error');
+      let n = 0;
+      const mark = el => { el.classList.add('ai-filled'); el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); n++; };
+      const setVal = (name, v, always) => {
+        if (v == null || v === '') return;
+        const els = [...form.querySelectorAll(`[name="${name}"]`)]; if (!els.length) return;
+        const el = els[0];
+        if (el.type === 'radio') { // deal / type: AI already keeps the values that were set
+          const t = els.find(x => x.value === String(v)); if (t && !t.checked) { t.checked = true; mark(t.closest('label') || t); }
+        } else if (el.type === 'checkbox') { if (!el.checked && v) { el.checked = true; mark(el.closest('label') || el); } }
+        else if (el.tagName === 'SELECT') {
+          if (![...el.options].some(o => o.value === String(v))) return;
+          if ((always || over || !el.value) && el.value !== String(v)) { el.value = String(v); mark(el); }
+        } else if (over || !el.value.trim()) { el.value = v; mark(el); }
+      };
+      for (const k of ['deal', 'type']) setVal(k, j[k]);
+      for (const k of ['view', 'furnished', 'ownership']) setVal(k, j[k], true);
+      for (const k of ['bedrooms', 'bathrooms', 'area_sqm', 'land_sqm', 'floor', 'floors_total', 'price_sale', 'price_rent', 'area_id', 'project_id']) setVal(k, j[k]);
+      if (j.pet_friendly) setVal('pet_friendly', true);
+      for (const a of j.amenities || []) { const c = form.querySelector(`[name="amenities"][value="${a}"]`); if (c && !c.checked) { c.checked = true; mark(c.closest('label') || c); } }
+      for (const l of ['en', 'ru', 'th']) { setVal('title_' + l, j['title_' + l]); setVal('description_' + l, j['description_' + l]); }
+      setVal('meta_title', j.meta_title_en); setVal('meta_description', j.meta_description_en);
+      setVal('meta_title_ru', j.meta_title_ru); setVal('meta_description_ru', j.meta_description_ru);
+      setVal('h1_en', j.h1_en); setVal('h1_ru', j.h1_ru);
+      if (!form.querySelector('[name="keep_slug"]')) setVal('slug', j.slug);
+      const notes = [];
+      if (j.project_name) notes.push('Project: ' + j.project_name);
+      if (j.area_name) notes.push('Area: ' + j.area_name);
+      if (j.missing && j.missing.length) notes.push('<span class="warn">Still unknown — please add: ' + j.missing.map(x => String(x).replace(/[<>&]/g, '')).join(', ') + '</span>');
+      out.innerHTML = `<span class="ok">✓ ${n} fields filled (green). Check them, add photos and press <b>Save</b>.</span>` + (notes.length ? '<br>' + notes.join(' · ') : '');
+    } catch (err) {
+      out.innerHTML = '<span class="warn">' + String(err.message).replace(/[<>&]/g, '') + (/not set up/i.test(err.message) ? ' — <a href="/admin/ai">open AI settings</a>' : '') + '</span>';
+    } finally { b.disabled = false; b.innerHTML = label; }
+  });
   document.addEventListener('click', async e => {
     const b = e.target.closest('[data-ai-seo],[data-ai-page],[data-ai-translate]'); if (!b) return;
     const lang = b.dataset.lang;

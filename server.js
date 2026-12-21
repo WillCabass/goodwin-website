@@ -25,11 +25,13 @@ const NOINDEX = /^(1|true|yes)$/i.test(process.env.NOINDEX || '');
 if (NOINDEX) app.use((req, res, next) => { res.set('X-Robots-Tag', 'noindex, nofollow'); next(); });
 app.get('/healthz', (req, res) => res.type('text/plain').send('ok'));
 redirects.seedOnce();
+app.use(require('./src/lib/domain').middleware); // Admin → SEO → Domain & SSL: main host, https, HSTS
 app.use(redirects.middleware); // Admin → SEO → Redirects, plus trailing-slash cleanup
 app.use('/api/alerts', require('./src/routes/alerts-api')); // saved searches + Telegram/LINE webhooks (own body parsers)
 
 app.use(express.urlencoded({ extended: true, limit: '2mb' }));
-app.use(express.json({ limit: '1mb' }));
+const jsonBody = express.json({ limit: '1mb' });
+app.use((req, res, next) => (req.path === '/admin/ai/autofill' ? next() : jsonBody(req, res, next))); // autofill carries photos, parses its own body (12 MB)
 app.use(cookieParser());
 // Redesign preview (views/v2): ?design=new / ?design=old
 app.use(require('./src/lib/design').designSwitch);
@@ -108,4 +110,6 @@ app.listen(PORT, () => console.log(`Goodwin site on http://localhost:${PORT}  (a
 // background jobs: daily currency rates, saved-search alerts every 15 minutes (Admin → Buyer tools)
 require('./src/lib/fx').start();
 require('./src/lib/alerts').start();
-require('./src/lib/autopost').start(); // Admin → Marketing → Autoposting (checks every minute)
+require('./src/lib/autopost').start();
+require('./src/lib/tg-notify').start(); // CRM → Telegram: unanswered-lead reminders + daily summary // Admin → Marketing → Autoposting (checks every minute)
+require('./src/lib/rg-sync').startScheduler(); // daily sync with realgoodwin.com — Admin → Listings → Sync

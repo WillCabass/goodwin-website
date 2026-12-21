@@ -11,6 +11,12 @@ function defaultRobots(base) {
   return `User-agent: *\nDisallow: /admin\nDisallow: /api\nDisallow: /favorites\nDisallow: /compare\nDisallow: /ru/favorites\nDisallow: /ru/compare\nDisallow: /*?*sort=\n\nSitemap: ${base}/sitemap.xml\n`;
 }
 
+// IndexNow key file (Admin → SEO → Bing & IndexNow)
+router.get(/^\/([a-f0-9]{32})\.txt$/, (req, res, next) => {
+  const k = getSettings().indexnow_key;
+  if (!k || req.params[0] !== k) return next();
+  res.type('text/plain').send(k);
+});
 router.get('/robots.txt', (req, res) => {
   if (NOINDEX_ENV()) return res.type('text/plain').send('User-agent: *\nDisallow: /\n');
   const custom = (getSettings().robots_txt || '').trim();

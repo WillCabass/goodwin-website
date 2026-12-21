@@ -1,0 +1,140 @@
+<%- include('_head', { section: 'leads' }) %>
+<% const groups = [...new Set(EVENTS.map(e => e.group))];
+   const TYPE = { private: 'Private chat', group: 'Group', supergroup: 'Group', channel: 'Channel' };
+   const agentName = id => (team.find(u => u.id === id) || {}).name || 'agent';
+   const hours = Array.from({ length: 24 }, (_, i) => i); %>
+<div class="phd"><div><h1>Telegram notifications</h1><p>Your own Telegram bot sends what happens on the site to you, the office group and every agent. You choose what each chat gets.</p></div></div>
+<%- include('_crm-tabs', { tab: 'telegram' }) %>
+
+<div class="svc-list crm-svc">
+  <a class="svc" href="#bot"><span class="lg" style="background:#2AABEE">1</span><span><b>Bot</b><small class="<%= bot ? 'on' : 'off' %>"><%= bot ? '● @' + (bot.username || 'connected') : 'Not created yet' %></small></span></a>
+  <a class="svc" href="#chats"><span class="lg" style="background:#2AABEE">2</span><span><b>Chats</b><small class="<%= chats.length ? 'on' : 'off' %>"><%= chats.length ? '● ' + chats.length + ' connected' : 'None yet' %></small></span></a>
+  <a class="svc" href="#list"><span class="lg" style="background:#2AABEE">3</span><span><b>What each chat gets</b><small class="<%= chats.some(x => x.events.length) ? 'on' : 'off' %>"><%= chats.some(x => x.events.length) ? '● Set' : 'After step 2' %></small></span></a>
+</div>
+
+<!-- ================= STEP 1: BOT ================= -->
+<% if (isAdmin) { %>
+<section class="set-sec" id="bot"><h3>Step 1. Create your bot</h3>
+  <p>The bot is your company’s own “sender” in Telegram. It’s free and takes 2 minutes. You do it once.</p>
+  <details class="crm-how" <%= bot ? '' : 'open' %>><summary>Step by step: create a bot in @BotFather</summary><ol>
+    <li>Open Telegram on your phone or computer and find <b>@BotFather</b> (the official one has a blue tick). Or open <a href="https://t.me/BotFather" target="_blank" rel="noopener">t.me/BotFather</a>.</li>
+    <li>Press <b>Start</b>, then send the command <code>/newbot</code>.</li>
+    <li>BotFather asks for a <b>name</b>. This is what people see, e.g. <code><%= s.company_name || 'Goodwin' %> Notifications</code>.</li>
+    <li>Then it asks for a <b>username</b>. It must be unique and end with <code>bot</code>, e.g. <code><%= String(s.company_name || 'goodwin').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'goodwin' %>_leads_bot</code>. If it’s taken, try another.</li>
+    <li>BotFather answers with a message “Done! Congratulations…”. In it there is a <b>token</b>, a long line like <code>1234567890:AAH7x…</code>. Copy it.</li>
+    <li>Paste the token below and press <b>Connect bot</b>.</li>
+    <li>Optional: in BotFather send <code>/setuserpic</code> to add your logo, and <code>/setdescription</code> for a short text.</li></ol>
+    <p class="muted small" style="margin:8px 0 0">Keep the token secret: anyone with it can send messages as your bot. If it leaks, send <code>/revoke</code> to BotFather and paste the new token here.</p></details>
+  <% if (bot) { %>
+    <div class="box" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+      <span class="lg" style="background:#2AABEE;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:600">T</span>
+      <div style="flex:1;min-width:200px"><b><%= bot.name || 'Your bot' %></b> <% if (bot.username) { %><a href="https://t.me/<%= bot.username %>" target="_blank" rel="noopener">@<%= bot.username %></a><% } %><br>
+        <span class="muted small">Also used for: <%= [shared.buyers && 'new listings for buyers (Buyers)', shared.marketing && 'posting to your Telegram channel (Marketing)'].filter(Boolean).join(', ') || 'only these notifications' %></span></div>
+      <form method="post" action="/admin/crm/telegram/bot" onsubmit="return confirm('Disconnect the bot? Notifications stop until you connect a bot again.')"><input type="hidden" name="disconnect" value="1"><button class="btn sm ghost">Disconnect</button></form>
+    </div>
+    <details class="crm-how" style="margin-top:12px"><summary>Change the bot</summary>
+      <form method="post" action="/admin/crm/telegram/bot" class="f" style="margin-top:12px"><label><span class="lb">New bot token</span><input name="token" type="password" autocomplete="off" placeholder="1234567890:AAH…" required></label><button class="btn">Connect bot</button></form></details>
+  <% } else { %>
+    <form method="post" action="/admin/crm/telegram/bot" class="f"><label><span class="lb">Bot token from @BotFather <small>· stored on the server, never shown</small></span><input name="token" type="password" autocomplete="off" placeholder="1234567890:AAH…" required></label>
+      <button class="btn acc">Connect bot</button></form>
+  <% } %>
+</section>
+<% } else if (!bot) { %>
+<section class="set-sec" id="bot"><h3>Telegram is not set up yet</h3><p>Ask an administrator to open CRM → Telegram and create the company bot. Then you can connect your own Telegram here.</p></section>
+<% } %>
+
+<!-- ================= STEP 2: CHATS ================= -->
+<% if (bot) { %>
+<section class="set-sec" id="chats"><h3><%= isAdmin ? 'Step 2. Connect chats' : 'Get your leads in Telegram' %></h3>
+  <p><%= isAdmin ? 'Connect as many chats as you need: yourself, the office group, a channel for the boss, every agent.' : 'Press the button, Telegram opens, press Start. New leads assigned to you will come to your Telegram.' %></p>
+  <div class="tg-connect">
+    <% if (isAdmin) { %><label class="tg-for"><span class="lb">Who is the chat for?</span><select id="tgAgent"><option value="">Everyone: all leads</option><% for (const u of team) { %><option value="<%= u.id %>">Agent <%= u.name %>: only their leads</option><% } %></select></label><% } %>
+    <div class="tg-btns">
+      <button type="button" class="btn acc" data-tg-connect="private">✈️ <%= isAdmin ? 'Connect a private chat' : 'Connect my Telegram' %></button>
+      <% if (isAdmin) { %><button type="button" class="btn" data-tg-connect="group">👥 Connect a group</button>
+      <a class="btn ghost" href="#tg-channel" data-tg-channel>📢 Connect a channel</a><% } %>
+    </div>
+    <div class="tg-wait" id="tgWait" hidden><span class="spin"></span> <span data-msg>Waiting for Telegram… Press <b>Start</b> in the bot.</span> <a href="#" data-tg-open target="_blank" rel="noopener">Open Telegram again</a></div>
+  </div>
+  <details class="crm-how"><summary>How it works, step by step</summary><ol>
+    <li><b>Private chat</b> (you or an agent): press the button. Telegram opens the bot. Press <b>Start</b>. Come back here: the chat appears in the list below in a few seconds. To connect an agent’s phone, choose the agent above, press the button, copy the link from the new tab and send it to the agent.</li>
+    <li><b>Group</b> (e.g. “Sales team”): press “Connect a group”. Telegram asks which group to add the bot to: choose it and confirm. The bot writes “Connected” in the group.</li>
+    <li><b>Channel</b>: in Telegram open the channel → <b>Administrators → Add admin</b> → find your bot → allow <b>Post messages</b>. Then type the channel’s @name (or Chat ID) in the form below.</li>
+    <li>After that tick what each chat should get (step 3) and press <b>Test</b>.</li></ol>
+    <% if (!https) { %><p class="muted small" style="margin:8px 0 0">The site is opened without https, so buttons in messages (“Open in CRM”) are hidden. On the live site they work.</p><% } %></details>
+  <% if (isAdmin) { %>
+  <form method="post" action="/admin/crm/telegram/channel" class="f tg-channel" id="tg-channel" hidden>
+    <div class="g2"><label><span class="lb">Channel @name or Chat ID</span><input name="ref" placeholder="@goodwin_leads or -1001234567890" required></label>
+      <label><span class="lb">Who is it for?</span><select name="agent_id"><option value="">Everyone: all leads</option><% for (const u of team) { %><option value="<%= u.id %>">Agent <%= u.name %></option><% } %></select></label></div>
+    <p class="muted small">Private channel without an @name? Forward any post from it to <a href="https://t.me/userinfobot" target="_blank" rel="noopener">@userinfobot</a>: it shows the Chat ID (starts with -100).</p>
+    <button class="btn acc">Add channel & send a test</button>
+  </form><% } %>
+</section>
+
+<!-- ================= STEP 3: WHAT EACH CHAT GETS ================= -->
+<section class="set-sec" id="list"><h3><%= isAdmin ? 'Step 3. Choose what each chat gets' : 'Your chats' %></h3>
+  <% if (!chats.length) { %><p class="muted">No chats yet. Connect one above.</p><% } %>
+  <% for (const ch of chats) { %>
+  <form method="post" action="/admin/crm/telegram/chats/<%= ch.id %>" class="tg-chat <%= ch.on ? '' : 'off' %> <%= justAdded === ch.id || c.just_added === ch.id ? 'new' : '' %>" id="chat-<%= ch.id %>">
+    <input type="hidden" name="anchor" value="chat-<%= ch.id %>">
+    <div class="tg-head">
+      <input class="tg-title" name="title" value="<%= ch.title %>" aria-label="Chat name">
+      <span class="tag"><%= TYPE[ch.type] || 'Chat' %></span>
+      <% if (ch.agent_id) { %><span class="tag">Only leads of <%= agentName(ch.agent_id) %></span><% } %>
+      <label class="sw" style="margin:0 0 0 auto!important"><input type="checkbox" name="on" <%= ch.on ? 'checked' : '' %>><i></i><span>On</span></label>
+    </div>
+    <% if (ch.last_error) { %><p class="tg-err">⚠️ Last message failed: <%= ch.last_error %></p><% } %>
+    <div class="tg-ev">
+      <% for (const g of groups) { const list = EVENTS.filter(e => e.group === g && !(ch.agent_id && e.office)); if (!list.length) continue; %>
+      <div><b class="small muted"><%= g %></b>
+        <% for (const e of list) { %><label class="tg-cb"><input type="checkbox" name="events" value="<%= e.key %>" <%= ch.events.includes(e.key) ? 'checked' : '' %>><span><%= e.label %><% if (e.hint) { %><small><%= e.hint %></small><% } %></span></label><% } %>
+      </div><% } %>
+    </div>
+    <div class="tg-foot">
+      <% if (isAdmin) { %><label class="tg-for"><span class="lb">Leads</span><select name="agent_id"><option value="">All leads</option><% for (const u of team) { %><option value="<%= u.id %>" <%= ch.agent_id === u.id ? 'selected' : '' %>>Only <%= u.name %>’s</option><% } %></select></label><% } %>
+      <button class="btn acc sm">Save</button>
+      <button class="btn sm ghost" formaction="/admin/crm/telegram/chats/<%= ch.id %>/test">Test</button>
+      <button class="btn sm danger" formaction="/admin/crm/telegram/chats/<%= ch.id %>/delete" onclick="return confirm('Disconnect “<%= ch.title.replace(/['"]/g, '') %>”?')">Disconnect</button>
+      <span class="muted small" style="margin-left:auto">Chat ID <code><%= ch.chat_id %></code></span>
+    </div>
+  </form><% } %>
+</section>
+
+<% if (isAdmin) { %>
+<section class="set-sec" id="options"><h3>Reminders & daily summary</h3>
+  <form method="post" action="/admin/crm/telegram/options" class="f">
+    <input type="hidden" name="anchor" value="options">
+    <div class="g2"><label><span class="lb">Remind if a new lead has no answer after</span><select name="sla_min"><% for (const m of [5, 10, 15, 30, 60, 120]) { %><option value="<%= m %>" <%= c.sla_min === m ? 'selected' : '' %>><%= m < 60 ? m + ' minutes' : m / 60 + ' hour' + (m > 60 ? 's' : '') %></option><% } %></select><span class="help">“No answer” = the lead is still in the “New” column. Move it to “Contacted” after the call.</span></label>
+      <label><span class="lb">Send the daily summary at</span><select name="digest_hour"><% for (const hr of hours) { %><option value="<%= hr %>" <%= c.digest_hour === hr ? 'selected' : '' %>><%= String(hr).padStart(2, '0') %>:00</option><% } %></select><span class="help">Time zone from Settings → General (<%= s.timezone || 'Asia/Bangkok' %>). Agents’ chats get a summary of their own leads.</span></label></div>
+    <button class="btn acc">Save</button> <button class="btn ghost" name="send_digest" value="1">Send the summary now</button>
+  </form>
+</section>
+<% } %>
+<% } %>
+
+<script>
+(() => {
+  const wait = document.getElementById('tgWait'); if (!wait) return;
+  const post = (u, b) => fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(b || {}) }).then(r => r.json());
+  let timer = null, count = <%= chats.length %>;
+  document.querySelectorAll('[data-tg-connect]').forEach(btn => btn.addEventListener('click', async () => {
+    const win = window.open('about:blank', '_blank'); // open now so the browser doesn't block it
+    const sel = document.getElementById('tgAgent');
+    const r = await post('/admin/crm/telegram/connect', { kind: btn.dataset.tgConnect, agent_id: sel ? sel.value : '' }).catch(() => ({ ok: false, message: 'Network error' }));
+    if (!r.ok) { if (win) win.close(); alert(r.message); return; }
+    if (win) win.location = r.url; else location.href = r.url;
+    wait.hidden = false; wait.querySelector('[data-tg-open]').href = r.url;
+    wait.querySelector('[data-msg]').innerHTML = btn.dataset.tgConnect === 'group' ? 'Waiting for Telegram… Choose the group and confirm adding the bot.' : 'Waiting for Telegram… Press <b>Start</b> in the bot.';
+    clearInterval(timer); let n = 0;
+    timer = setInterval(async () => {
+      if (++n > 60) { clearInterval(timer); wait.querySelector('[data-msg]').textContent = 'Nothing yet. Press the button again when you are ready.'; return; }
+      const p = await post('/admin/crm/telegram/poll').catch(() => null);
+      if (p && p.ok && p.count > count) { clearInterval(timer); location.href = '/admin/crm/telegram?added=' + (p.just || '') + '#list'; }
+    }, 3000);
+  }));
+  const chBtn = document.querySelector('[data-tg-channel]'), chForm = document.getElementById('tg-channel');
+  if (chBtn && chForm) chBtn.addEventListener('click', e => { e.preventDefault(); chForm.hidden = !chForm.hidden; if (!chForm.hidden) chForm.querySelector('input').focus(); });
+  const added = document.querySelector('.tg-chat.new'); if (added) added.scrollIntoView({ block: 'center' });
+})();
+</script>
+<%- include('_foot') %>
