@@ -136,6 +136,7 @@ router.get('/property/:slug', (req, res, next) => {
     ogType: 'product',
     ogImage: `/media/og/listing/${l.id}${lang === 'en' ? '' : '-' + lang}.jpg`, // branded preview, src/lib/media.js
     l, photos, agent, project, similar, projectUnits, amenities: json(l.amenities),
+    ...(LX => ({ history: LX.priceHistory(l), verifiedInfo: LX.verified(l, S), fair: LX.fairPrice(l, S), nearby: LX.nearby(l, S) }))(require('../lib/listing-extras')),
   });
 });
 

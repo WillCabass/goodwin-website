@@ -665,3 +665,21 @@ button.link{background:none;border:0;cursor:pointer;padding:0}
 body.ls-open{overflow:hidden}
 @media(min-width:901px){.lsheet{align-items:center;justify-content:center}.lsheet-in{max-width:480px;border-radius:22px}}
 @media(max-width:760px){body.dd-open .fbar-wrap{z-index:1001}body.dd-open .mbar,body.dd-open .dsw,body.ls-open .mbar,body.ls-open .dsw{display:none!important}}
+
+/* ---- listing trust & price data (src/lib/listing-extras.js) ---- */
+.bdg.ok{background:#fff;color:var(--teal-d,#007b64);box-shadow:inset 0 0 0 1px rgba(0,168,158,.45)}
+.bdg.good{background:#0f7b5a;color:#fff}
+.l-price .fair{font-weight:600}.l-price .fair.lo{color:var(--ok)}.l-price .fair.hi{color:var(--coral)}
+.px-h{font-size:16px;margin:22px 0 10px}
+.fairbar{border:1px solid var(--line);border-radius:16px;padding:16px 18px;background:var(--bg)}
+.fb-row{display:flex;justify-content:space-between;gap:16px}.fb-row small{display:block;color:var(--muted);font-size:12.5px}.fb-row b{font-size:17px}.fb-row .fb-r{text-align:right}
+.fb-scale{position:relative;height:8px;border-radius:99px;margin:14px 0 10px;background:linear-gradient(90deg,#1aa36f,#e8eef0 45%,#e8eef0 55%,#e8684a)}
+.fb-mid{position:absolute;left:50%;top:-4px;bottom:-4px;width:2px;background:var(--ink);opacity:.35}
+.fb-dot{position:absolute;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:var(--ink);border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.fb-dot.lo{background:#1aa36f}.fb-dot.hi{background:#e8684a}
+.px-hist{width:100%;border-collapse:collapse;font-size:14.5px}.px-hist td{padding:9px 4px;border-bottom:1px solid var(--line)}.px-hist td:last-child{text-align:right}
+.px-hist .dn{color:var(--ok);font-weight:700}.px-hist .up{color:var(--coral);font-weight:700}
+.nearby{list-style:none;margin:0 0 6px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}
+.nearby li{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:14px}
+.nb-i{font-size:20px;width:28px;text-align:center}.nb-n{flex:1;min-width:0}.nb-n b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nb-n small,.nb-d small{color:var(--muted);font-size:12px}
+.nb-d{text-align:right}.nb-d b{display:block;font-size:14px}.nb-r{color:var(--muted);display:flex}.nb-r .i{width:16px;height:16px}

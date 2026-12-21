@@ -47,6 +47,8 @@ function buildWhere(f, opts = {}) {
   const smin = toInt(f.smin);
   if (smin) { where.push('l.area_sqm >= @smin'); p.smin = smin; }
   if (f.pet) where.push('l.pet_friendly = 1');
+  if (f.check === 'stale') { where.push(`l.status IN ('published','reserved') AND ` + require('./listing-extras').staleSql()); }
+  if (f.verified) where.push(`l.verified_at IS NOT NULL AND ` + require('./listing-extras').staleSql().replace(/^\(/, '(NOT (').replace(/\)$/, '))'));
 
   if (f.q) {
     where.push(`(l.ref LIKE @q OR l.title_en LIKE @q OR l.title_ru LIKE @q OR pr.name LIKE @q OR a.name_en LIKE @q)`);

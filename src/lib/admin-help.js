@@ -40,7 +40,7 @@ module.exports = {
       'Change the status right in the list: pick Sold and the object disappears from search but its page stays (good for Google).',
       'Click a row to edit it. Press “Add listing” to create a new one; it starts as a draft so nobody sees it until you publish.',
     ],
-    tips: ['Listings without photos get far fewer requests. The dashboard warns you about them.'],
+    tips: ['Listings without photos get far fewer requests. The dashboard warns you about them.', 'The tab “Needs check” shows published listings nobody has confirmed recently. Call the owner, open the listing, tick “Checked today” and save: the site shows a “Verified” badge.'],
   },
   'admin/listing-form': {
     title: 'How to fill in a listing',
@@ -50,7 +50,8 @@ module.exports = {
       'Price: enter the price in Thai baht only. The website converts it to USD, EUR and RUB for visitors automatically.',
       'Parameters and Amenities: fill in what you know. Every field you fill becomes a filter buyers can search by.',
       'Photos: drag files into the box. The first photo is the cover in search results; drag photos to change the order.',
-      'Map: paste coordinates from Google Maps so the object shows on the map.',
+      'Map: paste coordinates from Google Maps so the object shows on the map. With coordinates the site also shows “What’s nearby”: beach, mall, hospital, airports.',
+      'Checked: after you confirm with the owner that the object is available and the price is right, tick “Checked today”. Buyers see a “Verified” badge.',
       'SEO is optional: leave it empty and the site writes the title and description for Google itself.',
       'Set the status to Published and press Save (or Ctrl+S). The listing appears on the site immediately.',
     ],

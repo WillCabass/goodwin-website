@@ -11,6 +11,9 @@
    const headExtra = `<link rel="stylesheet" href="/css/buyers.css"><script type="application/ld+json">${JSON.stringify(ld).replace(/</g,'\\u003c')}</script>`;
    const drop = l.price_old && l.price_sale && l.price_old > l.price_sale;
    const dealPath = l.deal === 'rent' ? '/rent' : '/buy';
+   const dt = v => { const x = new Date(String(v).replace(' ', 'T') + (/[zZ]|[+-]\d\d:?\d\d$/.test(v) ? '' : 'Z')); return isNaN(x) ? '' : x.toLocaleDateString(R ? 'ru-RU' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); };
+   const gp = fair && lx.goodPrice(l);
+   const CAT = { beach: R ? 'Пляж' : 'Beach', mall: R ? 'Торговый центр' : 'Shopping mall', hospital: R ? 'Больница' : 'Hospital', school: R ? 'Школа' : 'School', airport: R ? 'Аэропорт' : 'Airport', nightlife: R ? 'Развлечения' : 'Nightlife', market: R ? 'Рынок' : 'Market', transport: R ? 'Транспорт' : 'Transport', other: R ? 'Рядом' : 'Nearby' };
 %>
 <%- include('partials/head', { headExtra }) %>
 <section class="phero pb0" style="overflow-x:clip;overflow-y:visible">
@@ -23,6 +26,8 @@
       <% if (l.hot) { %><span class="bdg hot"><%- icon('flame') %><%= t.hot %></span><% } %>
       <% if (l.exclusive) { %><span class="bdg ex"><%= t.exclusive %></span><% } %>
       <% if (drop) { %><span class="bdg drop"><%= t.price_drop %> −<%= Math.round((1 - l.price_sale/l.price_old)*100) %>%</span><% } %>
+      <% if (verifiedInfo) { %><span class="bdg ok" title="<%= R ? 'Агент проверил, что объект доступен и цена актуальна' : 'An agent checked that the property is available and the price is current' %>"><%- icon('shield') %><%= R ? 'Проверено' : 'Verified' %> <%= dt(verifiedInfo.at) %></span><% } %>
+      <% if (gp) { %><span class="bdg good"><%- icon('check') %><%= R ? 'Хорошая цена' : 'Good price' %></span><% } %>
     </div>
     <div class="l-top">
       <div>
@@ -30,7 +35,7 @@
         <p class="l-loc"><%- icon('pin') %><% if (l.project_slug) { %><a href="<%= u('/projects/' + l.project_slug) %>"><%= l.project_name %></a> · <% } %><%= areaName || 'Pattaya' %>, Pattaya <span style="opacity:.5">·</span> <%= t.ref %> <%= l.ref %></p>
       </div>
       <div class="l-price">
-        <% if (l.deal !== 'rent' && l.price_sale) { %><div class="big"><% if (drop) { %><s><%= money(l.price_old, {short:true}) %></s><% } %><%= money(l.price_sale) %></div><% if (l.area_sqm && l.type !== 'land') { %><div class="sub"><%= money(Math.round(l.price_sale/l.area_sqm)) %> <%= t.price_per_sqm %></div><% } %><% } %>
+        <% if (l.deal !== 'rent' && l.price_sale) { %><div class="big"><% if (drop) { %><s><%= money(l.price_old, {short:true}) %></s><% } %><%= money(l.price_sale) %></div><% if (l.area_sqm && l.type !== 'land') { %><div class="sub"><%= money(Math.round(l.price_sale/l.area_sqm)) %> <%= t.price_per_sqm %><% if (fair) { %> · <span class="fair <%= fair.pct <= -3 ? 'lo' : fair.pct >= 3 ? 'hi' : '' %>"><%= Math.abs(fair.pct) < 3 ? (R ? 'на уровне рынка' : 'at market level') : (R ? `на ${Math.abs(fair.pct)}% ${fair.pct < 0 ? 'ниже' : 'выше'} среднего` : `${Math.abs(fair.pct)}% ${fair.pct < 0 ? 'below' : 'above'} average`) %></span><% } %></div><% } %><% } %>
         <% if (l.deal !== 'sale' && l.price_rent) { %><div class="<%= l.deal==='both' ? 'rent' : 'big' %>"><%= money(l.price_rent) %><span style="font-size:.55em;opacity:.7"><%= t.per_month %></span></div><% } %>
         <% const fxMain = l.deal === 'rent' ? l.price_rent : l.price_sale; if (fxMain) { %><div class="l-fx">≈ <%= ['THB', 'USD', 'EUR', 'RUB'].filter(c => c !== cur).slice(0, 3).map(c => moneyIn(fxMain, c)).join(' · ') %></div><% } %>
       </div>
@@ -82,7 +87,22 @@
           <% if (projectUnits > 1) { %><a class="link" style="margin-top:10px" href="<%= u('/projects/' + project.slug) %>"><%= t.all_units %> (<%= projectUnits %>) <%- icon('arrow','arrow') %></a><% } %></div>
       </div></section><% } %>
 
-      <% if (l.lat && l.lng) { %><section class="blk"><h2><%= t.location %></h2><div id="lmap" class="map small" data-lat="<%= l.lat %>" data-lng="<%= l.lng %>"></div></section><% } %>
+      <% if (fair || history.length > 1) { %><section class="blk px-blk"><h2><%= R ? 'Цена и рынок' : 'Price & market' %></h2>
+        <% if (fair) { const where = fair.basis === 'project' ? (R ? `в проекте ${l.project_name}` : `in ${l.project_name}`) : (R ? `для «${d('type', l.type, true).toLowerCase()}» в районе ${l.area_name_ru || l.area_name_en}` : `for ${d('type', l.type, true).toLowerCase()} in ${l.area_name_en}`); const pos = Math.max(4, Math.min(96, 50 + fair.pct * 1.5)); %>
+        <div class="fairbar">
+          <div class="fb-row"><div><small><%= R ? 'Этот объект' : 'This property' %></small><b><%= money(fair.ppsqm) %> <%= t.price_per_sqm %></b></div><div class="fb-r"><small><%= R ? 'Средняя цена' : 'Average' %> <%= where %></small><b><%= money(fair.median) %> <%= t.price_per_sqm %></b></div></div>
+          <div class="fb-scale"><span class="fb-mid"></span><span class="fb-dot <%= fair.pct <= -3 ? 'lo' : fair.pct >= 3 ? 'hi' : '' %>" style="left:<%= pos %>%"></span></div>
+          <p class="small muted"><%= Math.abs(fair.pct) < 3 ? (R ? 'Цена за м² на уровне рынка.' : 'Price per m² is at market level.') : (R ? `Цена за м² на ${Math.abs(fair.pct)}% ${fair.pct < 0 ? 'ниже' : 'выше'} средней.` : `Price per m² is ${Math.abs(fair.pct)}% ${fair.pct < 0 ? 'below' : 'above'} the average.`) %> <%= R ? `Считаем по ${fair.n} объектам на нашем сайте, это ориентир, а не оценка.` : `Based on ${fair.n} listings on our site; a guide, not a valuation.` %></p>
+        </div><% } %>
+        <% if (history.length > 1) { %><h3 class="px-h"><%= R ? 'История цены' : 'Price history' %></h3>
+        <table class="px-hist"><tbody><% for (const h of history.slice().reverse()) { %><tr><td><%= dt(h.at) %></td><td><b><%= money(h.price) %></b><%= l.deal === 'rent' ? t.per_month : '' %></td><td><% if (h.pct == null) { %><span class="muted"><%= R ? 'Начальная цена' : 'Listed' %></span><% } else { %><span class="<%= h.pct < 0 ? 'dn' : 'up' %>"><%= h.pct < 0 ? '↓' : '↑' %> <%= Math.abs(h.pct) %>%</span><% } %></td></tr><% } %></tbody></table><% } %>
+      </section><% } %>
+
+      <% if (l.lat && l.lng) { %><section class="blk"><h2><%= t.location %></h2><div id="lmap" class="map small" data-lat="<%= l.lat %>" data-lng="<%= l.lng %>"></div>
+        <% if (nearby.length) { %><h3 class="px-h"><%= R ? 'Что рядом' : 'What\'s nearby' %></h3>
+        <ul class="nearby"><% for (const p of nearby) { %><li><span class="nb-i" aria-hidden="true"><%= p.icon %></span><span class="nb-n"><b><%= R ? (p.name_ru || p.name_en || p.name) : (p.name_en || p.name) %></b><small><%= CAT[p.cat] || CAT.other %></small></span><span class="nb-d"><b><%= p.km < 1 ? Math.round(p.km * 1000) + (R ? ' м' : ' m') : p.km + (R ? ' км' : ' km') %></b><small><%= p.walk ? (R ? `${p.walk} мин пешком` : `${p.walk} min walk`) : (R ? `~${p.drive} мин на машине` : `~${p.drive} min drive`) %></small></span><a class="nb-r" href="https://www.google.com/maps/dir/?api=1&origin=<%= l.lat %>,<%= l.lng %>&destination=<%= p.lat %>,<%= p.lng %>" target="_blank" rel="noopener nofollow" aria-label="<%= R ? 'Маршрут' : 'Route' %>"><%- icon('arrow') %></a></li><% } %></ul>
+        <p class="small muted"><%= R ? 'Расстояние по прямой, время в пути примерное.' : 'Straight-line distance; travel times are approximate.' %></p><% } %>
+      </section><% } %>
 
       <% if (l.deal !== 'rent' && l.price_sale) { %>
       <section class="blk" data-calc>
