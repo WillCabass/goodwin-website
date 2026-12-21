@@ -199,8 +199,19 @@
     mark();
   });
   mark();
-  menu.querySelector('[data-help-reset]').addEventListener('click', () => {
+})();
+
+// "Show all tips again" (account menu + Support page) and "Copy system info" (Support page).
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-help-reset]')) {
     Object.keys(localStorage).filter(k => k.startsWith('gw_help_')).forEach(k => localStorage.removeItem(k));
     location.reload();
-  });
-})();
+  }
+  const cp = e.target.closest('[data-copy-sys]');
+  if (cp) {
+    const t = document.querySelector('[data-sys]').value;
+    const done = () => { const sp = cp.querySelector('span'); const o = sp.textContent; sp.textContent = 'Copied'; setTimeout(() => { sp.textContent = o; }, 1600); };
+    if (navigator.clipboard) navigator.clipboard.writeText(t).then(done, () => { prompt('Copy this text:', t); });
+    else { prompt('Copy this text:', t); }
+  }
+});

@@ -27,6 +27,7 @@
         <a href="/admin/users<%= me.role === 'admin' ? '?edit=' + me.id : '' %>"><%- icon('users') %> <%= me.role === 'admin' ? 'My profile' : 'Team' %></a>
         <a href="/admin/security"><%- icon('shield') %> Security · password & 2FA</a>
         <div class="me-row"><span>Theme</span><span class="me-seg" data-theme-seg><button type="button" data-v="light">Light</button><button type="button" data-v="dark">Dark</button><button type="button" data-v="auto">Auto</button></span></div>
+        <a href="/admin/support"><%- icon('chat') %> Help &amp; support</a>
         <button type="button" data-help-reset><%- icon('eye') %> Show all tips again</button>
         <a href="/" target="_blank"><%- icon('external') %> Open website</a>
         <form method="post" action="/admin/logout"><button class="out"><%- icon('logout') %> Sign out</button></form>
