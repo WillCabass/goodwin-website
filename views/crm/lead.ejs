@@ -1,0 +1,121 @@
+<%- include('_top', { mainCls: 'cm-lead' }) %>
+<% const ph = String(l.phone || '').replace(/[^\d+]/g, ''), wa = ph.replace(/\D/g, ''); const closedStage = ['won', 'lost', 'spam'].includes(l.status); %>
+<div class="lc">
+  <section class="lc-side">
+    <div class="lc-head">
+      <a class="lnk small" href="/crm"><%- icon('left') %><span>Leads</span></a>
+      <h2><%= l.name || l.phone || l.email || 'Lead #' + l.id %></h2>
+      <div class="muted small"><span>Lead</span> #<%= l.id %> · <%= fmtDate(l.created_at) %></div>
+    </div>
+    <div class="pipe" aria-label="Stage">
+      <% A.OPEN.forEach((k, i) => { const done = A.OPEN.indexOf(l.status) >= i || l.status === 'won'; %>
+      <form method="post" action="/crm/leads/<%= l.id %>/stage"><input type="hidden" name="status" value="<%= k %>"><button class="pipe-s <%= done ? 'done' : '' %> <%= l.status === k ? 'cur' : '' %>" style="--sc:<%= A.STAGE_COLOR[k] %>" title="<%= SL(k) %>"><span><%= SL(k) %></span></button></form>
+      <% }) %>
+    </div>
+    <div class="pipe-close">
+      <% if (closedStage) { %><span class="stg" style="--sc:<%= A.STAGE_COLOR[l.status] %>"><%= SL(l.status) %></span><% if (l.status === 'lost' && l.lost_reason) { %><span class="muted small"><%= crm.reasonLabel(l.lost_reason) %></span><% } %><% } %>
+      <form method="post" action="/crm/leads/<%= l.id %>/stage"><input type="hidden" name="status" value="won"><button class="b sm b-won" <%= l.status === 'won' ? 'disabled' : '' %>><%- icon('check') %><span>Won</span></button></form>
+      <details class="lost-pop"><summary class="b sm b-lost">Lost</summary>
+        <form method="post" action="/crm/leads/<%= l.id %>/stage" class="pop"><input type="hidden" name="status" value="lost"><label>Reason<select name="lost_reason"><% for (const r of LOST_REASONS) { %><option value="<%= r.key %>" <%= l.lost_reason === r.key ? 'selected' : '' %>><%= r.label %></option><% } %></select></label><button class="b b-acc sm">Mark as lost</button></form></details>
+      <% if (closedStage) { %><form method="post" action="/crm/leads/<%= l.id %>/stage"><input type="hidden" name="status" value="in_progress"><button class="b sm">Reopen</button></form><% } %>
+    </div>
+
+    <form method="post" action="/crm/leads/<%= l.id %>" class="fields" data-dirty>
+      <h3>Client</h3>
+      <label class="fr"><span>Name</span><input name="name" value="<%= l.name || '' %>"></label>
+      <label class="fr"><span>Phone</span><input name="phone" value="<%= l.phone || '' %>" inputmode="tel"></label>
+      <% if (ph) { %><div class="fr acts"><span></span><div><a class="b sm" href="tel:<%= ph %>"><%- icon('phone') %><span>Call</span></a><% if (wa.length > 7) { %><a class="b sm" href="https://wa.me/<%= wa %>" target="_blank" rel="noopener">WhatsApp</a><% } %></div></div><% } %>
+      <label class="fr"><span>E-mail</span><input name="email" value="<%= l.email || '' %>" type="email"></label>
+      <label class="fr"><span>Messenger</span><input name="messenger" value="<%= l.messenger || '' %>" placeholder="@telegram, LINE id"></label>
+      <h3>What they want</h3>
+      <label class="fr"><span>Looking to</span><select name="want"><option value="">—</option><% for (const w of A.WANT) { %><option value="<%= w.key %>" <%= l.want === w.key ? 'selected' : '' %>><%= w.label %></option><% } %></select></label>
+      <label class="fr"><span>Property type</span><select name="prop_type"><option value="">—</option><% for (const w of A.PROP_TYPES) { %><option value="<%= w.key %>" <%= l.prop_type === w.key ? 'selected' : '' %>><%= w.label %></option><% } %></select></label>
+      <label class="fr"><span>Budget, ฿</span><input name="deal_value" value="<%= l.deal_value ? Number(l.deal_value).toLocaleString('en-US') : '' %>" inputmode="numeric"></label>
+      <label class="fr"><span>Bedrooms</span><select name="beds"><option value="">—</option><% for (const n of [0,1,2,3,4,5]) { %><option value="<%= n %>" <%= l.beds === n ? 'selected' : '' %>><%= n === 0 ? 'Studio' : n + (n === 5 ? '+' : '') %></option><% } %></select></label>
+      <label class="fr"><span>Area</span><input name="area_pref" value="<%= l.area_pref || '' %>" placeholder="Jomtien, Pratumnak"></label>
+      <label class="fr"><span>When</span><select name="timeframe"><option value="">—</option><% for (const w of A.TIMEFRAMES) { %><option value="<%= w.key %>" <%= l.timeframe === w.key ? 'selected' : '' %>><%= w.label %></option><% } %></select></label>
+      <h3>Deal</h3>
+      <label class="fr"><span>Agent</span><% if (canAssign) { %><select name="assigned_to"><option value="">Not assigned</option><% for (const a of agents) { %><option value="<%= a.id %>" <%= l.assigned_to === a.id ? 'selected' : '' %>><%= a.name %></option><% } %></select><% } else { %><b><%= l.agent || 'Not assigned' %></b><% } %></label>
+      <div class="fr"><span>Source</span><b><%= l.source_label || CHANNELS[l.channel] || '—' %></b></div>
+      <% if (l.utm_campaign) { %><div class="fr"><span>Campaign</span><b translate="no"><%= l.utm_campaign %></b></div><% } %>
+      <div class="save-row" data-save-row><button class="b b-acc">Save</button></div>
+    </form>
+
+    <section class="objs" id="objects">
+      <h3>Listings</h3>
+      <% for (const o of objects) { %>
+      <div class="obj">
+        <a href="/property/<%= o.slug %>" target="_blank" rel="noopener"><img src="<%= img(o.cover) %>" alt="" loading="lazy"></a>
+        <div class="obj-b">
+          <a class="kn" href="/property/<%= o.slug %>" target="_blank" rel="noopener"><span translate="no"><%= o.ref %></span> · <%= o.title_en %></a>
+          <div class="muted small"><%= o.price_sale ? baht(o.price_sale) : '' %><%= o.price_rent ? (o.price_sale ? ' · ' : '') + baht(o.price_rent) + '/mo' : '' %><%= o.bedrooms ? ' · ' + o.bedrooms + ' BR' : '' %><%= o.area ? ' · ' + o.area : '' %></div>
+          <form method="post" action="/crm/leads/<%= l.id %>/objects/<%= o.id %>" class="obj-f" data-autosubmit>
+            <% if (o.state === 'enquiry') { %><span class="chip">Enquiry</span><% } %>
+            <select name="state" aria-label="Status"><% if (o.state === 'enquiry') { %><option value="">Set status…</option><% } %><% for (const s of A.OBJ_STATES) { %><option value="<%= s.key %>" <%= o.state === s.key ? 'selected' : '' %>><%= s.label %></option><% } %></select>
+          </form>
+        </div>
+        <% if (o.state !== 'enquiry') { %><form method="post" action="/crm/leads/<%= l.id %>/objects/<%= o.id %>"><input type="hidden" name="remove" value="1"><button class="x" title="Remove from this lead" aria-label="Remove from this lead"><%- icon('x') %></button></form><% } %>
+      </div>
+      <% } %>
+      <form method="post" action="/crm/leads/<%= l.id %>/objects" class="obj-add"><input name="ref" placeholder="Listing ref, e.g. GW-1234" aria-label="Listing ref"><button class="b sm"><%- icon('plus') %><span>Add</span></button></form>
+      <% if (matches.length) { %>
+      <h4>Matches what they want</h4>
+      <% for (const o of matches) { %>
+      <div class="obj sug">
+        <a href="/property/<%= o.slug %>" target="_blank" rel="noopener"><img src="<%= img(o.cover) %>" alt="" loading="lazy"></a>
+        <div class="obj-b"><a class="kn" href="/property/<%= o.slug %>" target="_blank" rel="noopener"><span translate="no"><%= o.ref %></span> · <%= o.title_en %></a>
+          <div class="muted small"><%= o.price_sale ? baht(o.price_sale) : baht(o.price_rent) + '/mo' %><%= o.bedrooms ? ' · ' + o.bedrooms + ' BR' : '' %><%= o.area ? ' · ' + o.area : '' %></div></div>
+        <form method="post" action="/crm/leads/<%= l.id %>/objects"><input type="hidden" name="listing_id" value="<%= o.id %>"><button class="b sm" title="Add to this lead"><%- icon('plus') %></button></form>
+      </div>
+      <% } } else if (!l.want && !l.deal_value) { %><p class="muted small">Fill in “What they want” to see matching listings.</p><% } %>
+    </section>
+
+    <% if (same.length) { %><section class="objs"><h3>Other requests from this client</h3>
+      <% for (const s of same) { %><a class="same" href="/crm/leads/<%= s.id %>"><span class="stg" style="--sc:<%= A.STAGE_COLOR[s.status] %>"><%= SL(s.status) %></span><span><%= fmtDate(s.created_at, 'date') %></span><%= s.deal_value ? ' · ' + baht(s.deal_value) : '' %></a><% } %>
+    </section><% } %>
+    <a class="lnk small open-admin" href="/admin/leads/<%= l.id %>"><%- icon('external') %><span>Deal paperwork, viewing, AI reply and sync — open in the site admin</span></a>
+  </section>
+
+  <section class="lc-feed">
+    <div class="feed" data-feed>
+      <% let lastDay = ''; for (const e of feed) { const day = fmtDate(e.at, 'date'); if (day !== lastDay) { lastDay = day; %><div class="fd-day"><span><%= day %></span></div><% } %>
+        <% if (e.kind === 'note') { %>
+        <div class="fd note"><div class="fd-m"><b><%= e.who %></b><time><%= fmtDate(e.at, 'time') %></time></div><div class="fd-t"><%= e.text %></div></div>
+        <% } else if (e.kind === 'request') { %>
+        <div class="fd first"><div class="fd-m"><b><%= e.who %></b><span class="chip">Request</span><time><%= fmtDate(e.at, 'time') %></time></div><div class="fd-t"><%= e.text %></div></div>
+        <% } else if (e.kind === 'msg') { %>
+        <div class="fd msg <%= e.dir %>"><div class="fd-m"><b><%= e.who %></b><span class="chip"><%= e.channel === 'line' ? 'LINE' : 'Telegram' %></span><time><%= fmtDate(e.at, 'time') %></time></div><div class="fd-t"><%= e.text %></div><% if (e.error) { %><div class="err small"><%= e.error %></div><% } %></div>
+        <% } else { %>
+        <div class="fd ev ev-<%= e.type %>"><time><%= fmtDate(e.at, 'time') %></time><span><%= e.text %></span><% if (e.who) { %><i><%= e.who %></i><% } %></div>
+        <% } %>
+      <% } %>
+      <% if (tasks.length) { %><div class="fd-day"><span>Open tasks</span></div><% } %>
+      <% const nowS = new Date().toISOString().replace('T', ' ').slice(0, 19); for (const t of tasks) { %>
+      <div class="fd task <%= t.due_at < nowS ? 'late' : '' %>">
+        <form method="post" action="/crm/tasks/<%= t.id %>/done" data-task-done><input type="hidden" name="back" value="/crm/leads/<%= l.id %>"><button class="chk" title="Mark as done" aria-label="Mark as done"><%- icon('check') %></button></form>
+        <div><div class="fd-m"><b><%= t.due_at < nowS ? 'Overdue' : 'Task' %></b><time><%= fmtDate(t.due_at) %></time><% if (t.agent) { %><i><%= t.agent %></i><% } %></div><div class="fd-t"><%= t.title %></div></div>
+      </div>
+      <% } %>
+      <div id="feed-end"></div>
+    </div>
+    <div class="cmp" data-tabs>
+      <div class="cmp-tabs" role="tablist">
+        <button type="button" class="on" data-tab="note">Note</button>
+        <button type="button" data-tab="task">Task</button>
+        <% if (chat) { %><button type="button" data-tab="chat"><%= chat.channel === 'line' ? 'LINE' : 'Telegram' %></button><% } %>
+      </div>
+      <form method="post" action="/crm/leads/<%= l.id %>/note" data-pane="note"><textarea name="text" rows="2" placeholder="Write a note: what you discussed, what to do next" required></textarea><button class="b b-acc">Add note</button></form>
+      <form method="post" action="/crm/leads/<%= l.id %>/task" data-pane="task" hidden>
+        <input name="title" placeholder="Call back, send a shortlist, book a viewing…" required aria-label="Task">
+        <div class="cmp-row">
+          <select name="due" aria-label="When" data-due><option value="1h">In 1 hour</option><option value="today">Today</option><option value="tomorrow" selected>Tomorrow</option><option value="3d">In 3 days</option><option value="7d">In a week</option><option value="custom">Pick date…</option></select>
+          <input type="datetime-local" name="due_local" hidden data-due-local aria-label="Date and time">
+          <% if (canAssign) { %><select name="assigned_to" aria-label="For"><option value="">Lead's agent</option><% for (const a of agents) { %><option value="<%= a.id %>"><%= a.name %></option><% } %></select><% } %>
+          <button class="b b-acc">Add task</button>
+        </div>
+      </form>
+      <% if (chat) { %><form method="post" action="/crm/leads/<%= l.id %>/reply" data-pane="chat" hidden><textarea name="text" rows="2" placeholder="Message to the client" required></textarea><button class="b b-acc">Send</button></form><% } %>
+    </div>
+  </section>
+</div>
+<%- include('_bottom') %>

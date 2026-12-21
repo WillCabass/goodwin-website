@@ -46,12 +46,18 @@ function setUser(req, u, remember) {
   if (remember) { req.session.remember = true; req.session.cookie.maxAge = REMEMBER_MS; }
 }
 const wantsRemember = req => !!(req.loginRemember || (req.body && req.body.remember) || (req.session && req.session.loginRemember));
+// Where to go after signing in: the CRM app (/crm) remembers the page that asked for a sign-in.
+function afterLogin(req, res) {
+  const next = String((req.cookies && req.cookies.gw_next) || '');
+  if (next) res.clearCookie('gw_next');
+  return /^\/crm(\/|$|\?)/.test(next) && !next.includes('//') ? next : '/admin';
+}
 function startSession(req, res, u) {
   markLogin(u);
   const remember = wantsRemember(req);
   req.session.regenerate(() => {
     setUser(req, u, remember);
-    res.redirect('/admin');
+    res.redirect(afterLogin(req, res));
   });
 }
 
@@ -97,7 +103,7 @@ login.post('/login/2fa', (req, res) => {
   req.session.regenerate(() => {
     setUser(req, u, remember);
     if (msg) req.session.flash = msg;
-    res.redirect('/admin');
+    res.redirect(afterLogin(req, res));
   });
 });
 

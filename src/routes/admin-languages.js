@@ -35,7 +35,7 @@ router.post('/lang', (req, res) => {
   res.cookie('alang', lang, { maxAge: 365 * 864e5, sameSite: 'lax', httpOnly: true });
   if (req.session.user) db.prepare('UPDATE users SET ui_lang=? WHERE id=?').run(lang, req.session.user.id);
   const back = String(req.body.back || req.get('referer') || '/admin');
-  res.redirect(/^\/admin(\/|$|\?)/.test(back.replace(/^https?:\/\/[^/]+/, '')) ? back.replace(/^https?:\/\/[^/]+/, '') : '/admin');
+  res.redirect(/^\/(admin|crm)(\/|$|\?)/.test(back.replace(/^https?:\/\/[^/]+/, '')) ? back.replace(/^https?:\/\/[^/]+/, '') : '/admin');
 });
 
 router.get('/languages', need('settings'), (req, res) => {

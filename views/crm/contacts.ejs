@@ -1,0 +1,26 @@
+<%- include('_top') %>
+<div class="bar">
+  <form class="filters grow" method="get"><input name="q" value="<%= q %>" placeholder="Find a contact" aria-label="Find a contact"><button class="b sm">Find</button><% if (q) { %><a class="lnk" href="/crm/contacts">Reset</a><% } %></form>
+  <div class="bar-sum"><b><%= rows.length %></b> <span>contacts</span></div>
+</div>
+<p class="muted small hint">One contact = one person: leads with the same phone or e-mail are grouped together.</p>
+<div class="tbl-wrap">
+<table class="tbl">
+  <thead><tr><th>Name</th><th>Phone</th><th>E-mail</th><th>Messenger</th><th>Requests</th><th>Agent</th><th>Last activity</th></tr></thead>
+  <tbody>
+  <% for (const c of rows) { %>
+  <tr>
+    <td><a class="kn" href="/crm/leads/<%= c.latest %>"><%= c.name || c.phone || c.email || '—' %></a></td>
+    <td class="nowrap"><% if (c.phone) { %><a href="tel:<%= String(c.phone).replace(/[^\d+]/g, '') %>"><%= c.phone %></a><% } %></td>
+    <td><% if (c.email) { %><a href="mailto:<%= c.email %>"><%= c.email %></a><% } %></td>
+    <td><%= c.messenger || '' %></td>
+    <td><div class="reqs"><% for (const r of c.leads.slice(0, 6)) { %><a class="stg" style="--sc:<%= A.STAGE_COLOR[r.status] %>" href="/crm/leads/<%= r.id %>" title="<%= SL(r.status) %> · <%= fmtDate(r.created_at, 'date') %>"><%= SL(r.status) %></a><% } %><% if (c.leads.length > 6) { %><span class="muted small">+<%= c.leads.length - 6 %></span><% } %></div></td>
+    <td><%= c.agent || '' %></td>
+    <td class="nowrap muted"><%= fmtDate(c.last, 'short') %></td>
+  </tr>
+  <% } %>
+  <% if (!rows.length) { %><tr><td colspan="7" class="empty">No contacts yet.</td></tr><% } %>
+  </tbody>
+</table>
+</div>
+<%- include('_bottom') %>

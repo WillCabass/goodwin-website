@@ -661,3 +661,8 @@ details.howto>ol{margin:0;padding:4px 16px 14px 36px}
 .own-box{margin-top:16px;border:1px solid var(--line);border-radius:10px;padding:12px;font-size:13px}
 .own-box p{margin:4px 0 8px;color:var(--muted)}.own-box input{width:100%;font-size:12px;margin-bottom:8px}
 .own-acts{display:flex;flex-wrap:wrap;gap:6px}
+
+/* top bar: open the standalone CRM (/crm) */
+.tb .tb-crm{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.tb .tb-crm:hover{border-color:var(--ink)}
+.crm-tabs .crm-app-link{margin-left:auto;color:var(--acc);font-weight:600}

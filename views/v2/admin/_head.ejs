@@ -19,6 +19,7 @@
   <a class="brand" href="/admin"><img src="<%= brand.logoDark %>" alt="<%= brand.short %>"><small>CMS</small></a>
   <div class="tb-r">
     <button type="button" class="kbd" data-pal><%- icon('search') %><span>Search</span><kbd>⌘K</kbd></button>
+    <% if (CAN('leads')) { %><a class="btn sm tb-crm" href="/crm" title="Open the CRM: pipeline, lead cards, tasks, chats"><%- icon('nav-crm') %><span class="t">CRM</span></a><% } %>
     <a class="btn acc sm" href="/admin/listings/new"><%- icon('plus') %><span class="t">Listing</span></a>
     <% if ((typeof view !== 'undefined' && adminHelp[view]) || (typeof help !== 'undefined' && help)) { %><button type="button" class="icb hq" data-help-toggle title="How this page works" aria-label="How this page works">?</button><% } %>
     <button type="button" class="icb" data-theme-toggle title="Light / dark"><%- icon('moon') %></button>
