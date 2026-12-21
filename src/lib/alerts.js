@@ -376,6 +376,8 @@ async function sendTelegram(row, rows, opts) {
 
 // Telegram webhook update → link "/start <token>", handle /stop and /list
 async function onTelegramUpdate(u) {
+  // "/start gw…" = connecting a team chat for notifications (CRM → Telegram), same bot
+  if (await require('./tg-notify').onUpdate(u).catch(() => false)) return;
   const m = u.message || u.edited_message;
   if (!m || !m.text) return;
   const chat_id = String(m.chat.id), text = m.text.trim();

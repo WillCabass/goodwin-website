@@ -10,7 +10,7 @@ const { toInt, toFloat } = require('../lib/util');
 
 const router = express.Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
-const adminOnly = (req, res, next) => req.session.user.role === 'admin' ? next() : res.status(403).send('Admins only');
+const adminOnly = require('../lib/perms').need('seo');
 const flash = (req, msg) => { req.session.flash = msg; };
 const langPath = (l, p) => (l === 'en' ? p : '/' + l + (p === '/' ? '' : p));
 
@@ -176,6 +176,110 @@ router.post('/gsc/submit', adminOnly, async (req, res) => {
   res.redirect('/admin/seo/gsc');
 });
 router.post('/gsc/disconnect', adminOnly, (req, res) => { gsc.disconnect(); flash(req, 'Google Search Console disconnected'); res.redirect('/admin/seo/gsc'); });
+
+
+// ---------- Yandex Webmaster ----------
+const yw = require('../lib/yandex-webmaster');
+router.get('/yandex', adminOnly, async (req, res) => {
+  const s = getSettings();
+  let st = null, error = null;
+  if (yw.connected()) { try { st = await yw.status(); if (st && st.error) error = st.error; } catch (e) { error = e.message; } }
+  res.render('admin/seo-yandex', { title: 'SEO', tab: 'yandex', s, a: yw.app(s), connected: yw.connected(), st, error, redirectUri: yw.redirectUri(res.locals.baseUrl), g: require('../content/setup-guide').find(x => x.id === 'yandex') });
+});
+router.post('/yandex/app', adminOnly, (req, res) => {
+  setSetting('yw_client_id', String(req.body.yw_client_id || '').trim());
+  if (String(req.body.yw_client_secret || '').trim()) setSetting('yw_client_secret', String(req.body.yw_client_secret).trim());
+  flash(req, 'Yandex app saved'); res.redirect('/admin/seo/yandex');
+});
+router.get('/yandex/connect', adminOnly, (req, res) => {
+  if (!yw.app().id) { flash(req, 'Error: add a Yandex OAuth app first (steps below)'); return res.redirect('/admin/seo/yandex'); }
+  req.session.ywState = require('crypto').randomBytes(16).toString('hex');
+  req.session.save(() => res.redirect(yw.authUrl(res.locals.baseUrl, req.session.ywState)));
+});
+router.get('/yandex/callback', adminOnly, async (req, res) => {
+  try {
+    if (req.query.error) throw new Error(req.query.error_description || req.query.error);
+    if (!req.query.state || req.query.state !== req.session.ywState) throw new Error('Session expired, try again');
+    delete req.session.ywState;
+    await yw.exchangeCode(String(req.query.code || ''));
+    await yw.connectSite(res.locals.baseUrl);
+    flash(req, '✅ Yandex Webmaster connected, site added and verification started. Now press “Submit sitemap to Yandex”.');
+  } catch (e) { flash(req, 'Error: ' + e.message); }
+  res.redirect('/admin/seo/yandex');
+});
+router.post('/yandex/verify', adminOnly, async (req, res) => {
+  try { await yw.connectSite(res.locals.baseUrl); flash(req, 'Verification started — Yandex checks the meta tag within a few minutes.'); } catch (e) { flash(req, 'Error: ' + e.message); }
+  res.redirect('/admin/seo/yandex');
+});
+router.post('/yandex/submit', adminOnly, async (req, res) => {
+  try { await yw.submitSitemap(res.locals.baseUrl); flash(req, '✅ Sitemap submitted to Yandex Webmaster'); } catch (e) { flash(req, 'Error: ' + e.message); }
+  res.redirect('/admin/seo/yandex');
+});
+router.post('/yandex/disconnect', adminOnly, (req, res) => { yw.disconnect(); flash(req, 'Yandex Webmaster disconnected'); res.redirect('/admin/seo/yandex'); });
+
+// ---------- Bing & IndexNow ----------
+const indexnow = require('../lib/indexnow');
+router.get('/indexnow', adminOnly, (req, res) => {
+  const s = getSettings();
+  res.render('admin/seo-indexnow', { title: 'SEO', tab: 'indexnow', s, on: indexnow.on(s), live: indexnow.live(), last: indexnow.last(), key: s.indexnow_key || '' });
+});
+router.post('/indexnow', adminOnly, async (req, res) => {
+  const a = req.body.action;
+  if (a === 'on') { indexnow.ensureKey(); setSetting('indexnow_on', '1'); flash(req, 'IndexNow is on: changed listings and projects are sent to Yandex and Bing automatically'); }
+  else if (a === 'off') { setSetting('indexnow_on', '0'); flash(req, 'IndexNow is off'); }
+  else if (a === 'bing') { setSetting('bing_verification', String(req.body.bing_verification || '').replace(/.*content="([^"]+)".*/s, '$1').trim()); flash(req, 'Saved'); }
+  else if (a === 'all') {
+    try {
+      const urls = sitemapEntries(res.locals.baseUrl).map(e => e.loc).filter(u => u.startsWith((process.env.BASE_URL || '').replace(/\/$/, '')));
+      const r = await indexnow.send(urls); flash(req, `✅ Sent ${r.sent} URLs to IndexNow (Yandex, Bing)`);
+    } catch (e) { flash(req, 'Error: ' + e.message); }
+  }
+  res.redirect('/admin/seo/indexnow');
+});
+
+// ---------- Domain & SSL ----------
+const domain = require('../lib/domain');
+router.get('/domain', adminOnly, async (req, res) => {
+  const s = getSettings();
+  const host = String(req.query.host || domain.mainHost() || req.get('host') || '').replace(/:\d+$/, '');
+  const local = /^(localhost|127\.|0\.0\.0\.0)/.test(host);
+  const r = local ? null : await domain.check(host);
+  res.render('admin/seo-domain', { title: 'SEO', tab: 'domain', s, r, host, local, main: domain.mainHost(), current: String(req.get('host') || '') });
+});
+router.post('/domain', adminOnly, async (req, res) => {
+  const b = req.body;
+  for (const k of ['seo_force_https', 'seo_hsts']) setSetting(k, b[k] ? '1' : '0');
+  if (b.seo_main_host && getSettings().seo_main_host !== '1') {
+    const main = domain.mainHost();
+    const r = main ? await domain.check(main) : null;
+    if (!r || !r.cert.ok || r.https.error || r.https.status >= 500) { flash(req, `Not switched on: the main domain ${main || '(BASE_URL is not set)'} must open over HTTPS first — otherwise the site would become unreachable.`); return res.redirect('/admin/seo/domain'); }
+    setSetting('seo_main_host', '1');
+  } else if (!b.seo_main_host) setSetting('seo_main_host', '0');
+  flash(req, 'Saved');
+  res.redirect('/admin/seo/domain');
+});
+
+// ---------- Overview ----------
+router.get('/overview', adminOnly, async (req, res) => {
+  const s = getSettings();
+  const noindex = /^(1|true|yes)$/i.test(process.env.NOINDEX || '');
+  const robots = String(s.robots_txt || '').trim() || defaultRobots(res.locals.baseUrl);
+  const entries = sitemapEntries(res.locals.baseUrl);
+  const issues = audit();
+  const main = domain.mainHost();
+  const r = main ? await domain.check(main).catch(() => null) : null;
+  const items = [
+    { k: 'index', ok: !noindex && !!process.env.BASE_URL, t: 'Site is open for search engines', d: noindex ? 'NOINDEX=1 is set on the server — the whole site is hidden (fine for a test copy).' : !process.env.BASE_URL ? 'BASE_URL is not set on the server — canonical links and sitemap use the current host.' : 'robots meta and robots.txt allow indexing.', href: '/admin/setup#indexing' },
+    { k: 'robots', ok: !/^Disallow:\s*\/\s*$/mi.test(robots), t: 'robots.txt', d: /^Disallow:\s*\/\s*$/mi.test(robots) ? 'robots.txt blocks the whole site (Disallow: /).' : 'No full block.', href: '/admin/seo/settings' },
+    { k: 'sitemap', ok: entries.length > 0, t: 'sitemap.xml', d: `${entries.length} URLs with EN/RU alternates.`, href: '/sitemap.xml' },
+    { k: 'ssl', ok: r ? r.cert.ok && r.httpToHttps : null, t: 'Domain & SSL', d: !main ? 'BASE_URL is not set — nothing to check.' : r ? (r.cert.ok ? `Certificate by ${r.cert.issuer}, ${r.cert.daysLeft} days left. ` : 'Certificate problem: ' + r.cert.error + '. ') + (r.httpToHttps ? 'http → https ✓' : 'http does not redirect to https') : 'Check failed.', href: '/admin/seo/domain' },
+    { k: 'gsc', ok: !!(s.gsc_refresh_token && s.gsc_last_submit), t: 'Google Search Console', d: s.gsc_last_submit ? 'Sitemap submitted ' + s.gsc_last_submit.slice(0, 10) : s.gsc_refresh_token ? 'Connected, sitemap not submitted yet.' : 'Not connected.', href: '/admin/seo/gsc' },
+    { k: 'yandex', ok: s.yw_last_submit ? true : s.yandex_verification ? null : false, t: 'Yandex Webmaster', d: s.yw_last_submit ? 'Sitemap submitted ' + s.yw_last_submit.slice(0, 10) : s.yw_token ? 'Connected, sitemap not submitted yet.' : s.yandex_verification ? 'Verification code is set (connected by hand?).' : 'Not connected.', href: '/admin/seo/yandex' },
+    { k: 'indexnow', ok: indexnow.on(s) ? true : null, t: 'IndexNow (instant indexing in Yandex & Bing)', d: indexnow.on(s) ? 'On.' : 'Off — recommended to switch on.', href: '/admin/seo/indexnow' },
+    { k: 'audit', ok: issues.every(i => !i.rows.length) ? true : null, t: 'SEO audit', d: issues.filter(i => i.rows.length).map(i => `${i.label}: ${i.rows.length}`).slice(0, 4).join(' · ') || 'No problems found.', href: '/admin/seo/audit' },
+  ];
+  res.render('admin/seo-overview', { title: 'SEO', tab: 'overview', items });
+});
 
 // ---------- Audit ----------
 function audit() {

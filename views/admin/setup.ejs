@@ -12,7 +12,7 @@
     <span class="badge <%= it.done ? 'ok' : '' %>"><% if (it.done) { %><span class="hl-en">Done</span><span class="hl-ru">Готово</span><% } else { %><span class="hl-en">To do</span><span class="hl-ru">Сделать</span><% } %></span>
   </summary>
   <%- include('_guide', { g }) %>
-  <% if (it.auto === null && me.role === 'admin') { %>
+  <% if (it.auto === null && (typeof can === 'function' ? can('settings') : me.role === 'admin')) { %>
   <form method="post" action="/admin/setup/mark"><input type="hidden" name="id" value="<%= g.id %>"><input type="hidden" name="done" value="<%= it.done ? '0' : '1' %>">
     <button class="btn sec"><% if (it.done) { %><span class="hl-en">Mark as not done</span><span class="hl-ru">Отметить как не сделано</span><% } else { %><span class="hl-en">✓ Mark as done</span><span class="hl-ru">✓ Отметить как сделано</span><% } %></button></form>
   <% } else if (!it.done) { %><p class="muted small"><span class="hl-en">This step is checked automatically — it turns green when it’s set up.</span><span class="hl-ru">Этот шаг проверяется автоматически — станет зелёным, когда всё настроено.</span></p><% } %>

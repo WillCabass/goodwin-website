@@ -33,7 +33,7 @@
         <p class="muted small">One-click mode needs a free Canva app, made once by the admin (10 minutes). Until then use the design kit, it works without it.</p>
       <% } %>
     </section>
-    <% if (me.role === 'admin') { %>
+    <% if (can('settings')) { %>
     <section class="blk"><div class="blk-h"><h2>One-time setup (admin)</h2></div>
       <details class="crm-how" <%= app.id ? '' : 'open' %>><summary>Step by step: create the Canva app</summary><ol>
         <li>Sign in to Canva and switch on two-step sign-in: <b>Settings → Login & security</b>. Canva asks for it before you can create an app.</li>

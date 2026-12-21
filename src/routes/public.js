@@ -180,7 +180,7 @@ router.get('/contact', (req, res) => {
   res.render('contact', { title: res.locals.t.contact, team });
 });
 const PAGES = require('../content/pages');
-function teamList() { return db.prepare(`SELECT id,name,phone,whatsapp,line_id,languages,photo FROM users WHERE active=1 AND role='agent' ORDER BY id`).all(); }
+function teamList() { return db.prepare(`SELECT id,name,phone,whatsapp,line_id,languages,photo FROM users WHERE active=1 AND role IN ('agent','manager') ORDER BY id`).all(); }
 router.get('/about', (req, res) => {
   const c = PAGES.about[res.locals.lang] || PAGES.about.en;
   const total = db.prepare(`SELECT COUNT(*) n FROM listings WHERE status IN ('published','reserved')`).get().n;

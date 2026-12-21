@@ -6,13 +6,13 @@ const alerts = require('../lib/alerts');
 const fx = require('../lib/fx');
 
 const router = express.Router();
-const adminOnly = (req, res, next) => req.session.user.role === 'admin' ? next() : res.status(403).send('Admins only');
+const adminOnly = require('../lib/perms').need('settings'); // channels, PDF, rates = site settings
 const flash = (req, msg) => { req.session.flash = msg; };
 const GUIDE = require('../content/setup-guide');
 
 router.get('/', (req, res) => {
   const tab = ['alerts', 'channels', 'pdf'].includes(req.query.tab) ? req.query.tab : 'alerts';
-  if (tab !== 'alerts' && req.session.user.role !== 'admin') return res.status(403).send('Admins only');
+  if (tab !== 'alerts' && !req.perms.settings) return require('../lib/perms').deny(req, res);
   const s = getSettings();
   const status = ['active', 'pending', 'paused', 'unsubscribed'].includes(req.query.status) ? req.query.status : '';
   const rows = db.prepare(`SELECT * FROM saved_searches ${status ? 'WHERE status=?' : ''} ORDER BY id DESC LIMIT 300`).all(...(status ? [status] : []));

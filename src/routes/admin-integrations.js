@@ -6,7 +6,13 @@ const { db, getSettings, setSetting } = require('../db');
 const I = require('../lib/integrations');
 
 const router = express.Router();
-const adminOnly = (req, res, next) => req.session.user.role === 'admin' ? next() : res.status(403).send('Admins only');
+const P = require('../lib/perms');
+// Rights (Admin → Users → Roles & rights): site-wide settings need "settings", lead alerts and the leads feed need
+// "CRM integrations"; the viewings calendar and Canva are for everyone, limited to the leads/listings they can see.
+const adminOnly = P.need('settings');
+const crmOnly = P.need('crm');
+const isManager = req => !!(req.perms && (req.perms.settings || req.perms.crm));
+const allLeads = req => !req.perms || req.perms.leads === 'all';
 const flash = (req, msg) => { req.session.flash = msg; };
 const origin = req => (process.env.BASE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/+$/, '');
 const me = req => req.session.user;
@@ -16,7 +22,7 @@ const back = (req, fallback) => { const r = req.get('referer') || ''; return /\/
 // ---------- Catalogue ----------
 router.get('/', (req, res) => {
   const all = I.catalogue(me(req));
-  const visible = me(req).role === 'admin' ? all : all.filter(x => ['calendar', 'canva'].includes(x.id));
+  const visible = isManager(req) ? all : all.filter(x => ['calendar', 'canva'].includes(x.id));
   const q = String(req.query.q || '').trim().toLowerCase();
   const items = q ? visible.filter(x => (x.name + ' ' + x.d).toLowerCase().includes(q)) : visible;
   page(res, 'integrations', { items, q, cats: I.CATEGORIES, counts: { on: visible.filter(x => x.state === 'on').length, total: visible.filter(x => x.state !== 'soon').length } });
@@ -26,15 +32,16 @@ router.get('/', (req, res) => {
 router.get('/calendar', (req, res) => {
   const o = origin(req), u = me(req);
   const myToken = I.userCalToken(u.id);
-  const team = u.role === 'admin' ? db.prepare('SELECT id, name, email, cal_token FROM users WHERE active=1 ORDER BY name').all() : [];
-  const upcoming = I.upcomingViewings(u.role === 'admin' ? null : u.id, 12).map(l => ({ ...l, gcal: I.googleCalendarLink(l) }));
-  page(res, 'integ-calendar', { title: 'Calendar', o, myUrl: `${o}/cal/${myToken}.ics`, teamUrl: u.role === 'admin' && getSettings().cal_team_token ? `${o}/cal/${getSettings().cal_team_token}.ics` : '',
+  const mgr = isManager(req) && allLeads(req);
+  const team = mgr ? db.prepare('SELECT id, name, email, cal_token FROM users WHERE active=1 ORDER BY name').all() : [];
+  const upcoming = I.upcomingViewings(allLeads(req) ? null : u.id, 12).map(l => ({ ...l, gcal: I.googleCalendarLink(l) }));
+  page(res, 'integ-calendar', { title: 'Calendar', o, myUrl: `${o}/cal/${myToken}.ics`, mgr, teamUrl: mgr && getSettings().cal_team_token ? `${o}/cal/${getSettings().cal_team_token}.ics` : '',
     team, upcoming, minutes: Number(getSettings().viewing_minutes) || 60 });
 });
 router.post('/calendar', (req, res) => {
   const u = me(req), b = req.body;
   if (b.action === 'rotate') { I.userCalToken(u.id, true); flash(req, 'New link created. The old link stopped working: add the new one to your calendar.'); }
-  if (u.role === 'admin') {
+  if (isManager(req) && allLeads(req)) {
     if (b.action === 'team') { I.teamCalToken(true); flash(req, 'Team calendar link created'); }
     if (b.action === 'team_off') { setSetting('cal_team_token', ''); flash(req, 'Team calendar link switched off'); }
     if (b.action === 'save') { const m = Math.max(15, Math.min(240, Number(b.viewing_minutes) || 60)); setSetting('viewing_minutes', String(m)); flash(req, 'Saved'); }
@@ -44,6 +51,9 @@ router.post('/calendar', (req, res) => {
 });
 // Book / change / cancel a viewing from the lead card.
 router.post('/viewing/:id', (req, res) => {
+  const ld = db.prepare('SELECT id, assigned_to FROM leads WHERE id=?').get(Number(req.params.id));
+  if (!ld) return res.status(404).send('Lead not found');
+  if (req.perms && !P.canSeeLead(req.perms, req.me || me(req), ld)) return P.deny(req, res);
   const l = I.setViewing(Number(req.params.id), req.body.cancel ? '' : req.body.viewing_at, req.body.viewing_note, me(req).name || 'CMS');
   if (!l) return res.status(404).send('Lead not found');
   flash(req, req.body.cancel ? 'Viewing cancelled' : l.viewing_at ? 'Viewing saved. It is in the agent’s calendar now.' : 'Enter the date and time of the viewing');
@@ -51,8 +61,8 @@ router.post('/viewing/:id', (req, res) => {
 });
 
 // ---------- Team chat alerts ----------
-router.get('/chat', adminOnly, (req, res) => page(res, 'integ-chat', { title: 'Team alerts', s: getSettings(), CHATS: I.CHATS }));
-router.post('/chat', adminOnly, (req, res) => {
+router.get('/chat', crmOnly, (req, res) => page(res, 'integ-chat', { title: 'Team alerts', s: getSettings(), CHATS: I.CHATS }));
+router.post('/chat', crmOnly, (req, res) => {
   const b = req.body, bad = [];
   for (const [k, c] of Object.entries(I.CHATS)) {
     if (!(c.key in b)) continue;
@@ -63,7 +73,7 @@ router.post('/chat', adminOnly, (req, res) => {
   flash(req, bad.length ? `This does not look like a ${bad.join(' / ')} webhook address. Copy it again from step 3.` : 'Saved');
   res.redirect('/admin/integrations/chat');
 });
-router.post('/chat/test', adminOnly, async (req, res) => {
+router.post('/chat/test', crmOnly, async (req, res) => {
   const k = String(req.body.kind || '');
   if (!I.CHATS[k]) return res.redirect('/admin/integrations/chat');
   try {
@@ -102,11 +112,11 @@ router.post('/international', adminOnly, (req, res) => {
 });
 
 // ---------- Google Sheets ----------
-router.get('/sheets', adminOnly, (req, res) => {
+router.get('/sheets', crmOnly, P.needScope('leads', 'all'), (req, res) => {
   const s = getSettings(), o = origin(req);
   page(res, 'integ-sheets', { title: 'Google Sheets', s, url: s.sheets_token ? `${o}/feeds/leads.csv?token=${s.sheets_token}` : '' });
 });
-router.post('/sheets', adminOnly, (req, res) => {
+router.post('/sheets', crmOnly, P.needScope('leads', 'all'), (req, res) => {
   const b = req.body;
   if (b.action === 'create' || b.action === 'rotate') { I.sheetsToken(true); flash(req, b.action === 'rotate' ? 'New link created. Update the formula in your table.' : 'Link created. Now do step 2.'); }
   if (b.action === 'off') { setSetting('sheets_token', ''); flash(req, 'Feed switched off. The table stops updating.'); }
@@ -153,12 +163,14 @@ function listingData(id, o) {
 router.get('/canva/listing/:id', (req, res) => {
   const o = origin(req), d = listingData(Number(req.params.id), o);
   if (!d) return res.status(404).send('Listing not found');
+  if (req.perms && !P.canSeeListing(req.perms, req.me || me(req), d.l)) return P.deny(req, res);
   page(res, 'integ-canva-listing', { title: 'Canva · ' + d.l.ref, ...d, FORMATS: I.CANVA_FORMATS, conn: I.userToken(me(req).id, 'canva'), appOn: !!I.canvaApp().id,
     captions: { en: I.listingCaption(d.l, 'en', o), ru: I.listingCaption(d.l, 'ru', o) }, localHost: /localhost|127\.0\.0\.1/.test(o) });
 });
 router.post('/canva/listing/:id', async (req, res) => {
   const o = origin(req), d = listingData(Number(req.params.id), o);
   if (!d) return res.status(404).send('Listing not found');
+  if (req.perms && !P.canSeeListing(req.perms, req.me || me(req), d.l)) return P.deny(req, res);
   if (!d.photos.length) { flash(req, 'This listing has no photos yet. Add photos first.'); return res.redirect(back(req, '/admin/listings/' + d.l.id)); }
   try {
     const r = await I.canvaListingDesign(me(req).id, d.l, d.photos.map(p => p.lg), String(req.body.format || 'post'), Number(req.body.count) || 6);

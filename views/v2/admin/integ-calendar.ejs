@@ -43,7 +43,7 @@
       <% if (!upcoming.length) { %><p class="muted">No viewings booked yet. Book one in a lead and it appears here.</p><% } %>
       <ul class="in-up"><% for (const v of upcoming) { %><li><b><%= fmtDate(v.viewing_at, 'short') %></b><span><a class="lnk" href="/admin/leads/<%= v.id %>#viewing"><%= v.name || 'Lead #' + v.id %></a><%= v.ref ? ' · ' + v.ref : '' %><%= v.agent ? ' · ' + v.agent : '' %></span><a class="in-gc" href="<%= v.gcal %>" target="_blank" rel="noopener" title="Add to Google Calendar">+ Google</a></li><% } %></ul>
     </section>
-    <% if (me.role === 'admin') { %>
+    <% if (mgr) { %>
     <section class="blk"><div class="blk-h"><h2>For the manager</h2></div>
       <p class="muted small"><b>Team calendar</b> shows the viewings of all agents. Good for an office manager or the owner.</p>
       <% if (teamUrl) { %><div class="in-copy"><input id="cal-team" readonly value="<%= teamUrl %>"><button type="button" class="btn sm" data-copy-from="#cal-team">Copy link</button></div>

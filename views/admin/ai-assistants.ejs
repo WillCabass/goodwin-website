@@ -1,0 +1,129 @@
+<%- include('_head') %>
+<%- include('_ai-tabs') %>
+<% const on = k => c[k] === '1';
+   const usd = v => '$' + Number(v || 0).toFixed(2);
+   const modelSel = (name, val) => `<select name="${name}">` + M.map(([m, n, p]) => `<option value="${m}" ${val === m ? 'selected' : ''}>${n} · ${p}</option>`).join('') + '</select>';
+   const effSel = (name, val) => `<select name="${name}">` + [['low', 'low — fastest, cheapest'], ['medium', 'medium — more careful'], ['high', 'high — slow, for hard tasks']].map(([x, n]) => `<option value="${x}" ${val === x ? 'selected' : ''}>${n}</option>`).join('') + '</select>'; %>
+<% if (!aiOn) { %><div class="card" style="border-left:4px solid #f59e0b"><b>⚠️ <span class="hl-en">Step 1: add the Claude API key</span><span class="hl-ru">Шаг 1: добавьте API-ключ Claude</span></b>
+  <p class="small"><span class="hl-en">Both bots use the same key as the ✨ buttons. Until the key is added, the bots are hidden everywhere.</span><span class="hl-ru">Оба бота работают на том же ключе, что и кнопки ✨. Пока ключа нет, боты нигде не показываются.</span> <a class="btn sm" href="/admin/ai">→ AI buttons (Claude API)</a></p></div><% } %>
+
+<div class="cols wide2">
+<section>
+  <!-- ================= SITE BOT ================= -->
+  <form method="post" action="/admin/ai/assistants" class="card lform" id="site"><input type="hidden" name="bot" value="site">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+      <h2 style="margin:0">💬 <span class="hl-en">AI assistant for visitors</span><span class="hl-ru">AI-помощник для посетителей сайта</span></h2>
+      <label class="ck" style="font-size:16px;font-weight:600"><input type="checkbox" name="bot_site_enabled" <%= on('bot_site_enabled') ? 'checked' : '' %>> <span class="hl-en">On the site</span><span class="hl-ru">Включён на сайте</span></label>
+    </div>
+    <p class="status-line"><%- on('bot_site_enabled') && aiOn ? '<span class="ok">● Working — the ✨ Ask AI button is in the bottom corner of every page.</span> <a href="/" target="_blank">Open the site ↗</a>' : '<span class="muted">○ Not shown on the site' + (aiOn ? '' : ' (no API key yet)') + '</span>' %></p>
+    <p class="small muted"><span class="hl-en">This month: <b><%= stats.site.chats %></b> conversations, <b><%= stats.site.msgs %></b> questions, <b><%= stats.site.leads %></b> leads, cost <b><%= usd(stats.site.cost) %></b> of <%= usd(c.bot_site_month_usd) %> limit.</span><span class="hl-ru">В этом месяце: <b><%= stats.site.chats %></b> диалогов, <b><%= stats.site.msgs %></b> вопросов, <b><%= stats.site.leads %></b> заявок, расход <b><%= usd(stats.site.cost) %></b> из лимита <%= usd(c.bot_site_month_usd) %>.</span> <a href="/admin/ai/chats?bot=site">→ <span class="hl-en">read conversations</span><span class="hl-ru">читать диалоги</span></a></p>
+
+    <h3><span class="hl-en">What it can do</span><span class="hl-ru">Что умеет</span></h3>
+    <ul class="small" style="margin-top:0">
+      <li><span class="hl-en">Finds properties on the site by the visitor’s words (“2-bedroom condo with sea view up to 5 million”) and shows cards right in the chat.</span><span class="hl-ru">Находит объекты на сайте по словам посетителя («двушка с видом на море до 5 млн») и показывает карточки прямо в чате.</span></li>
+      <li><span class="hl-en">Exchange rates THB ↔ USD/EUR/RUB/CNY (live, updated hourly), mortgage and rental-yield calculators.</span><span class="hl-ru">Курсы валют THB ↔ USD/EUR/RUB/CNY (онлайн, обновление раз в час), калькуляторы ипотеки и доходности.</span></li>
+      <li><span class="hl-en">Explains buying and renting in Thailand (from the Buyer’s guide page and your FAQ below) and where to click on the site.</span><span class="hl-ru">Объясняет, как купить и арендовать в Таиланде (по странице «Гид покупателя» и вашему FAQ ниже) и куда нажать на сайте.</span></li>
+      <li><span class="hl-en">Collects name + phone and sends the request to <a href="/admin/leads">Leads</a> with the form <b>ai_bot</b> (and on to Kommo / Telegram, like any site lead).</span><span class="hl-ru">Собирает имя + телефон и отправляет заявку в <a href="/admin/leads">Leads</a> с формой <b>ai_bot</b> (и дальше в Kommo / Telegram, как любую заявку с сайта).</span></li>
+    </ul>
+    <label class="ck"><input type="checkbox" name="bot_site_leads" <%= on('bot_site_leads') ? 'checked' : '' %>> <span class="hl-en">Collect leads (name, phone) in the chat</span><span class="hl-ru">Собирать заявки (имя, телефон) в чате</span></label>
+
+    <h3><span class="hl-en">Look</span><span class="hl-ru">Внешний вид</span></h3>
+    <div class="g2">
+      <label><span class="hl-en">Bot name</span><span class="hl-ru">Имя бота</span><input name="bot_site_name" value="<%= c.bot_site_name %>" maxlength="40"></label>
+      <label><span class="hl-en">Avatar (emoji or 1–2 letters)</span><span class="hl-ru">Аватар (эмодзи или 1–2 буквы)</span><input name="bot_site_avatar" value="<%= c.bot_site_avatar %>" maxlength="3"></label>
+    </div>
+    <div class="g2">
+      <label><span class="hl-en">Button position</span><span class="hl-ru">Где кнопка</span><select name="bot_site_position"><option value="right" <%= c.bot_site_position==='right'?'selected':'' %>>Bottom right</option><option value="left" <%= c.bot_site_position==='left'?'selected':'' %>>Bottom left</option></select></label>
+      <label><span class="hl-en">Pages</span><span class="hl-ru">Страницы</span><select name="bot_site_pages"><% for (const [k, v] of [['all','All pages'],['listings','Listing & project pages only'],['not-listings','All except listings & projects']]) { %><option value="<%= k %>" <%= c.bot_site_pages===k?'selected':'' %>><%= v %></option><% } %></select></label>
+    </div>
+    <div class="g2">
+      <label><span class="hl-en">Hint bubble after, seconds (0 = never)</span><span class="hl-ru">Подсказка-пузырёк через, сек (0 = не показывать)</span><input type="number" name="bot_site_teaser" min="0" max="300" value="<%= c.bot_site_teaser %>"></label>
+      <div><label>&nbsp;</label><label class="ck"><input type="checkbox" name="bot_site_mobile" <%= on('bot_site_mobile') ? 'checked' : '' %>> <span class="hl-en">Show on phones too</span><span class="hl-ru">Показывать и на телефонах</span></label></div>
+    </div>
+    <div class="g2">
+      <label><span class="hl-en">Greeting — English</span><span class="hl-ru">Приветствие — английский</span><textarea name="bot_site_greeting_en" rows="4"><%= c.bot_site_greeting_en %></textarea></label>
+      <label><span class="hl-en">Greeting — Russian (/ru/ pages)</span><span class="hl-ru">Приветствие — русский (страницы /ru/)</span><textarea name="bot_site_greeting_ru" rows="4"><%= c.bot_site_greeting_ru %></textarea></label>
+    </div>
+    <div class="g2">
+      <label><span class="hl-en">Quick buttons — English (one per line)</span><span class="hl-ru">Быстрые кнопки — английский (по одной в строке)</span><textarea name="bot_site_chips_en" rows="4"><%= c.bot_site_chips_en %></textarea></label>
+      <label><span class="hl-en">Quick buttons — Russian</span><span class="hl-ru">Быстрые кнопки — русский</span><textarea name="bot_site_chips_ru" rows="4"><%= c.bot_site_chips_ru %></textarea></label>
+    </div>
+    <label class="ck small"><input type="checkbox" name="reset_texts"> <span class="hl-en">Restore default greeting and buttons</span><span class="hl-ru">Вернуть стандартные приветствие и кнопки</span></label>
+
+    <h3><span class="hl-en">Knowledge and rules</span><span class="hl-ru">Знания и правила</span></h3>
+    <label><span class="hl-en">FAQ — questions and answers the bot must use</span><span class="hl-ru">FAQ — вопросы и ответы, которые бот должен использовать</span>
+      <textarea name="bot_site_faq" rows="7" placeholder="Q: Do you charge buyers a commission?&#10;A: No, for buyers our service is free — the seller pays the commission.&#10;&#10;Q: Working hours?&#10;A: Every day 9:00–19:00, WhatsApp 24/7."><%= c.bot_site_faq %></textarea></label>
+    <label><span class="hl-en">Extra instructions (tone, what to offer, what never to say)</span><span class="hl-ru">Дополнительные инструкции (тон, что предлагать, чего не говорить)</span>
+      <textarea name="bot_site_instructions" rows="4" placeholder="Always mention that viewings can be done by video. Recommend Wongamat for families. Do not discuss competitors."><%= c.bot_site_instructions %></textarea></label>
+    <p class="hint"><span class="hl-en">The bot already knows: your contacts and address (Settings), all published listings, areas, the About and Buyer’s guide pages. It never invents prices or listings — it searches the database.</span><span class="hl-ru">Бот уже знает: ваши контакты и адрес (Settings), все опубликованные объекты, районы, страницы «О компании» и «Гид покупателя». Цены и объекты он не придумывает — ищет в базе.</span></p>
+
+    <h3><span class="hl-en">Model and limits (protection from overspending)</span><span class="hl-ru">Модель и лимиты (защита от перерасхода)</span></h3>
+    <div class="g2">
+      <label><span class="hl-en">Model</span><span class="hl-ru">Модель</span><%- modelSel('bot_site_model', c.bot_site_model) %></label>
+      <label><span class="hl-en">Thinking effort</span><span class="hl-ru">Глубина размышлений</span><%- effSel('bot_site_effort', c.bot_site_effort) %></label>
+    </div>
+    <div class="g2">
+      <label><span class="hl-en">Budget per month, $</span><span class="hl-ru">Бюджет в месяц, $</span><input type="number" name="bot_site_month_usd" min="1" step="1" value="<%= c.bot_site_month_usd %>"></label>
+      <label><span class="hl-en">New conversations per day, max</span><span class="hl-ru">Новых диалогов в день, макс.</span><input type="number" name="bot_site_daily_chats" min="1" value="<%= c.bot_site_daily_chats %>"></label>
+    </div>
+    <div class="g2">
+      <label><span class="hl-en">Questions per visitor per hour</span><span class="hl-ru">Вопросов от одного посетителя в час</span><input type="number" name="bot_site_rate_hour" min="1" max="200" value="<%= c.bot_site_rate_hour %>"></label>
+      <label><span class="hl-en">Questions in one conversation, max</span><span class="hl-ru">Вопросов в одном диалоге, макс.</span><input type="number" name="bot_site_max_turns" min="5" max="200" value="<%= c.bot_site_max_turns %>"></label>
+    </div>
+    <p class="hint"><span class="hl-en">When a limit is reached, the bot politely offers WhatsApp/LINE instead — the site keeps working. You pay Anthropic directly; set a spending limit in the Anthropic Console too.</span><span class="hl-ru">Когда лимит исчерпан, бот вежливо предлагает написать в WhatsApp/LINE — сайт продолжает работать. Оплата идёт напрямую Anthropic; поставьте лимит расходов и в Anthropic Console.</span></p>
+    <button class="btn">💾 Save</button>
+  </form>
+
+  <!-- ================= ADMIN BOT ================= -->
+  <form method="post" action="/admin/ai/assistants" class="card lform" id="admin"><input type="hidden" name="bot" value="admin">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+      <h2 style="margin:0">🧑‍💻 <span class="hl-en">AI assistant in the CMS (for your team)</span><span class="hl-ru">AI-помощник в админке (для команды)</span></h2>
+      <label class="ck" style="font-size:16px;font-weight:600"><input type="checkbox" name="bot_admin_enabled" <%= on('bot_admin_enabled') ? 'checked' : '' %>> <span class="hl-en">On</span><span class="hl-ru">Включён</span></label>
+    </div>
+    <p class="status-line"><%- on('bot_admin_enabled') && aiOn ? '<span class="ok">● Working — the ✨ AI button is in the bottom-right corner of every CMS page (shortcut Ctrl+J).</span>' : '<span class="muted">○ Off</span>' %></p>
+    <p class="small muted"><span class="hl-en">This month: <b><%= stats.admin.chats %></b> conversations, cost <b><%= usd(stats.admin.cost) %></b> of <%= usd(c.bot_admin_month_usd) %>.</span><span class="hl-ru">В этом месяце: <b><%= stats.admin.chats %></b> диалогов, расход <b><%= usd(stats.admin.cost) %></b> из <%= usd(c.bot_admin_month_usd) %>.</span></p>
+    <ul class="small" style="margin-top:0">
+      <li><span class="hl-en">Answers “how do I…” questions about any CMS screen, step by step (uses the built-in help).</span><span class="hl-ru">Отвечает на вопросы «как сделать…» по любому экрану админки, по шагам (берёт встроенную справку).</span></li>
+      <li><span class="hl-en">Finds listings, projects and leads; shows stats; runs the SEO audit.</span><span class="hl-ru">Находит объекты, проекты и заявки; показывает статистику; запускает SEO-аудит.</span></li>
+      <li><span class="hl-en">For admins: edits SEO, titles and descriptions, areas, redirects — <b>only after you confirm</b> in the chat. Every change goes to the change log (AI → Claude chat & MCP). Agents always get read-only mode.</span><span class="hl-ru">Для админов: правит SEO, заголовки и описания, районы, редиректы — <b>только после вашего подтверждения</b> в чате. Каждое изменение пишется в журнал (AI → Claude chat & MCP). Агенты всегда в режиме «только чтение».</span></li>
+    </ul>
+    <label class="ck"><input type="checkbox" name="bot_admin_write" <%= on('bot_admin_write') ? 'checked' : '' %>> <span class="hl-en">Allow changes (admins only, with confirmation)</span><span class="hl-ru">Разрешить изменения (только админам, с подтверждением)</span></label>
+    <div class="g2">
+      <label><span class="hl-en">Name</span><span class="hl-ru">Имя</span><input name="bot_admin_name" value="<%= c.bot_admin_name %>" maxlength="40"></label>
+      <label><span class="hl-en">Budget per month, $</span><span class="hl-ru">Бюджет в месяц, $</span><input type="number" name="bot_admin_month_usd" min="1" value="<%= c.bot_admin_month_usd %>"></label>
+    </div>
+    <div class="g2">
+      <label><span class="hl-en">Model</span><span class="hl-ru">Модель</span><%- modelSel('bot_admin_model', c.bot_admin_model) %></label>
+      <label><span class="hl-en">Thinking effort</span><span class="hl-ru">Глубина размышлений</span><%- effSel('bot_admin_effort', c.bot_admin_effort) %></label>
+    </div>
+    <label><span class="hl-en">Instructions for the team assistant</span><span class="hl-ru">Инструкции для помощника команды</span>
+      <textarea name="bot_admin_instructions" rows="3" placeholder="Titles in Russian always start with the property type. Our main areas are Jomtien and Wongamat."><%= c.bot_admin_instructions %></textarea></label>
+    <button class="btn">💾 Save</button>
+  </form>
+</section>
+
+<section>
+  <div class="card"><h2>🚀 <span class="hl-en">How to switch it on — 3 steps</span><span class="hl-ru">Как включить — 3 шага</span></h2>
+    <ol class="small hl-en">
+      <li>Add the Claude API key in <a href="/admin/ai">AI buttons (Claude API)</a> — if the ✨ buttons already work, skip this.</li>
+      <li>Tick <b>On the site</b> and press <b>Save</b>. The <b>✨ Ask AI</b> button appears in the corner of the site at once.</li>
+      <li>Open the site, ask the bot 2–3 questions as a client would. Then read the conversation in <a href="/admin/ai/chats">Bot conversations</a>. Add missing answers to the <b>FAQ</b> box.</li>
+    </ol>
+    <ol class="small hl-ru">
+      <li>Добавьте API-ключ Claude в <a href="/admin/ai">AI buttons (Claude API)</a> — если кнопки ✨ уже работают, пропустите.</li>
+      <li>Отметьте <b>Включён на сайте</b> и нажмите <b>Save</b>. Кнопка <b>✨ Спросить AI</b> сразу появится в углу сайта.</li>
+      <li>Откройте сайт и задайте боту 2–3 вопроса, как клиент. Потом прочитайте диалог в <a href="/admin/ai/chats">Bot conversations</a>. Чего не хватило — допишите в поле <b>FAQ</b>.</li>
+    </ol>
+  </div>
+  <div class="card"><h2>💰 <span class="hl-en">How much it costs</span><span class="hl-ru">Сколько это стоит</span></h2>
+    <p class="small hl-en">You pay Anthropic per word processed. A typical visitor conversation (3–5 questions with a property search) costs about <b>5–12 cents on Opus 5.5</b>, 3–6 cents on Sonnet 5.5 and under half a cent on Haiku 5.5. 1,000 conversations a month ≈ $50–120 on Opus or ≈ $2–5 on Haiku. The real cost of every conversation is shown in Bot conversations. The limits on the left stop the bot before the budget is spent.</p>
+    <p class="small hl-ru">Оплата Anthropic — за объём текста. Типичный диалог посетителя (3–5 вопросов с поиском объектов) стоит около <b>5–12 центов на Opus 5.5</b>, 3–6 центов на Sonnet 5.5 и меньше полуцента на Haiku 5.5. 1000 диалогов в месяц ≈ $50–120 на Opus или ≈ $2–5 на Haiku. Точная стоимость каждого диалога видна в Bot conversations. Лимиты слева остановят бота раньше, чем закончится бюджет.</p>
+    <p class="hint"><span class="hl-en">Recommendation: start with Opus 5.5 + low (best answers). If traffic grows, try Haiku 5.5 and compare the conversations.</span><span class="hl-ru">Рекомендация: начните с Opus 5.5 + low (лучшие ответы). Если трафик вырастет, попробуйте Haiku 5.5 и сравните диалоги.</span></p>
+  </div>
+  <div class="card"><h2>🔒 <span class="hl-en">Safety</span><span class="hl-ru">Безопасность</span></h2>
+    <ul class="small hl-en"><li>The site bot can only read published listings and create a lead. It cannot change anything on the site.</li><li>It never asks for passports or card numbers and does not give legal guarantees.</li><li>Visitor conversations are stored in the CMS for quality control; delete any of them in <a href="/admin/ai/chats">Bot conversations</a>.</li><li>Other chat services (Chatfuel, Tidio, Jivo…) are in <a href="/admin/ai/bots">Third-party chat bots</a>. Don’t show two chat buttons at once.</li></ul>
+    <ul class="small hl-ru"><li>Бот на сайте может только читать опубликованные объекты и создавать заявку. Изменить что-то на сайте он не может.</li><li>Он не спрашивает паспорт и номер карты и не даёт юридических гарантий.</li><li>Диалоги посетителей хранятся в CMS для контроля качества; любой можно удалить в <a href="/admin/ai/chats">Bot conversations</a>.</li><li>Сторонние чаты (Chatfuel, Tidio, Jivo…) — в <a href="/admin/ai/bots">Third-party chat bots</a>. Не показывайте две кнопки чата одновременно.</li></ul>
+  </div>
+</section>
+</div>
+<%- include('_foot') %>

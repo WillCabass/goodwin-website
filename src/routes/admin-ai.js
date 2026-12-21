@@ -8,7 +8,7 @@ const { livePreview, kindOf } = require('./admin-seo');
 const GUIDE = require('../content/setup-guide');
 
 const router = express.Router();
-const adminOnly = (req, res, next) => req.session.user.role === 'admin' ? next() : res.status(403).send('Admins only');
+const adminOnly = require('../lib/perms').need('ai'); // Admin → Users → Roles & rights → “AI settings”
 const flash = (req, msg) => { req.session.flash = msg; };
 const langPath = (l, p) => (l === 'en' ? p : '/' + l + (p === '/' ? '' : p));
 const guide = id => GUIDE.find(g => g.id === id);
@@ -174,15 +174,48 @@ router.post('/describe', express.json({ limit: '1mb' }), async (req, res) => {
   } catch (e) { res.status(e.status && e.status < 600 ? e.status : 500).json({ ok: false, error: e.message }); }
 });
 
+// ---------- AI: one-button autofill of a new listing (title / pasted text / photos → all fields) ----------
+// Returns values for the form only; the client fills empty fields (or all, if asked). Nothing is saved here.
+router.post('/autofill', express.json({ limit: '12mb' }), async (req, res) => {
+  try {
+    const b = req.body || {};
+    const f = b.form || {};
+    const text = String(b.text || '').slice(0, 8000).trim();
+    const images = [].concat(b.images || []).slice(0, 4).map(String)
+      .map(u => /^data:(image\/(?:jpeg|png|webp|gif));base64,(.+)$/.exec(u)).filter(Boolean)
+      .map(m => ({ media_type: m[1], data: m[2] })).filter(i => i.data.length < 3e6);
+    if (!text && !f.title_en && !images.length) throw Object.assign(new Error('Write a title or paste any text about the property (or add photos) first'), { status: 400 });
+    const areas = db.prepare('SELECT id, name_en FROM areas ORDER BY name_en').all();
+    const projects = db.prepare('SELECT id, name FROM projects').all();
+    const facts = describeFacts(f);
+    const filled = Object.fromEntries(Object.entries(facts).filter(([k, v]) => v !== undefined && !(Array.isArray(v) && !v.length) && k !== 'city' && k !== 'agent_notes'));
+    const opts = { types: Object.keys(DICT.type), views: Object.keys(DICT.view), furnished: Object.keys(DICT.furnished), ownership: Object.keys(DICT.ownership), amenities: Object.keys(DICT.amenity), areas: areas.map(a => a.name_en) };
+    const r = await ai.autofillListing({ city: 'Pattaya, Thailand', text_from_agent: text || undefined, agent_notes: f.ai_notes || undefined, filled_fields: filled,
+      amenity_names: Object.fromEntries(opts.amenities.map(k => [k, DICT.amenity[k].en])) }, opts, images);
+    // names → ids
+    const norm = v => String(v || '').toLowerCase().replace(/[^a-z0-9а-яё]+/g, ' ').trim();
+    const area = r.area && areas.find(a => norm(a.name_en) === norm(r.area));
+    let project = null;
+    if (r.project) {
+      const n = norm(r.project);
+      project = projects.find(p => norm(p.name) === n) || projects.filter(p => norm(p.name).length > 4 && (n.includes(norm(p.name)) || norm(p.name).includes(n))).sort((a, b) => b.name.length - a.name.length)[0] || null;
+    }
+    const out = { ...r, area_id: area ? area.id : null, area_name: area ? area.name_en : null, project_id: project ? project.id : null, project_name: project ? project.name : null,
+      slug: r.title_en ? require('../lib/util').slugify(r.title_en) : null };
+    delete out.area; delete out.project;
+    res.json({ ok: true, ...out });
+  } catch (e) { res.status(e.status && e.status < 600 ? e.status : 500).json({ ok: false, error: e.message }); }
+});
+
 // ---------- AI: draft reply to a lead (UI: lead card in CRM; fallback page /admin/ai/reply?lead=ID) ----------
 const STATUS_TXT = { published: 'available', reserved: 'reserved', sold: 'sold', rented: 'rented out', draft: 'not published' };
 function listingBrief(l, base) {
   return { id: l.id, ref: l.ref, title: l.title_en, title_ru: l.title_ru || undefined, deal: l.deal, type: l.type, bedrooms: l.bedrooms, size_sqm: l.area_sqm,
     price_thb: l.price_sale || undefined, rent_thb_month: l.price_rent || undefined, area: l.area_en, status: STATUS_TXT[l.status] || l.status, url: base + '/property/' + l.slug };
 }
-function replyContext(leadId, base, channel, tone) {
+function replyContext(leadId, base, channel, tone, req) {
   const lead = db.prepare('SELECT * FROM leads WHERE id=?').get(leadId);
-  if (!lead) throw Object.assign(new Error('Lead not found'), { status: 404 });
+  if (!lead || (req && !require('../lib/perms').canSeeLead(req.perms, req.me, lead))) throw Object.assign(new Error('Lead not found'), { status: 404 });
   const q = `SELECT l.*, a.name_en AS area_en FROM listings l LEFT JOIN areas a ON a.id=l.area_id`;
   const listing = lead.listing_id ? db.prepare(q + ' WHERE l.id=?').get(lead.listing_id) : null;
   let similar = [];
@@ -211,7 +244,7 @@ async function leadReply(req) {
   const channel = ['whatsapp', 'line', 'telegram', 'email', 'sms'].includes(b.channel) ? b.channel
     : /line/i.test(m) ? 'line' : /telegram/i.test(m) ? 'telegram' : !ld.phone && ld.email ? 'email' : 'whatsapp';
   const tone = ['friendly', 'formal', 'short'].includes(b.tone) ? b.tone : 'friendly';
-  const { lead, ctx } = replyContext(parseInt(b.lead_id || b.lead, 10), res_base(req), channel, tone === 'short' ? 'friendly, very short (max 60 words)' : tone);
+  const { lead, ctx } = replyContext(parseInt(b.lead_id || b.lead, 10), res_base(req), channel, tone === 'short' ? 'friendly, very short (max 60 words)' : tone, req);
   const out = await ai.leadReply(ctx);
   const byRef = new Map(ctx.similar.concat(ctx.listing ? [ctx.listing] : []).map(x => [String(x.ref), x]));
   const suggested = (out.suggested_refs || []).map(r => byRef.get(String(r))).filter(Boolean);
@@ -227,7 +260,7 @@ router.post('/lead-reply', express.json(), async (req, res) => {
 });
 router.get('/reply', async (req, res) => {
   const lead = db.prepare('SELECT * FROM leads WHERE id=?').get(req.query.lead);
-  if (!lead) return res.status(404).send('Lead not found');
+  if (!lead || !require('../lib/perms').canSeeLead(req.perms, req.me, lead)) return res.status(404).send('Lead not found');
   let r = null, error = null;
   if (req.query.go) { try { r = await leadReply(req); } catch (e) { error = e.message; } }
   res.render('admin/ai-reply', { title: 'Leads', lead, r, error, q: req.query, aiOn: ai.enabled() });
@@ -277,5 +310,43 @@ router.post('/bulk/start', adminOnly, (req, res) => {
   })();
   res.redirect('/admin/ai/bulk');
 });
+
+// ---------- Built-in AI bots: site assistant + CMS copilot ----------
+const A = require('../lib/assistant');
+router.post('/chat', (req, res) => A.handleAdmin(req, res).catch(e => { console.error(e); if (!res.headersSent) res.status(500).json({ ok: false, error: e.message }); else res.end(); }));
+const SITE_KEYS = ['bot_site_name', 'bot_site_avatar', 'bot_site_greeting_en', 'bot_site_greeting_ru', 'bot_site_chips_en', 'bot_site_chips_ru', 'bot_site_instructions', 'bot_site_faq',
+  'bot_site_model', 'bot_site_effort', 'bot_site_position', 'bot_site_pages', 'bot_site_teaser', 'bot_site_rate_hour', 'bot_site_daily_chats', 'bot_site_month_usd', 'bot_site_max_turns'];
+const ADMIN_KEYS = ['bot_admin_name', 'bot_admin_model', 'bot_admin_effort', 'bot_admin_instructions', 'bot_admin_month_usd'];
+const CHECKS = { site: ['bot_site_enabled', 'bot_site_leads', 'bot_site_mobile'], admin: ['bot_admin_enabled', 'bot_admin_write'] };
+router.get('/assistants', adminOnly, (req, res) => {
+  const stat = bot => db.prepare(`SELECT COUNT(*) chats, COALESCE(SUM(turns),0) msgs, COALESCE(SUM(cost_usd),0) cost, COALESCE(SUM(lead_id IS NOT NULL),0) leads FROM ai_chats WHERE bot=? AND updated_at >= datetime('now','start of month')`).get(bot);
+  res.render('admin/ai-assistants', { title: 'AI', tab: 'assistants', c: A.cfg(), M: A.MODELS, aiOn: A.keyOn(), stats: { site: stat('site'), admin: stat('admin') }, D: A.DEFAULTS });
+});
+router.post('/assistants', adminOnly, (req, res) => {
+  const b = req.body, bot = b.bot === 'admin' ? 'admin' : 'site';
+  for (const k of bot === 'site' ? SITE_KEYS : ADMIN_KEYS) if (k in b) setSetting(k, String(b[k] ?? '').slice(0, 20000).replace(/\r\n/g, '\n'));
+  for (const k of CHECKS[bot]) setSetting(k, b[k] ? '1' : '0');
+  if (b.reset_texts) for (const k of ['bot_site_greeting_en', 'bot_site_greeting_ru', 'bot_site_chips_en', 'bot_site_chips_ru']) setSetting(k, A.DEFAULTS[k]);
+  flash(req, bot === 'site' ? (b.bot_site_enabled ? '✅ Site assistant saved — it is on the site now' : 'Site assistant saved — switched off') : (b.bot_admin_enabled ? '✅ CMS assistant saved' : 'CMS assistant switched off'));
+  res.redirect('/admin/ai/assistants#' + bot);
+});
+router.post('/assistants/toggle', adminOnly, (req, res) => {
+  const k = req.body.bot === 'admin' ? 'bot_admin_enabled' : 'bot_site_enabled';
+  setSetting(k, A.cfg()[k] === '1' ? '0' : '1');
+  res.redirect('/admin/ai/assistants');
+});
+router.get('/chats', adminOnly, (req, res) => {
+  const bot = ['site', 'admin'].includes(req.query.bot) ? req.query.bot : 'site';
+  const w = ['c.bot=@bot'], p = { bot };
+  if (req.query.leads) w.push('c.lead_id IS NOT NULL');
+  if (req.query.q) { w.push('c.transcript LIKE @q'); p.q = '%' + req.query.q + '%'; }
+  const rows = db.prepare(`SELECT c.id, c.cid, c.lang, c.page_url, c.turns, c.cost_usd, c.lead_id, c.created_at, c.updated_at, c.model, u.name AS user_name,
+    substr(c.transcript, 1, 600) AS head FROM ai_chats c LEFT JOIN users u ON u.id=c.user_id WHERE ${w.join(' AND ')} ORDER BY c.updated_at DESC LIMIT 200`).all(p);
+  for (const r of rows) { const m = r.head.match(/"text":"((?:[^"\\]|\\.)*)/); try { r.first = m ? JSON.parse('"' + m[1] + '"') : ''; } catch { r.first = m ? m[1] : ''; } }
+  const sel = req.query.id ? db.prepare('SELECT c.*, u.name AS user_name FROM ai_chats c LEFT JOIN users u ON u.id=c.user_id WHERE c.id=?').get(req.query.id) : null;
+  if (sel) sel.items = JSON.parse(sel.transcript || '[]');
+  res.render('admin/ai-chats', { title: 'AI', tab: 'chats', bot, rows, sel, q: req.query });
+});
+router.post('/chats/:id/delete', adminOnly, (req, res) => { db.prepare('DELETE FROM ai_chats WHERE id=?').run(req.params.id); flash(req, 'Conversation deleted'); res.redirect('/admin/ai/chats?bot=' + (req.body.bot || 'site')); });
 
 module.exports = router;
