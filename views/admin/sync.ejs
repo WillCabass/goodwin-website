@@ -1,0 +1,10 @@
+<%- include('_head') %>
+<div class="topbar"><h1>Sync with realgoodwin.com</h1>
+  <form method="post" action="/admin/sync/run"><button class="btn" <%= st.running ? 'disabled' : '' %>><%= st.running ? 'Syncing…' : 'Sync now' %></button></form></div>
+<p class="muted">Daily sync: <b><%= st.config.enabled ? 'on, after ' + String(st.config.hour).padStart(2, '0') + ':00 (' + st.config.timezone + ')' : 'off' %></b>.
+  Last successful: <%= st.lastOk || 'never' %>. New and changed listings are brought from realgoodwin.com; fields you edited in the CMS are kept.
+  For the schedule and run details open this page in the new design (<a href="/admin/sync?design=new">switch</a>).</p>
+<table class="tbl"><tr><th>When</th><th>Result</th><th>New</th><th>Updated</th><th>Hidden</th></tr>
+<% for (const r of st.runs) { %><tr><td><%= r.started_at %></td><td><%= r.status %><%= r.error ? ': ' + r.error : '' %></td><td><%= r.stats.listings_new || 0 %></td><td><%= r.stats.listings_updated || 0 %></td><td><%= r.stats.listings_hidden || 0 %></td></tr><% } %>
+</table>
+<%- include('_foot') %>

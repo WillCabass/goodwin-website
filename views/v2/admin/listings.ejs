@@ -2,7 +2,7 @@
 <% const STS = ['draft','published','reserved','sold','rented']; const qs = o => '?' + new URLSearchParams(Object.fromEntries(Object.entries({ ...f, ...o }).filter(([k, v]) => v !== '' && v != null && k !== 'design'))); %>
 <div class="phd">
   <div><h1>Listings <span class="cnt"><%= result.total %></span></h1><p>Everything on the site: sale and rent. Click a row to edit, change the status right in the list.</p></div>
-  <div class="acts"><a class="btn acc" href="/admin/listings/new"><%- icon('plus') %> Add listing</a></div>
+  <div class="acts"><% if (typeof can === 'function' ? can('settings') : me.role === 'admin') { %><a class="btn ghost" href="/admin/sync" title="Daily sync with realgoodwin.com"><%- icon('download') %> Sync</a><% } %><a class="btn acc" href="/admin/listings/new"><%- icon('plus') %> Add listing</a></div>
 </div>
 <div class="tabs-u">
   <a href="<%= qs({ status: '', page: '' }) %>" class="<%= !f.status ? 'on' : '' %>">All</a>

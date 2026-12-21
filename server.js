@@ -112,3 +112,4 @@ require('./src/lib/fx').start();
 require('./src/lib/alerts').start();
 require('./src/lib/autopost').start();
 require('./src/lib/tg-notify').start(); // CRM → Telegram: unanswered-lead reminders + daily summary // Admin → Marketing → Autoposting (checks every minute)
+require('./src/lib/rg-sync').startScheduler(); // daily sync with realgoodwin.com — Admin → Listings → Sync
