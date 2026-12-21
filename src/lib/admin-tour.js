@@ -54,6 +54,9 @@ const STEPS = [
   { id: 'crm-tabs', path: '/admin/leads', nav: 'leads', target: '.crm-tabs', pose: 'point', text: {
     en: ['Tasks, deals, inbox', 'Tasks remind you to call back, Inbox collects Telegram and LINE chats, Sources & quality shows which ads bring real clients. Kommo and other CRMs connect under Integrations.'],
     ru: ['Задачи, сделки, переписка', 'Tasks напоминают перезвонить, Inbox собирает чаты Telegram и LINE, Sources & quality показывает, какая реклама приводит реальных клиентов. Kommo и другие CRM подключаются в Integrations.'] } },
+  { id: 'crm-app', path: '/admin/leads', nav: 'leads', target: '.tb-crm', pose: 'cheer', text: {
+    en: ['The CRM workspace', 'The CRM button opens a separate workspace for agents, like Kommo: pipeline, lead cards with the whole history, tasks, chats. The big dark button there brings you back to the site admin.'],
+    ru: ['Рабочее место CRM', 'Кнопка CRM открывает отдельное рабочее место для агентов в стиле Kommo: воронка, карточки сделок со всей историей, задачи, чаты. Большая тёмная кнопка там возвращает в админку сайта.'] } },
   { id: 'buyers', nav: 'buyers', target: '.sb a[data-k="buyers"]', pose: 'point', text: {
     en: ['Buyers', 'Visitors who saved searches or favourites on the site. They get alerts about new listings and price drops, and you see what they are looking for.'],
     ru: ['Покупатели', 'Посетители, которые сохранили поиск или избранное на сайте. Им приходят уведомления о новых объектах и снижении цены, а вы видите, что они ищут.'] } },
