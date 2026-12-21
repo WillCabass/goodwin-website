@@ -1,14 +1,19 @@
 # Render.com blueprint: New -> Blueprint -> pick this repo.
-# Free plan: no persistent disk, so the site starts from the realgoodwin.com snapshot on every
-# restart/spin-down (CMS edits are not kept). For a persistent copy use plan: starter and add:
-#   disk: { name: data, mountPath: /data, sizeGB: 2 }   and set IMPORT_ON_EMPTY to "0"
+# Paid instance (512 MB, ~$7/mo) + 10 GB persistent disk (~$2.50/mo) for the database and photos.
+# The first start on an empty disk seeds the site and imports the realgoodwin.com snapshot from
+# seed-data/, then LOCALIZE_PHOTOS copies the photos from the old CDN onto the disk in the background.
+# For a free demo without a disk: plan: free, remove `disk`.
 services:
   - type: web
     name: goodwin-website
     runtime: docker
-    plan: free
+    plan: 0.5c-512mb
     region: singapore
     healthCheckPath: /healthz
+    disk:
+      name: data
+      mountPath: /data
+      sizeGB: 10
     envVars:
       - key: SESSION_SECRET
         generateValue: true
@@ -17,4 +22,6 @@ services:
       - key: NOINDEX
         value: "1"
       - key: IMPORT_ON_EMPTY
+        value: "1"
+      - key: LOCALIZE_PHOTOS
         value: "1"

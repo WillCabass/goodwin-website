@@ -14,4 +14,8 @@ if [ ! -f "$DATA_DIR/site.db" ] && [ "${SEED_ON_EMPTY:-1}" = "1" ]; then
     node src/import-realgoodwin.js --remove-demo --remote-photos > /dev/null
   fi
 fi
+# Copy photos still linked to the old CDN onto our disk, in the background (resumes after restarts).
+if [ "${LOCALIZE_PHOTOS:-0}" = "1" ]; then
+  nice -n 10 node src/localize-photos.js &
+fi
 exec "$@"
