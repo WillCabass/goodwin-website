@@ -1,0 +1,69 @@
+<%- include('_head', { section: 'leads' }) %>
+<% const chLabel = k => CHANNELS[k] || k || 'Direct';
+   const st = STATUSES.find(s => s.key === l.status) || {};
+   const row = (k, v) => v ? `<dt>${k}</dt><dd>${String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])}</dd>` : '';
+   const EVI = { created: 'plus', status: 'board', quality: 'star', note: 'chat', assign: 'users', value: 'gem', sync: 'share', api: 'share' }; %>
+<div class="phd">
+  <div><div class="eyebrow"><a class="lnk" href="/admin/leads">← CRM</a> · Lead #<%= l.id %> · <%= l.created_at.slice(0, 16) %></div>
+    <h1><%= l.name || 'No name' %> <span class="st st-<%= l.status %>" style="font-size:14px;vertical-align:middle"><%= st.label %></span></h1>
+    <p><b><%= chLabel(l.channel) %></b><%= l.source_label && l.source_label !== chLabel(l.channel) ? ' · ' + l.source_label : '' %><%= l.utm_campaign ? ' · ' + l.utm_campaign : '' %> · form “<%= l.kind %>”<%= l.agent ? ' · agent ' + l.agent : '' %></p></div>
+  <div class="acts">
+    <% if (l.phone) { %><a class="btn ghost" href="tel:<%= l.phone %>"><%- icon('phone') %> Call</a><a class="btn ghost" href="https://wa.me/<%= l.phone.replace(/\D/g, '') %>" target="_blank">WhatsApp</a><% } %>
+    <% if (l.email) { %><a class="btn ghost" href="mailto:<%= l.email %>">Email</a><% } %>
+  </div>
+</div>
+<%- include('_crm-tabs', { tab: 'leads' }) %>
+<div class="cols crm-cols">
+  <div>
+    <section class="blk"><div class="blk-h"><h2>Client</h2></div>
+      <dl class="crm-dl">
+        <%- row('Name', l.name) %><%- row('Phone', l.phone) %><%- row('Email', l.email) %><%- row('Prefers', l.messenger) %><%- row('Language', l.lang) %>
+        <% if (l.listing_id) { %><dt>Listing</dt><dd><a class="lnk" href="/admin/listings/<%= l.listing_id %>"><%= l.ref %></a> <%= l.listing_title || '' %><%= l.price_sale ? ' · ฿' + l.price_sale.toLocaleString('en') : (l.price_rent ? ' · ฿' + l.price_rent.toLocaleString('en') + '/mo' : '') %></dd><% } %>
+      </dl>
+      <% if (l.message) { %><p class="crm-msg big"><%= l.message %></p><% } %>
+      <% if (related.length) { %><div class="box warn small" style="margin-top:14px"><b>This client wrote before (<%= related.length %>):</b>
+        <% for (const r of related) { %><br><a class="lnk" href="/admin/leads/<%= r.id %>">#<%= r.id %></a> · <%= r.created_at.slice(0, 10) %> · <%= r.kind %> · <%= (STATUSES.find(s => s.key === r.status) || {}).label %><% } %>
+        <br><span class="muted">If it is the same request, mark this one Lost → “Duplicate”.</span></div><% } %>
+    </section>
+
+    <%- include('_crm-reply', { l }) %>
+
+    <section class="blk"><div class="blk-h"><h2>Qualification</h2></div>
+      <div class="box help-lite small"><b>How to qualify:</b> moved to <b>Contacted</b> when you first talk; <b>Qualified</b> when the person has a budget and real plans; <b>Viewing</b> when a viewing is booked; <b>Won</b> after the deal (enter the value); <b>Lost</b> with a reason; <b>Spam</b> for bots and fake numbers. Google and Meta get these stages automatically and learn to bring more clients like the good ones.</div>
+      <%- include('_crm-qualify', { l }) %>
+    </section>
+
+    <section class="blk" id="timeline"><div class="blk-h"><h2>History</h2></div>
+      <form method="post" action="/admin/leads/<%= l.id %>/comment" class="f crm-cmt"><input name="text" placeholder="Add a comment: called, no answer; sent 3 options…" required><button class="btn sm">Add</button></form>
+      <ol class="crm-tl"><% for (const e of events) { %><li class="ev-<%= e.type %>"><span class="ic"><%- icon(EVI[e.type] || 'check') %></span><div><b><%= e.text %></b><small><%= e.created_at.slice(0, 16) %> · <%= e.actor || 'system' %></small></div></li><% } %>
+      <% if (!events.length) { %><li class="muted">No history yet.</li><% } %></ol>
+    </section>
+  </div>
+  <div>
+    <section class="blk"><div class="blk-h"><h2>Where it came from</h2></div>
+      <dl class="crm-dl">
+        <dt>Channel</dt><dd><span class="tag src ch-<%= l.channel %>"><%= chLabel(l.channel) %></span></dd>
+        <%- row('Source', l.source_label) %>
+        <%- row('utm_source', l.utm_source) %><%- row('utm_medium', l.utm_medium) %><%- row('utm_campaign', l.utm_campaign) %><%- row('utm_term', l.utm_term) %><%- row('utm_content', l.utm_content) %>
+        <%- row('Google click (gclid)', l.gclid && l.gclid.slice(0, 24) + '…') %><%- row('Meta click (fbclid)', l.fbclid && l.fbclid.slice(0, 24) + '…') %><%- row('Yandex click (yclid)', l.yclid) %><%- row('TikTok click (ttclid)', l.ttclid) %><%- row('Microsoft click (msclkid)', l.msclkid) %>
+        <%- row('Came from', l.referrer) %><%- row('First page', l.landing_url) %><%- row('Form page', l.page_url) %>
+        <%- row('Agent link', l.agent_ref) %><%- row('Added via', l.external_source) %><%- row('ID in other CRM', l.external_id) %>
+      </dl>
+      <p class="muted small">Tags are remembered from the visitor's first visit with an ad (90 days), so a lead is credited to the ad even if the person came back later directly.</p>
+    </section>
+    <section class="blk" id="sync"><div class="blk-h"><h2>Sent to</h2></div>
+      <dl class="crm-dl">
+        <% if (l.kommo_id) { %><dt>Kommo</dt><dd><% if (kommoDomain) { %><a class="lnk" href="https://<%= kommoDomain %>/leads/detail/<%= l.kommo_id %>" target="_blank">lead <%= l.kommo_id %> ↗</a><% } else { %>lead <%= l.kommo_id %><% } %></dd><% } %>
+        <%- row('Telegram / old webhook', l.forwarded) %>
+        <%- row('Ads conversions', (l.conversions || '').split(',').filter(Boolean).join(' · ')) %>
+      </dl>
+      <% if (deliveries.length) { %><table class="ltbl small"><tr><th>When</th><th>Where</th><th>Result</th></tr>
+        <% for (const d of deliveries) { %><tr><td class="nowrap"><%= d.created_at.slice(5, 16) %></td><td><%= d.target === 'kommo' ? 'Kommo' : (hookNames[d.target] || d.target) %><br><span class="muted"><%= d.event %></span></td><td><span class="st st-<%= d.ok ? 'won' : 'lost' %>"><%= d.ok ? 'OK' : 'Error' %> <%= d.code || '' %></span><br><span class="muted"><%= (d.response || '').slice(0, 120) %></span></td></tr><% } %></table><% } else { %><p class="muted small">Not sent to other systems. Connect them in <a class="lnk" href="/admin/crm/integrations">Integrations</a>.</p><% } %>
+      <% if (me.role === 'admin') { const targets = [...new Set(deliveries.map(d => d.target))]; if (targets.length) { %>
+      <form method="post" action="/admin/leads/<%= l.id %>/resend" class="crm-resend"><select name="target"><% for (const t of targets) { %><option value="<%= t %>"><%= t === 'kommo' ? 'Kommo' : (hookNames[t] || t) %></option><% } %></select><button class="btn sm ghost">Send again</button></form><% } } %>
+    </section>
+    <% if (me.role === 'admin') { %><form method="post" action="/admin/leads/<%= l.id %>/delete" onsubmit="return confirm('Delete this lead forever? Mark it as Spam instead if it is junk.')"><button class="btn sm danger"><%- icon('trash') %> Delete lead</button></form><% } %>
+  </div>
+</div>
+<script src="/js/crm.js" defer></script>
+<%- include('_foot') %>

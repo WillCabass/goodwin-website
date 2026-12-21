@@ -1,0 +1,156 @@
+<%- include('_head', { section: 'leads' }) %>
+<% const on = v => v && String(v).trim() !== '';
+   const hookUrl = `${origin}/api/crm/kommo?token=${s.crm_kommo_hook_token || '…'}`;
+   const gadsUrl = `${origin}/api/crm/google-ads.csv`;
+   const stageVal = `${s.crm_kommo_pipeline || ''}:${s.crm_kommo_status || ''}`;
+   let kmap = {}; try { kmap = JSON.parse(s.crm_kommo_map || '{}'); } catch {}
+   const FORMATS = { json: 'JSON (recommended): full lead with attribution', flat: 'Flat JSON (old format, one level)', bitrix: 'Bitrix24: creates a lead via incoming webhook' };
+   const EVN = { 'lead.created': 'New lead', 'lead.status_changed': 'Stage changed', 'lead.updated': 'Other changes (quality, agent, note, value)' };
+   const h = edit || { name: '', url: '', format: 'json', events: 'lead.created', secret: '', active: 1 };
+   const sample = { event: 'lead.created', sent_at: '2026-12-21T10:00:00Z', lead: { id: 128, status: 'new', status_label: 'New', quality: null, form: 'viewing', name: 'Anna', phone: '+66 81 234 5678', email: 'anna@example.com', messenger: 'WhatsApp', message: 'Can I see it on Saturday?', lang: 'ru', listing: { ref: 'GW-1024', title: '2BR sea view condo', price: 4500000, url: origin + '/property/…' }, agent: { name: 'Tom', email: 'tom@…' }, attribution: { channel: 'google_ads', channel_label: 'Google Ads', utm_source: 'google', utm_medium: 'cpc', utm_campaign: 'jomtien-ru', utm_term: 'купить квартиру паттайя', gclid: 'Cj0KCQ…', referrer: 'https://www.google.com/', landing_url: '/ru/buy/condo/jomtien' }, deal_value: null, admin_url: origin + '/admin/leads/128' } }; %>
+<div class="phd"><div><h1>Integrations</h1><p>Send leads to Kommo or any other CRM, get stages back, and feed real sales into Google and Meta ads.</p></div></div>
+<%- include('_crm-tabs', { tab: 'integrations' }) %>
+<div class="svc-list crm-svc">
+  <a class="svc" href="#kommo"><span class="lg" style="background:#4C8BF5">K</span><span><b>Kommo (amoCRM)</b><small class="<%= k.on ? 'on' : 'off' %>"><%= k.on ? '● Connected' : 'Not connected' %></small></span></a>
+  <a class="svc" href="#hooks"><span class="lg" style="background:#111">↗</span><span><b>Webhooks</b><small class="<%= hooks.some(x => x.active) ? 'on' : 'off' %>"><%= hooks.filter(x => x.active).length ? '● ' + hooks.filter(x => x.active).length + ' active' : 'None yet' %></small></span></a>
+  <a class="svc" href="#api"><span class="lg" style="background:#7a5af8">{}</span><span><b>API for any CRM</b><small class="<%= apiToken ? 'on' : 'off' %>"><%= apiToken ? '● Token created' : 'Not used' %></small></span></a>
+  <a class="svc" href="#gads"><span class="lg" style="background:#34A853">G</span><span><b>Google Ads offline</b><small class="<%= gadsToken ? 'on' : 'off' %>"><%= gadsToken ? '● Feed ready' : 'Not set up' %></small></span></a>
+  <a class="svc" href="#ads"><span class="lg" style="background:#1877F2">f</span><span><b>Stages to GA4 & Meta</b><small class="<%= analytics.ga4_id || analytics.meta_pixel_id ? 'on' : 'off' %>"><%= analytics.ga4_id || analytics.meta_pixel_id ? '● Sending' : 'Set up Analytics' %></small></span></a>
+  <a class="svc" href="/admin/settings#forms"><span class="lg" style="background:#2AABEE">T</span><span><b>Telegram alerts</b><small class="<%= on(s.telegram_bot_token) ? 'on' : 'off' %>"><%= on(s.telegram_bot_token) ? '● Connected' : 'In Settings' %></small></span></a>
+</div>
+
+<!-- ================= KOMMO ================= -->
+<section class="set-sec" id="kommo"><h3>Kommo (amoCRM)</h3>
+  <p>Every new lead is created in Kommo with the contact, the listing, a note and the UTM tags in Kommo's own tracking fields. When a manager moves the lead in Kommo, the stage comes back here and is sent to Google & Meta.</p>
+  <details class="crm-how" <%= k.on ? '' : 'open' %>><summary>Step by step: connect Kommo (5 minutes)</summary><ol>
+    <li>Open Kommo → <b>Settings → Integrations</b> → <b>Create integration</b> (top right) → choose <b>Private integration</b>. Name it “Website”, allow access to everything, press Save.</li>
+    <li>Open the new integration → tab <b>Keys and scopes</b> → press <b>Generate long-lived token</b>, choose the longest period, and copy the token.</li>
+    <li>Paste below the address of your Kommo account (the one in the browser bar, like <code>mycompany.kommo.com</code>) and the token. Switch “Send new leads to Kommo” on and press <b>Save & check</b>.</li>
+    <li>After the check, choose the pipeline stage for new leads and how Kommo stages match the CRM stages here. Save again.</li>
+    <li>To get stages back: Kommo → <b>Settings → Integrations → Web hooks</b> → paste the address from “Kommo → website” below and tick <b>Lead status changed</b>.</li>
+    <li>Press <b>Send test lead</b>. The latest lead from the site appears in Kommo.</li></ol></details>
+  <form method="post" action="/admin/crm/kommo" class="f">
+    <div class="g2"><label><span class="lb">Kommo account address</span><input name="crm_kommo_domain" value="<%= s.crm_kommo_domain || '' %>" placeholder="mycompany.kommo.com"></label>
+      <label><span class="lb">Long-lived token <small>· stored on the server, never shown</small></span><input name="crm_kommo_token" type="password" autocomplete="off" value="<%= s.crm_kommo_token ? '••••••••' : '' %>" placeholder="eyJ0eXAiOiJKV1Qi…"></label></div>
+    <label class="sw"><input type="checkbox" name="crm_kommo_on" <%= s.crm_kommo_on === '1' ? 'checked' : '' %>><i></i><span>Send new leads to Kommo</span></label>
+    <label class="sw"><input type="checkbox" name="crm_kommo_tags" <%= s.crm_kommo_tags !== '0' ? 'checked' : '' %>><i></i><span>Add tags: “website”, the channel (Google Ads, Meta Ads…) and the campaign</span></label>
+    <% if (kcache.pipelines) { %>
+      <div class="g2"><label><span class="lb">New leads go to</span><select name="stage"><option value=":">The first stage of the main pipeline</option>
+        <% for (const p of kcache.pipelines) { %><optgroup label="<%= p.name %>"><% for (const st of p.statuses.filter(x => ![142, 143].includes(x.id))) { %><option value="<%= p.id %>:<%= st.id %>" <%= stageVal === `${p.id}:${st.id}` ? 'selected' : '' %>><%= st.name %></option><% } %></optgroup><% } %></select></label>
+        <label><span class="lb">Responsible in Kommo</span><select name="crm_kommo_user"><option value="">Kommo decides</option><% for (const u of kcache.users || []) { %><option value="<%= u.id %>" <%= String(s.crm_kommo_user) === String(u.id) ? 'selected' : '' %>><%= u.name %></option><% } %></select></label></div>
+      <span class="lb">Kommo stage → stage here <small>· “Closed – won” and “Closed – lost” always become Won and Lost</small></span>
+      <table class="ltbl small crm-map"><% for (const p of kcache.pipelines) { for (const st of p.statuses) { const def = st.id === 142 ? 'won' : st.id === 143 ? 'lost' : ''; %>
+        <tr><td><span class="muted"><%= p.name %> ·</span> <%= st.name %></td><td><select name="map_<%= st.id %>"><option value="">— don't change —</option><% for (const x of STATUSES) { %><option value="<%= x.key %>" <%= (kmap[st.id] || def) === x.key ? 'selected' : '' %>><%= x.label %></option><% } %></select></td></tr><% } } %></table>
+      <p class="muted small">Pipelines loaded <%= (kcache.at || '').slice(0, 16).replace('T', ' ') %>. Press Save again to reload them.</p>
+    <% } %>
+    <div class="crm-btns"><button class="btn acc"><%- icon('save') %> Save & check</button></div>
+  </form>
+  <% if (k.on) { %><form method="post" action="/admin/crm/kommo/test" class="crm-btns"><button class="btn ghost">Send test lead</button><% if (kommoLast) { %><span class="small <%= kommoLast.ok ? 'ok' : 'bad' %>">Last: <%= kommoLast.created_at.slice(5, 16) %> · <%= kommoLast.ok ? 'OK' : 'Error' %> · <%= (kommoLast.response || '').slice(0, 140) %></span><% } %></form><% } %>
+  <div class="crm-copy"><span class="lb">Kommo → website (paste in Kommo Web hooks, event “Lead status changed”)</span>
+    <div class="crm-link"><code data-copy-src><%= hookUrl %></code><button type="button" class="btn sm ghost" data-copy>Copy</button>
+      <form method="post" action="/admin/crm/tokens" style="display:inline"><input type="hidden" name="which" value="kommo"><button class="btn sm ghost" title="Create a new secret if the old link leaked">New link</button></form></div>
+    <% if (s.crm_kommo_last_hook) { %><p class="muted small">Last call from Kommo: <%= s.crm_kommo_last_hook %></p><% } %></div>
+</section>
+
+<!-- ================= WEBHOOKS ================= -->
+<section class="set-sec" id="hooks"><h3>Webhooks: Bitrix24, Make, Zapier, n8n, any CRM</h3>
+  <p>A webhook sends every lead to an address you give, instantly. Use it for any CRM or tool: HubSpot, Pipedrive, Salesforce, Google Sheets, Slack… through Make, Zapier or n8n, or directly to Bitrix24.</p>
+  <details class="crm-how"><summary>Step by step: Make / Zapier / n8n</summary><ol>
+    <li>In Make create a scenario with the module <b>Webhooks → Custom webhook</b> (Zapier: <b>Webhooks by Zapier → Catch Hook</b>; n8n: <b>Webhook</b> node, method POST). Copy the address it gives.</li>
+    <li>Below press “Add webhook”, paste the address, keep the format <b>JSON</b>, tick the events you need and Save.</li>
+    <li>Press <b>Test</b>: the latest lead is sent, and Make/Zapier learns the fields (name, phone, attribution.utm_campaign…).</li>
+    <li>Add the next step in Make/Zapier: “Create deal in HubSpot”, “Add row to Google Sheets” and so on.</li></ol></details>
+  <details class="crm-how"><summary>Step by step: Bitrix24</summary><ol>
+    <li>Bitrix24 → <b>Developer resources → Other → Inbound webhook</b>. Tick the <b>CRM</b> permission and save.</li>
+    <li>Copy the webhook address, like <code>https://yourcompany.bitrix24.com/rest/1/abc123xyz/</code>.</li>
+    <li>Add a webhook below with the format <b>Bitrix24</b>. New leads appear in Bitrix24 → CRM → Leads with UTM fields filled in.</li></ol></details>
+  <details class="crm-how"><summary>For developers: what we send</summary>
+    <p class="small">POST, <code>Content-Type: application/json</code>, headers <code>X-Goodwin-Event</code> and, if you set a secret, <code>X-Goodwin-Signature: sha256=HMAC_SHA256(secret, raw body)</code>. Events: <code>lead.created</code>, <code>lead.status_changed</code>, <code>lead.updated</code>. Failed calls are retried after 1 and 2 minutes.</p>
+    <pre class="crm-pre"><%= JSON.stringify(sample, null, 2) %></pre></details>
+  <% if (hooks.length) { %><table class="ltbl crm-hooks"><tr><th>Name</th><th>Address</th><th>Events</th><th>Last call</th><th></th></tr>
+    <% for (const x of hooks) { %><tr class="<%= x.active ? '' : 'off' %>"><td><b><%= x.name %></b><br><span class="muted small"><%= x.format %><%= x.active ? '' : ' · off' %></span></td>
+      <td class="small" style="max-width:260px;word-break:break-all"><%= x.url.replace(/(\/rest\/\d+\/)[^/]+/, '$1•••').slice(0, 90) %></td>
+      <td class="small"><%= x.events.split(',').map(e => EVN[e] || e).join(', ') %></td>
+      <td class="small nowrap"><% if (x.last_at) { %><span class="st st-<%= x.last_ok ? 'won' : 'lost' %>"><%= x.last_ok ? 'OK' : 'Error' %></span> <%= x.last_at.slice(5, 16) %><% } else { %><span class="muted">never</span><% } %><% if (x.fails) { %><br><span class="bad"><%= x.fails %> errors in 7 days</span><% } %></td>
+      <td class="nowrap"><form method="post" action="/admin/crm/hooks/<%= x.id %>/test" style="display:inline"><button class="btn sm ghost">Test</button></form> <a class="btn sm ghost" href="?edit=<%= x.id %>#hooks">Edit</a>
+        <form method="post" action="/admin/crm/hooks/<%= x.id %>/delete" style="display:inline" onsubmit="return confirm('Delete this webhook?')"><button class="icb" title="Delete"><%- icon('trash') %></button></form></td></tr><% } %></table><% } %>
+  <details class="crm-how crm-add" <%= edit || !hooks.length ? 'open' : '' %>><summary><%= edit ? 'Edit webhook “' + edit.name + '”' : '+ Add webhook' %></summary>
+  <form method="post" action="/admin/crm/hooks" class="f" style="margin-top:14px">
+    <% if (edit) { %><input type="hidden" name="id" value="<%= edit.id %>"><% } %>
+    <div class="g2"><label><span class="lb">Name</span><input name="name" value="<%= h.name %>" placeholder="Make → HubSpot" required></label>
+      <label><span class="lb">Format</span><select name="format"><% for (const [fk, fl] of Object.entries(FORMATS)) { %><option value="<%= fk %>" <%= h.format === fk ? 'selected' : '' %>><%= fl %></option><% } %></select></label></div>
+    <label><span class="lb">Address (URL)</span><input name="url" value="<%= h.url %>" placeholder="https://hook.eu1.make.com/…" required></label>
+    <span class="lb">When to send</span>
+    <% for (const [ek, el] of Object.entries(EVN)) { %><label class="sw"><input type="checkbox" name="events" value="<%= ek %>" <%= h.events.split(',').includes(ek) ? 'checked' : '' %>><i></i><span><%= el %></span></label><% } %>
+    <div class="g2"><label><span class="lb">Secret for signature <small>· optional, for developers</small></span><input name="secret" value="<%= h.secret || '' %>" autocomplete="off"></label>
+      <label class="sw" style="margin-top:26px!important"><input type="checkbox" name="active" <%= h.active ? 'checked' : '' %>><i></i><span>Active</span></label></div>
+    <button class="btn acc"><%- icon('save') %> Save webhook</button> <% if (edit) { %><a class="lnk small" href="/admin/crm/integrations#hooks">Cancel</a><% } %>
+  </form></details>
+</section>
+
+<!-- ================= API ================= -->
+<section class="set-sec" id="api"><h3>API: exchange leads with any CRM</h3>
+  <p>For your developer or integrator: other systems can add leads here (Facebook Lead Ads via Zapier, call tracking, portals) and send stages back (“qualified”, “won”), so the reports and ad conversions stay correct whatever CRM you use.</p>
+  <% if (!apiToken) { %><form method="post" action="/admin/crm/tokens"><input type="hidden" name="which" value="api"><button class="btn acc">Create API token</button></form>
+  <% } else { %>
+  <div class="crm-copy"><span class="lb">API token <small>· send as <code>Authorization: Bearer …</code></small></span>
+    <div class="crm-link"><code data-copy-src class="blur" title="Click Copy"><%= apiToken %></code><button type="button" class="btn sm ghost" data-copy>Copy</button>
+    <form method="post" action="/admin/crm/tokens" style="display:inline" onsubmit="return confirm('The old token stops working immediately. Continue?')"><input type="hidden" name="which" value="api"><button class="btn sm ghost">New token</button></form></div></div>
+  <% } %>
+  <details class="crm-how"><summary>Endpoints and examples</summary>
+  <table class="ltbl small"><tr><th>What</th><th>Request</th></tr>
+    <tr><td>Add a lead</td><td><code>POST <%= origin %>/api/crm/leads</code><br>JSON: name, phone or email (required), message, source (e.g. “facebook-lead-ads”), external_id (id in your CRM, prevents duplicates), utm_*, gclid, fbclid, listing_ref, agent (agent code), status</td></tr>
+    <tr><td>Change stage by our id</td><td><code>POST <%= origin %>/api/crm/leads/128</code> · JSON: status, quality (good | bad | spam), lost_reason, deal_value, note</td></tr>
+    <tr><td>Change stage by your id or phone</td><td><code>POST <%= origin %>/api/crm/status</code> · JSON: external_id or phone or lead_id + status…</td></tr>
+    <tr><td>List leads</td><td><code>GET <%= origin %>/api/crm/leads?since=2026-12-01&amp;status=won&amp;limit=100</code> (also <code>updated_since</code>)</td></tr>
+    <tr><td>One lead</td><td><code>GET <%= origin %>/api/crm/leads/128</code></td></tr></table>
+  <p class="small">Stages: <%- STATUSES.map(x => `<code>${x.key}</code>`).join(' ') %>. Also understood: contacted, working, mql, sql, showing, converted, closed_won, closed_lost, unqualified, junk. Lost reasons: <%- LOST_REASONS.map(x => `<code>${x.key}</code>`).join(' ') %>.</p>
+  <pre class="crm-pre">curl -X POST <%= origin %>/api/crm/leads \
+  -H "Authorization: Bearer YOUR_TOKEN" -H "Content-Type: application/json" \
+  -d '{"name":"Anna","phone":"+66812345678","message":"From Facebook form","source":"facebook-lead-ads","external_id":"fb-123","utm_source":"facebook","utm_medium":"paid","utm_campaign":"leadform-jomtien"}'
+
+curl -X POST <%= origin %>/api/crm/status \
+  -H "Authorization: Bearer YOUR_TOKEN" -H "Content-Type: application/json" \
+  -d '{"external_id":"fb-123","status":"won","deal_value":4500000}'</pre></details>
+</section>
+
+<!-- ================= GOOGLE ADS ================= -->
+<section class="set-sec" id="gads"><h3>Google Ads: optimise for real buyers</h3>
+  <p>Leads that came from a Google ad keep the click id (gclid). When such a lead becomes Qualified or Won, Google Ads can import it as an offline conversion and learn which keywords bring buyers. The site gives Google a ready file that updates itself.</p>
+  <details class="crm-how"><summary>Step by step (10 minutes, once)</summary><ol>
+    <li>Google Ads → <b>Goals → Conversions → Summary → New conversion action → Import → Other data sources or CRMs → Track conversions from clicks</b>. Create two actions with exactly these names: “<%= s.crm_gads_qualified || 'Qualified lead' %>” (category Qualified lead) and “<%= s.crm_gads_won || 'Closed deal' %>” (category Converted lead, use the value).</li>
+    <li>Press Save below to create the secret file address.</li>
+    <li>Google Ads → <b>Goals → Conversions → Uploads → Schedules → + </b> → source <b>HTTPS</b> → paste the address below, user name: any word (e.g. goodwin), password: the token. Choose “every day”.</li>
+    <li>Done. Google picks up new qualified leads and deals every day. You can check the file by opening it with the token.</li></ol></details>
+  <form method="post" action="/admin/crm/gads" class="f"><div class="g2">
+    <label><span class="lb">Conversion name for Qualified</span><input name="crm_gads_qualified" value="<%= s.crm_gads_qualified || 'Qualified lead' %>"></label>
+    <label><span class="lb">Conversion name for Won</span><input name="crm_gads_won" value="<%= s.crm_gads_won || 'Closed deal' %>"></label></div>
+    <button class="btn acc"><%- icon('save') %> Save</button></form>
+  <% if (gadsToken) { %><div class="crm-copy"><span class="lb">File address (HTTPS source)</span><div class="crm-link"><code data-copy-src><%= gadsUrl %></code><button type="button" class="btn sm ghost" data-copy>Copy</button></div>
+    <span class="lb">Password (token)</span><div class="crm-link"><code data-copy-src class="blur"><%= gadsToken %></code><button type="button" class="btn sm ghost" data-copy>Copy</button><a class="btn sm ghost" target="_blank" href="<%= gadsUrl %>?token=<%= gadsToken %>">Open file</a>
+    <form method="post" action="/admin/crm/tokens" style="display:inline"><input type="hidden" name="which" value="gads"><button class="btn sm ghost">New token</button></form></div></div><% } %>
+</section>
+
+<!-- ================= GA4 / META ================= -->
+<section class="set-sec" id="ads"><h3>Stages to Google Analytics 4 and Meta</h3>
+  <p>Like Meta's “Conversion leads” and Google's lead funnel: when you change a stage here, the site tells the ad systems which leads were good. Nothing to do here, it works once Analytics is connected.</p>
+  <table class="ltbl small"><tr><th>In the CRM</th><th>Google Analytics 4</th><th>Meta (Conversions API)</th></tr>
+    <tr><td>Contacted</td><td><code>working_lead</code></td><td>—</td></tr>
+    <tr><td>Qualified / Viewing</td><td><code>qualify_lead</code> (key event)</td><td><code>QualifiedLead</code></td></tr>
+    <tr><td>Won</td><td><code>close_convert_lead</code> + deal value</td><td><code>ConvertedLead</code> + deal value</td></tr>
+    <tr><td>Lost (target lead)</td><td><code>close_unconvert_lead</code></td><td>—</td></tr>
+    <tr><td>Spam / not target</td><td><code>disqualify_lead</code></td><td>—</td></tr></table>
+  <p class="small">Status: GA4 <%- analytics.ga4_id && analytics.mp_on ? '<span class="st st-won">on</span>' : '<span class="st">not connected</span>' %> · Meta <%- analytics.meta_pixel_id && analytics.capi_on && analytics.capi_stages !== false ? '<span class="st st-won">on</span>' : '<span class="st">not connected</span>' %> · <a class="lnk" href="/admin/analytics">Open Analytics →</a></p>
+  <p class="muted small">In Meta Ads Manager → Events Manager → Custom conversions, create one from the event <b>QualifiedLead</b> and optimise lead campaigns for it. Google: in GA4 mark <code>qualify_lead</code> and <code>close_convert_lead</code> as key events and import them into Google Ads.</p>
+</section>
+
+<!-- ================= LOG ================= -->
+<section class="set-sec" id="log"><h3>Delivery log</h3><p>The last 40 calls to Kommo and webhooks. Open a lead to send it again.</p>
+  <% if (log.length) { %><table class="ltbl small"><tr><th>When</th><th>Lead</th><th>Where</th><th>Event</th><th>Result</th></tr>
+  <% for (const d of log) { %><tr><td class="nowrap"><%= d.created_at.slice(5, 16) %></td><td><a class="lnk" href="/admin/leads/<%= d.lead_id %>">#<%= d.lead_id %></a> <%= d.name || '' %></td>
+    <td><%= d.target === 'kommo' ? 'Kommo' : ((hooks.find(x => 'hook:' + x.id === d.target) || {}).name || d.target) %></td><td><%= d.event %><%= d.attempt > 1 ? ' · try ' + d.attempt : '' %></td>
+    <td><span class="st st-<%= d.ok ? 'won' : 'lost' %>"><%= d.ok ? 'OK' : 'Error' %> <%= d.code || '' %></span> <span class="muted"><%= (d.response || '').slice(0, 100) %></span></td></tr><% } %></table>
+  <% } else { %><p class="muted small">Nothing sent yet.</p><% } %>
+</section>
+<script src="/js/crm.js" defer></script>
+<%- include('_foot') %>

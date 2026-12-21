@@ -88,7 +88,7 @@
   }
 
   // ---- leads: drag between columns + details drawer ----
-  const board = $('.board');
+  const board = $('.board:not([data-crm])');
   if (board) {
     let drag = null;
     board.addEventListener('dragstart', e => { drag = e.target.closest('.lcard'); if (drag) { drag.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; } });

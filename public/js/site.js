@@ -11,17 +11,21 @@
   window.setCur = (c) => { document.cookie = `cur=${c};path=/;max-age=31536000;samesite=lax`; location.reload(); };
 
   // ---- first-touch attribution (UTM / gclid / fbclid), kept 90 days ----
-  const ATTR_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'gclid', 'fbclid'];
+  const ATTR_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'gclid', 'fbclid', 'yclid', 'ttclid', 'msclkid'];
+  const landing = (location.pathname + location.search).slice(0, 400);
   const qp = new URLSearchParams(location.search);
   if (ATTR_KEYS.some(k => qp.get(k))) {
-    const a = { ts: Date.now(), referrer: document.referrer };
+    const a = { ts: Date.now(), referrer: document.referrer, landing_url: landing };
     ATTR_KEYS.forEach(k => { if (qp.get(k)) a[k] = qp.get(k); });
     if (a.gclid && !a.utm_source) { a.utm_source = 'google'; a.utm_medium = 'cpc'; }
     if (a.fbclid && !a.utm_source) { a.utm_source = 'facebook'; a.utm_medium = 'paid'; }
     localStorage.setItem('gw_attr', JSON.stringify(a));
   } else if (!localStorage.getItem('gw_attr') && document.referrer && !document.referrer.includes(location.host)) {
-    localStorage.setItem('gw_attr', JSON.stringify({ ts: Date.now(), referrer: document.referrer }));
+    localStorage.setItem('gw_attr', JSON.stringify({ ts: Date.now(), referrer: document.referrer, landing_url: landing }));
   }
+  // ---- agent's personal link (?agent=code), remembered 90 days, last one wins ----
+  if (qp.get('agent')) localStorage.setItem('gw_agent', JSON.stringify({ ts: Date.now(), code: qp.get('agent').slice(0, 30) }));
+  const agentRef = () => { try { const a = JSON.parse(localStorage.getItem('gw_agent') || '{}'); return Date.now() - (a.ts || 0) < 90 * 864e5 ? a.code : null; } catch { return null; } };
   const attr = () => { try { const a = JSON.parse(localStorage.getItem('gw_attr') || '{}'); return Date.now() - (a.ts || 0) < 90 * 864e5 ? a : {}; } catch { return {}; } };
 
   // ---- click tracking for messengers / calls ----
@@ -35,7 +39,7 @@
     e.preventDefault();
     const btn = f.querySelector('button[type=submit]');
     const data = Object.fromEntries(new FormData(f).entries());
-    Object.assign(data, attr(), { page_url: location.href, lang: LANG }, window.gwTrack ? window.gwTrack.ids() : {});
+    Object.assign(data, attr(), { page_url: location.href, lang: LANG, agent_ref: agentRef() }, window.gwTrack ? window.gwTrack.ids() : {});
     btn.disabled = true;
     try {
       const r = await fetch('/api/leads', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });

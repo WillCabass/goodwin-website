@@ -1,0 +1,32 @@
+<%- include('_head', { section: 'leads' }) %>
+<% const isAdmin = me.role === 'admin'; const mins = m => m == null ? '—' : m < 60 ? Math.round(m) + ' min' : (m / 60).toFixed(1) + ' h'; %>
+<div class="phd"><div><h1>Agents & personal links</h1><p>Each agent has a personal link to the site. Leads from people who opened that link go straight to that agent.</p></div></div>
+<%- include('_crm-tabs', { tab: 'agents' }) %>
+<div class="box help-lite small" style="margin-bottom:28px"><b>How personal links work</b><ol style="margin:8px 0 0;padding-left:18px">
+  <li>Copy your link below and share it: in your WhatsApp status, Instagram bio, Facebook groups, business card QR code.</li>
+  <li>You can add it to any page: just put <code>?agent=yourcode</code> at the end of a listing address, e.g. <code><%= origin %>/property/…?agent=anna</code>.</li>
+  <li>The site remembers the agent for 90 days. Whatever the visitor sends later, the lead is assigned to that agent automatically.</li>
+  <li>The column “Via link” shows how many leads each agent brought personally.</li></ol></div>
+<form method="post" class="f">
+<table class="ltbl crm-ag">
+  <tr><th>Agent</th><th>Personal link</th><th>Leads · 30 d</th><th>Via link</th><th>Waiting</th><th>Won</th><th>1st reply</th><% if (isAdmin) { %><th title="Takes part in automatic distribution">Gets leads</th><% } %></tr>
+  <% for (const u of team) { const st = stats[u.id] || {}; const link = `${origin}/?agent=${u.ref_code}`; %>
+  <tr class="<%= u.id === me.id ? 'me-row' : '' %>">
+    <td><b><%= u.name %></b><br><span class="muted small"><%= u.role %></span></td>
+    <td><% if (isAdmin) { %><div class="crm-code"><span class="muted small"><%= origin %>/?agent=</span><input name="code_<%= u.id %>" value="<%= u.ref_code %>" size="10"></div><% } %>
+      <div class="crm-link"><code data-copy-src><%= link %></code><button type="button" class="btn sm ghost" data-copy>Copy</button><a class="btn sm ghost" target="_blank" href="https://api.qrserver.com/v1/create-qr-code/?size=600x600&data=<%= encodeURIComponent(link) %>">QR</a></div></td>
+    <td><%= st.n || 0 %></td><td><%= st.via_link || 0 %></td><td><%= st.fresh || 0 %></td><td><%= st.won || 0 %></td><td class="nowrap"><%= mins(st.reply_min) %></td>
+    <% if (isAdmin) { %><td><label class="sw" style="margin:0!important"><input type="checkbox" name="gets_<%= u.id %>" <%= u.gets_leads ? 'checked' : '' %>><i></i></label></td><% } %>
+  </tr><% } %>
+  <% if (stats[null]) { %><tr><td colspan="2" class="muted">Not assigned</td><td><%= stats[null].n %></td><td></td><td><%= stats[null].fresh || 0 %></td><td><%= stats[null].won || 0 %></td><td></td><% if (isAdmin) { %><td></td><% } %></tr><% } %>
+</table>
+<% if (isAdmin) { %>
+<section class="set-sec" style="margin-top:32px"><h3>Who gets a lead without a personal link</h3><p>Rules are checked in this order. The first one that fits assigns the lead.</p>
+  <label class="sw"><input type="checkbox" checked disabled><i></i><span>1. The agent whose personal link the visitor opened <small>Always on</small></span></label>
+  <label class="sw"><input type="checkbox" name="crm_assign_listing_agent" <%= s.crm_assign_listing_agent !== '0' ? 'checked' : '' %>><i></i><span>2. The agent of the listing the request is about <small>Set the agent in the listing form</small></span></label>
+  <label class="sw"><input type="checkbox" name="crm_assign_mode" value="round_robin" <%= s.crm_assign_mode === 'round_robin' ? 'checked' : '' %>><i></i><span>3. Everyone else in turn (round robin) <small>Only agents with “Gets leads” switched on. Off = the lead stays unassigned and anyone can take it</small></span></label>
+  <button class="btn acc"><%- icon('save') %> Save</button>
+</section><% } %>
+</form>
+<script src="/js/crm.js" defer></script>
+<%- include('_foot') %>
