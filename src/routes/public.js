@@ -184,7 +184,9 @@ router.get('/contact', (req, res) => {
 const PAGES = require('../content/pages');
 function teamList() { return db.prepare(`SELECT id,name,phone,whatsapp,line_id,languages,photo,CASE WHEN ref_code<>'' AND public_profile=1 AND role<>'admin' THEN ref_code END AS profile FROM users WHERE active=1 AND role IN ('agent','manager') ORDER BY id`).all(); }
 router.get('/about', (req, res) => {
-  const c = PAGES.about[res.locals.lang] || PAGES.about.en;
+  const c0 = PAGES.about[res.locals.lang] || PAGES.about.en, st = res.locals.settings;
+  const own = st['about_body_' + res.locals.lang] || (res.locals.lang !== 'en' ? '' : st.about_body_en);
+  const c = own ? { ...c0, body: own, lead: st['about_lead_' + res.locals.lang] || c0.lead } : c0; // Settings → Brand: own About text
   const total = db.prepare(`SELECT COUNT(*) n FROM listings WHERE status IN ('published','reserved')`).get().n;
   res.render('about', { title: c.title, metaDescription: c.meta, c, team: teamList(), total });
 });
