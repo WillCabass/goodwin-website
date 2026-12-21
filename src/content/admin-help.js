@@ -3,12 +3,12 @@
 // Placeholders and [[copy:...]] are the same as in setup-guide.js.
 module.exports = {
   dashboard: {
-    en: { what: 'The start page: new leads, where leads come from, the most viewed listings and listings that need attention.',
-      steps: ['New here? Open <a href="/admin/setup">🚀 Setup</a> and go through the checklist once — it takes about 30 minutes.', 'Check <b>Latest leads</b> every day and give each lead a status and an agent in <a href="/admin/leads">Leads</a>.', '<b>⚠ Published without photos</b> — open these listings and add photos: listings without photos get almost no leads.'],
-      tips: ['<b>Lead sources</b> shows utm_source / ad platform. Add UTM tags to your ad links to see which ads bring leads.'] },
-    ru: { what: 'Стартовая страница: новые заявки, откуда они приходят, самые просматриваемые объекты и объекты, которые требуют внимания.',
-      steps: ['Впервые здесь? Откройте <a href="/admin/setup">🚀 Setup</a> и один раз пройдите чек-лист — это около 30 минут.', 'Каждый день проверяйте <b>Latest leads</b> и в разделе <a href="/admin/leads">Leads</a> ставьте каждой заявке статус и ответственного агента.', '<b>⚠ Published without photos</b> — откройте эти объекты и добавьте фото: без фото объект почти не даёт заявок.'],
-      tips: ['<b>Lead sources</b> — источники заявок (utm_source / рекламная площадка). Добавляйте UTM-метки к рекламным ссылкам, чтобы видеть, какая реклама приносит заявки.'] },
+    en: { what: 'Your day in one screen: an AI summary, what to do today, hot leads, anomalies, the sales funnel, reply time, agent rating, ad spend with CPL and ROI, catalogue quality and system status.',
+      steps: ['Read the <b>AI summary</b> at the top: it is rebuilt once a day (↻ Refresh for fresh numbers). With a Claude key in <a href="/admin/ai">AI</a> Claude writes it.', 'Go through <b>What to do today</b> from top to bottom: answer leads, follow up clients, then fix listings.', 'Call <b>Hot leads</b> with the highest % first: the % is an estimate of a deal from the client’s behaviour on the site.', 'Watch <b>Anomalies</b>: drops in leads, ads without leads, a slow site.', 'Press <b>Customize</b> to hide or drag widgets. Each person has their own layout; agents see only their own leads.'],
+      tips: ['Ad spend and ROI: <a href="/admin/dashboard/spend">Dashboard → Ad spend</a> (Meta / Google Ads automatically or by hand).'] },
+    ru: { what: 'Ваш день на одном экране: AI-сводка, задачи на сегодня, горячие лиды, аномалии, воронка продаж, время первого ответа, рейтинг агентов, расходы на рекламу с CPL и ROI, качество каталога и статус системы.',
+      steps: ['Прочитайте <b>AI-сводку</b> вверху: она собирается раз в день (↻ Refresh — пересобрать на свежих цифрах). С ключом Claude в разделе <a href="/admin/ai">AI</a> её пишет Claude.', 'Пройдите <b>What to do today</b> сверху вниз: ответить лидам, дожать клиентов, затем поправить объекты.', 'Звоните <b>горячим лидам</b> с самым высоким %: это оценка вероятности сделки по поведению клиента на сайте.', 'Следите за <b>аномалиями</b>: падение заявок, реклама без заявок, медленный сайт.', 'Кнопка <b>Customize</b>: скрыть или перетащить виджеты. У каждого свой дашборд; агент видит только свои лиды.'],
+      tips: ['Расходы и ROI: <a href="/admin/dashboard/spend">Dashboard → Ad spend</a> (Meta / Google Ads автоматически или вручную).'] },
   },
   listings: {
     en: { what: 'All properties on the site. Search by ref or title, filter by status, type, area or agent.',

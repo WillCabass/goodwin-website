@@ -155,8 +155,14 @@ router.get('/', (req, res) => {
   const leadScope = req.perms.leads === 'all' ? '' : req.perms.leads === 'own' ? 'WHERE ld.assigned_to=' + Number(req.me.id) : 'WHERE 0';
   const leads = db.prepare(`SELECT ld.*, l.ref FROM leads ld LEFT JOIN listings l ON l.id=ld.listing_id ${leadScope} ORDER BY ld.id DESC LIMIT 8`).all();
   const noPhotos = db.prepare(`SELECT id, ref, title_en FROM listings l WHERE status='published' AND NOT EXISTS (SELECT 1 FROM listing_photos p WHERE p.listing_id=l.id) LIMIT 10`).all();
+  if (res.locals.design === 'v2') {
+    // smart dashboard: widgets, AI brief, hot leads, anomalies… (src/lib/dashboard.js)
+    const days = [7, 30, 90].includes(Number(req.query.days)) ? Number(req.query.days) : 30;
+    return res.render('v2/admin/dashboard', { title: 'Dashboard', view: 'admin/dashboard', section: 'dash', setup: req.perms.settings ? require('./admin-setup').progress() : null, dash: require('../lib/dashboard').build(req, days), aiOn: require('../lib/ai').enabled() });
+  }
   res.render('admin/dashboard', { title: 'Dashboard', setup: req.perms.settings ? require('./admin-setup').progress() : null, stats, sources, top, leads, noPhotos });
 });
+router.use('/dashboard', require('./admin-dashboard')); // layout, AI brief, ad spend, catalogue quality
 
 // ---------- Listings ----------
 router.use(/^\/(listings|photos)\b/, needScope('listings', 'all', 'view', 'own'));

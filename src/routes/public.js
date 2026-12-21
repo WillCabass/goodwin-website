@@ -103,6 +103,7 @@ router.get('/property/:slug', (req, res, next) => {
   const l = getListing('l.slug = ?', req.params.slug);
   if (!l || l.status === 'draft' && !req.session.user) return next();
   db.prepare('UPDATE listings SET views = views + 1 WHERE id=?').run(l.id);
+  require('../lib/insights').view(req, l.id); // dashboard: who looks at what (hot leads, "viewed but nobody writes")
   const photos = db.prepare('SELECT * FROM listing_photos WHERE listing_id=? ORDER BY sort, id').all(l.id);
   const agent = l.agent_id ? db.prepare('SELECT id,name,phone,whatsapp,line_id,languages,photo FROM users WHERE id=?').get(l.agent_id) : null;
   const project = l.project_id ? db.prepare('SELECT * FROM projects WHERE id=?').get(l.project_id) : null;

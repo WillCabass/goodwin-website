@@ -1,0 +1,85 @@
+<%- include('_head', { section: 'dash' }) %>
+<link rel="stylesheet" href="/css/dash.css">
+<% const M = v => v == null ? '—' : Math.round(v).toLocaleString('en') + ' ฿'; const today = new Date().toISOString().slice(0, 10); %>
+<div class="phd">
+  <div><div class="eyebrow"><a href="/admin">Dashboard</a> /</div><h1>Ad spend</h1><p>How much each channel costs, so the dashboard can show cost per lead (CPL) and return on ads (ROI). Meta and Google Ads update by themselves every 6 hours; anything else you enter by hand.</p></div>
+  <div class="acts"><div class="seg"><% for (const d of [7, 30, 90]) { %><a href="?days=<%= d %>" class="<%= days === d ? 'on' : '' %>"><%= d %> d</a><% } %></div>
+    <form method="post" action="/admin/dashboard/spend/sync"><button class="btn acc"><%- icon('download') %> Update now</button></form></div>
+</div>
+
+<section class="blk"><div class="blk-h"><h2>Result by channel · <%= days %> days</h2></div>
+  <% if (!sp.rows.length) { %><div class="empty">No spend and no paid leads yet. Connect an account below or enter spend by hand.</div><% } else { %>
+  <table class="dt"><thead><tr><th>Channel</th><th>Spend</th><th>Clicks</th><th>Leads</th><th>CPL</th><th>Per qualified</th><th>Deals</th><th>Commission</th><th>ROI</th></tr></thead><tbody>
+  <% for (const r of sp.rows) { %><tr class="<%= sp.best && sp.best.k === r.k ? 'best' : '' %>"><td><%= r.label %><%= sp.best && sp.best.k === r.k ? ' ★ best CPL' : '' %></td><td><%= r.spend ? M(r.spend) : '—' %></td><td><%= r.clicks || '—' %></td><td><%= r.leads %></td><td><%= M(r.cpl) %></td><td><%= M(r.cpq) %></td><td><%= r.won %></td><td><%= r.revenue ? M(r.revenue) : '—' %></td><td class="<%= r.roi == null ? '' : r.roi >= 0 ? 'good' : 'bad' %>"><%= r.roi == null ? '—' : r.roi + '%' %></td></tr><% } %>
+  <tr class="tot"><td>Total</td><td><%= M(sp.tot.spend) %></td><td></td><td><%= sp.tot.leads %></td><td><%= M(sp.tot.cpl) %></td><td></td><td><%= sp.tot.won %></td><td><%= M(sp.tot.revenue) %></td><td><%= sp.tot.roi == null ? '—' : sp.tot.roi + '%' %></td></tr>
+  </tbody></table><% } %>
+  <p class="muted small dnote">Leads are counted by their source (UTM, gclid, fbclid). Commission = deal value of won leads × <%= commission %>%. ROI = (commission − spend) ÷ spend.</p>
+</section>
+
+<div class="cols even">
+<section class="blk"><div class="blk-h"><h2>Meta Ads (Facebook, Instagram)</h2><span class="small <%= st.meta.ready ? 'good' : 'muted' %>"><%= st.meta.ready ? '● connected' : '○ not connected' %></span></div>
+  <% if (!st.meta.connected) { %>
+  <ol class="steps"><li>Open <a class="lnk" href="/admin/analytics">Analytics → Meta</a> and press <b>Connect Facebook</b> (the same login is used for the Pixel).</li><li>Come back here and choose the ad account.</li></ol>
+  <% } else { %>
+  <form method="post" action="/admin/dashboard/spend/settings" class="dform" data-meta-form>
+    <label>Ad account<select name="meta_account_id" data-meta-acc><option value="<%= conf.meta_account_id ? conf.meta_account_id + '|' + (conf.meta_account_name || '') + '|' + (conf.meta_currency || '') : '' %>"><%= conf.meta_account_id ? (conf.meta_account_name || '') + ' (' + conf.meta_account_id + ')' : '— loading accounts… —' %></option></select></label>
+    <button class="btn acc">Save</button>
+  </form>
+  <p class="muted small" data-meta-err></p>
+  <% } %>
+</section>
+<section class="blk"><div class="blk-h"><h2>Google Ads</h2><span class="small <%= st.google.ready ? 'good' : 'muted' %>"><%= st.google.ready ? '● connected' : '○ not connected' %></span></div>
+  <ol class="steps">
+    <li><a class="lnk" href="/admin/analytics">Analytics → Google</a>: press <b>Connect Google</b><%= st.google.connected ? ' again (once, to allow reading Google Ads)' : '' %>.</li>
+    <li>In Google Ads open <b>Tools → API Center</b> and copy the <b>Developer token</b> (Basic access is enough). No API Center? It is only in a manager (MCC) account: create a free one and link your account.</li>
+    <li>Copy the <b>Customer ID</b> (top right in Google Ads, like 123-456-7890) and paste both below.</li>
+  </ol>
+  <form method="post" action="/admin/dashboard/spend/settings" class="dform">
+    <label>Customer ID<input name="gads_customer_id" value="<%= conf.gads_customer_id || '' %>" placeholder="123-456-7890"></label>
+    <label>Manager (MCC) ID, if any<input name="gads_login_customer_id" value="<%= conf.gads_login_customer_id || '' %>" placeholder="optional"></label>
+    <label>Developer token<input name="gads_dev_token" type="password" placeholder="<%= conf.gads_dev_token ? '•••••• saved' : 'paste the token' %>" autocomplete="off"></label>
+    <button class="btn acc">Save</button>
+  </form>
+</section>
+</div>
+
+<section class="blk"><div class="blk-h"><h2>Enter spend by hand</h2></div>
+  <p class="small muted">For TikTok, Yandex Direct, property portals, a banner or a month you paid in cash. A total for a period is spread evenly over its days. Entering the same channel and days again replaces the old numbers.</p>
+  <form method="post" action="/admin/dashboard/spend/manual" class="dform">
+    <label>Channel<select name="channel"><% for (const [k, v] of Object.entries(CHANNELS)) if (/_ads$|paid_other|social|referral|offline/.test(k)) { %><option value="<%= k %>"><%= v %></option><% } %></select></label>
+    <label>From<input type="date" name="from" value="<%= new Date(Date.now() - 29 * 864e5).toISOString().slice(0, 10) %>" required></label>
+    <label>To<input type="date" name="to" value="<%= today %>" required></label>
+    <label>Amount<input name="amount" inputmode="decimal" placeholder="15000" required></label>
+    <label>Currency<select name="currency"><% for (const c of ['THB', 'USD', 'EUR', 'RUB']) { %><option><%= c %></option><% } %></select></label>
+    <label>Note<input name="note" placeholder="optional"></label>
+    <button class="btn acc">Add</button>
+  </form>
+</section>
+
+<section class="blk"><div class="blk-h"><h2>What is stored · <%= days %> days</h2></div>
+  <% if (!rows.length) { %><p class="muted">Nothing yet.</p><% } else { %>
+  <table class="dt"><thead><tr><th>Channel</th><th>Source</th><th>Days</th><th>Period</th><th>Amount</th><th>In THB</th><th></th></tr></thead><tbody>
+  <% for (const r of rows) { %><tr><td><%= CHANNELS[r.channel] || r.channel %><% if (r.note) { %><br><small class="muted"><%= r.note %></small><% } %></td><td><%= r.source === 'api' ? 'automatic' : 'by hand' %></td><td><%= r.days %></td><td><%= fmtDate(r.d1, 'date') %> – <%= fmtDate(r.d2, 'date') %></td><td><%= Math.round(r.amount).toLocaleString('en') %> <%= r.currency %></td><td><%= M(r.thb) %></td>
+    <td><% if (r.source === 'manual') { %><form method="post" action="/admin/dashboard/spend/clear" onsubmit="return confirm('Delete this manual spend?')"><input type="hidden" name="channel" value="<%= r.channel %>"><input type="hidden" name="from" value="<%= r.d1 %>"><input type="hidden" name="to" value="<%= r.d2 %>"><button class="lnk small">Delete</button></form><% } %></td></tr><% } %>
+  </tbody></table><% } %>
+</section>
+
+<section class="blk"><div class="blk-h"><h2>Commission for ROI</h2></div>
+  <form method="post" action="/admin/dashboard/spend/settings" class="dform" style="max-width:420px">
+    <label>Your commission, % of the deal value<input name="commission" value="<%= commission %>" inputmode="decimal"></label><button class="btn acc">Save</button>
+  </form>
+  <p class="muted small">Usually 3–5% for sales. For rentals, enter your fee as the deal value of the lead.</p>
+  <% if (st.last && st.last.at) { %><p class="muted small">Last automatic update: <%= fmtDate(st.last.at) %><% for (const [k, v] of Object.entries(st.last.result || {})) if (v && v.error) { %> · <span class="bad"><%= k === 'meta_ads' ? 'Meta' : 'Google Ads' %>: <%= v.error %></span><% } %></p><% } %>
+</section>
+<script>
+(function () {
+  const sel = document.querySelector('[data-meta-acc]'); if (!sel) return;
+  fetch('/admin/dashboard/spend/meta-accounts', { headers: { Accept: 'application/json' } }).then(r => r.json()).then(j => {
+    if (!j.ok) { document.querySelector('[data-meta-err]').textContent = j.error; return; }
+    const cur = sel.value.split('|')[0];
+    sel.innerHTML = '<option value="">— choose —</option>';
+    for (const a of j.accounts) { const o = document.createElement('option'); o.value = [a.id, a.name, a.currency].join('|'); o.textContent = `${a.name} (${a.id}, ${a.currency})${a.active ? '' : ' — inactive'}`; if (a.id === cur) o.selected = true; sel.appendChild(o); }
+  });
+})();
+</script>
+<%- include('_foot') %>

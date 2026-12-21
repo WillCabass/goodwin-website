@@ -3,12 +3,33 @@
 // short steps, no jargon, what happens on the website after each action.
 module.exports = {
   'admin/dashboard': {
-    title: 'Start here',
+    title: 'How the dashboard works',
     steps: [
-      'The numbers at the top are live: new leads, listings on the site, drafts and sold objects. Click any of them to open the list.',
-      'The chart shows how many requests came from the website each day. A day with zero usually means no traffic or a broken form, so check it.',
-      'Answer new leads first. A lead that waits more than an hour is far less likely to buy.',
-      'Press Ctrl+K (⌘K on Mac) anywhere to find a listing by its ref or title, or to jump to any page.',
+      'The AI summary at the top reads today’s numbers and tells you what matters: leads yesterday, who waits for an answer, which ads gave the cheapest lead, which listing people look at but don’t write about. It is built once a day; press ↻ Refresh for fresh numbers. With a Claude key (AI section) Claude writes it, without a key it is built by simple rules.',
+      'What to do today: a ready list. Answer new leads first (after an hour the chance of a deal drops several times), then follow up clients without progress, then fix listings (old prices, few photos, empty texts and SEO). Click a line to open the right page.',
+      'Hot leads: the % is an estimate of how likely a deal is, from what the client does on the site after the request: views, favourites, return visits, WhatsApp clicks, and the CRM stage. Call the highest first.',
+      'Anomalies warn you when something changes sharply: leads from a channel fell, ads spend money without leads, the site answers slowly, deliveries to Kommo fail.',
+      'Funnel, reply time, agent rating and ad spend use the period switch (7 / 30 / 90 days) at the top. Ad spend and ROI need spend data: Dashboard → Ad spend (Meta / Google Ads automatically or by hand).',
+      'Customize: hide widgets you don’t need (✕) and drag the others by ⋮⋮. Every person has their own layout; an agent sees only their own leads and listings.',
+    ],
+    tips: ['Behaviour (views, favourites) is counted by the site itself from today on, so hot leads and “viewed, but nobody writes” get better after a few days of traffic.'],
+  },
+  'admin/dash-spend': {
+    title: 'How ad spend works',
+    steps: [
+      'Meta Ads: connect Facebook once in Analytics → Meta, then choose the ad account here. Spend updates every 6 hours.',
+      'Google Ads: connect Google in Analytics (again, once, to allow Google Ads), then paste the Customer ID and the developer token from Google Ads → Tools → API Center.',
+      'Other channels (TikTok, Yandex, portals, banners): enter the total for a period by hand, it is spread evenly over the days.',
+      'Set your commission % so ROI shows real money: commission from won deals minus ad spend.',
+    ],
+    tips: ['CPL is counted from leads that came with UTM tags or click ids (gclid, fbclid). Keep UTM tags on every ad link.'],
+  },
+  'admin/dash-catalog': {
+    title: 'How to use this list',
+    steps: [
+      'Choose a problem at the top: no photos, few photos, no description, no price, not updated for 90 days, no SEO title.',
+      'The list is sorted by views, so fix the most visited listings first.',
+      'Open a listing, fix it and press Save. Texts and SEO can be filled by AI in bulk: AI → Bulk texts.',
     ],
   },
   'admin/listings': {

@@ -1,49 +1,136 @@
 <%- include('_head') %>
-<% const days = leadsByDay(14); const mx = Math.max(1, ...days.map(x => x.n)); const h = new Date().getHours(); %>
+<link rel="stylesheet" href="/css/dash.css">
+<% const D = dash, L = D.layout, h = new Date().getHours(), K = D.kpis || {}, M = D.fmtMoney, H = D.human;
+   const sysText = t => String(t || '').replace(/\{\{(.*?)\}\}/g, (m, ts) => ts ? fmtDate(ts, 'short') : '—');
+   const pctTxt = v => v == null ? '—' : v + '%'; %>
 <div class="phd">
   <div><div class="eyebrow"><%= new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) %></div>
-  <h1><%= h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening' %>, <%= (me.name || '').split(' ')[0] %></h1>
-  <p><% if (stats.leadsNew) { %><b style="color:var(--acc)"><%= stats.leadsNew %> new <%= stats.leadsNew === 1 ? 'lead' : 'leads' %></b> waiting for a reply. <% } %><%= stats.published %> listings are live on the site.</p></div>
-  <div class="acts"><a class="btn ghost" href="/admin/leads"><%- icon('inbox') %> Leads</a><a class="btn acc" href="/admin/listings/new"><%- icon('plus') %> Add listing</a></div>
+  <h1><%= h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening' %>, <%= D.sc.name %></h1>
+  <p><% if (K.fresh) { %><b style="color:var(--acc)"><%= K.fresh %> new <%= K.fresh === 1 ? 'lead' : 'leads' %></b> waiting for a reply. <% } %><%= K.published || 0 %> <%= K.ownListings ? 'of your listings are' : 'listings are' %> live on the site.</p></div>
+  <div class="acts">
+    <div class="seg dperiod" title="Period for the funnel, reply time, rating and ad spend"><% for (const d of [7, 30, 90]) { %><a href="?days=<%= d %>" class="<%= D.days === d ? 'on' : '' %>"><%= d %> d</a><% } %></div>
+    <button type="button" class="btn ghost" data-dash-edit><%- icon('grid') %> Customize</button>
+    <a class="btn acc" href="/admin/listings/new"><%- icon('plus') %> Add listing</a>
+  </div>
 </div>
 <%- include('../../admin/_setup-banner') %>
-<div class="kpis">
-  <a href="/admin/leads?status=new" class="<%= stats.leadsNew ? 'hl' : '' %>"><b><%= stats.leadsNew %></b><span>New leads</span></a>
-  <a href="/admin/leads"><b><%= stats.leads7 %></b><span>Leads · 7 days</span></a>
-  <a href="/admin/listings?status=published"><b><%= stats.published %></b><span>Published</span></a>
-  <a href="/admin/listings?status=draft"><b><%= stats.drafts %></b><span>Drafts</span></a>
-  <a href="/admin/listings?status=sold"><b><%= stats.sold %></b><span>Sold / rented</span></a>
-  <a href="/admin/projects"><b><%= stats.projects %></b><span>Projects</span></a>
+
+<div class="dedit" data-dash-panel hidden>
+  <p><b>Customize your dashboard.</b> Drag widgets by the <span class="dgrip-i">⋮⋮</span> handle to change the order, hide what you don't need with ✕. Hidden widgets are listed here, click one to show it again. The layout is saved for your account only.</p>
+  <div class="dhidden" data-dash-hidden></div>
+  <div class="drow"><span>AI summary language</span><span class="seg" data-dash-lang><button type="button" data-v="ru" class="<%= L.lang === 'ru' ? 'on' : '' %>">Русский</button><button type="button" data-v="en" class="<%= L.lang === 'en' ? 'on' : '' %>">English</button></span>
+    <button type="button" class="btn ghost sm" data-dash-reset>Reset to the default for my role</button><button type="button" class="btn acc sm" data-dash-done>Done</button></div>
 </div>
-<div class="cols">
-  <div>
-    <section class="blk"><div class="blk-h"><h2>Leads, last 14 days</h2><a href="/admin/leads">All leads →</a></div>
-      <div class="chart"><% days.forEach((x, i) => { %><div class="<%= i === days.length - 1 ? 'today' : '' %>" title="<%= x.d %>: <%= x.n %>"><b><%= x.n %></b><i style="height:<%= Math.max(2, x.n / mx * 120) %>px"></i><small><%= x.d.slice(8) %></small></div><% }) %></div>
-    </section>
-    <section class="blk"><div class="blk-h"><h2>Latest leads</h2><a href="/admin/leads">Open board →</a></div>
-      <div class="rows">
-        <% for (const l of leads) { %><div class="row">
-          <span class="ava"><%= (l.name || '?').slice(0,1).toUpperCase() %></span>
-          <div class="tt"><h3><a href="/admin/leads"><%= l.name || 'No name' %></a></h3>
-            <div class="meta"><span class="st st-<%= l.status %>"><%= l.status.replace('_',' ') %></span><span><%= l.phone %><%= l.messenger ? ' · ' + l.messenger : '' %></span><span><%= l.kind %><%= l.ref ? ' · ' + l.ref : '' %></span><span><%= l.utm_source || (l.gclid ? 'google' : 'direct') %></span></div></div>
-          <span class="muted small nowrap"><%= fmtDate(l.created_at, 'short') %></span>
-        </div><% } %>
-        <% if (!leads.length) { %><div class="empty">No leads yet. They will appear here as soon as someone fills in a form on the site.</div><% } %>
-      </div>
-    </section>
+
+<div class="dgrid" data-dash data-order='<%- JSON.stringify(L.order) %>' data-hidden='<%- JSON.stringify(L.hidden) %>' data-lang="<%= L.lang %>" data-brief="<%= D.brief ? 1 : 0 %>">
+<% for (const w of D.widgets) { const hid = L.hidden.includes(w.key); %>
+<section class="dw <%= w.size %>" data-w="<%= w.key %>" data-title="<%= w.title %>" id="<%= w.key %>" <%= hid ? 'hidden' : '' %>>
+  <div class="dw-h"><span class="dgrip" title="Drag to move" draggable="true">⋮⋮</span><h2><%= w.title %></h2><span class="dw-x"><% if (w.key === 'brief') { %><button type="button" class="lnk small" data-brief-refresh title="Build the summary again with fresh numbers">↻ Refresh</button><% } %><button type="button" class="icb sm" data-dash-hide title="Hide this widget">✕</button></span></div>
+  <% if (hid) { %><div class="dw-b"></div><% } else if (w.key === 'brief') { const B = D.brief; %>
+  <div class="dw-b brief" data-brief>
+    <div class="brief-ai"><%- icon('sparkle') %></div>
+    <div>
+      <p class="brief-t" data-brief-text><%= B ? B.summary : 'Preparing today’s summary…' %></p>
+      <ol class="brief-f" data-brief-focus><% if (B) for (const f of B.focus) { const t = (D.tasks || []).find(x => x.id === f.id); %><li><a href="<%= t ? t.link : '#' %>"><%= f.text %></a></li><% } %></ol>
+      <p class="muted small" data-brief-meta><% if (B) { %><%= B.ai ? 'Written by Claude' : 'Built automatically' + (aiOn ? '' : ' (add a Claude key in AI to get a smarter summary)') %> · <%= fmtDate(B.at, 'time') %><% } %></p>
+    </div>
   </div>
-  <div>
-    <section class="blk"><div class="blk-h"><h2>Lead sources · 30 days</h2></div>
-      <% const ms = Math.max(1, ...sources.map(s => s.n)); %>
-      <div class="bars"><% for (const s of sources) { %><div><span><%= s.src %></span><i style="width:<%= s.n / ms * 100 %>%"></i><b><%= s.n %></b></div><% } %></div>
-      <% if (!sources.length) { %><p class="muted">No leads in the last 30 days.</p><% } %>
-    </section>
-    <section class="blk"><div class="blk-h"><h2>Most viewed</h2><a href="/admin/listings">Listings →</a></div>
-      <div class="rows"><% for (const t of top) { %><a class="row" href="/admin/listings/<%= t.id %>" style="grid-template-columns:auto minmax(0,1fr) auto;padding:12px 4px">
-        <code><%= t.ref %></code><div class="tt"><h3 style="font-size:14.5px"><%= t.title_en %></h3></div>
-        <span class="small nowrap"><%- icon('eye') %> <%= t.views %> · <%- icon('inbox') %> <%= t.leads %></span></a><% } %></div>
-    </section>
-    <% if (noPhotos.length) { %><section class="box warn"><h3 style="font-size:15px;margin-bottom:10px">Published without photos</h3><% for (const n of noPhotos) { %><a class="lnk small" href="/admin/listings/<%= n.id %>"><%= n.ref %> — <%= n.title_en %></a><br><% } %></section><% } %>
+  <% } else if (w.key === 'kpis') { %>
+  <div class="kpis dk">
+    <a href="/admin/leads?status=new" class="<%= K.fresh ? 'hl' : '' %>"><b><%= K.fresh || 0 %></b><span>New leads</span></a>
+    <a href="/admin/leads"><b><%= K.yesterday || 0 %></b><span>Leads yesterday</span></a>
+    <a href="/admin/leads"><b><%= K.d7 || 0 %></b><span>Leads · 7 days</span></a>
+    <a href="/admin/leads?status=won"><b><%= K.won30 || 0 %></b><span>Deals · 30 days</span></a>
+    <a href="/admin/listings?status=published"><b><%= K.published || 0 %></b><span>Published</span></a>
+    <a href="/admin/listings?status=draft"><b><%= K.drafts || 0 %></b><span>Drafts</span></a>
   </div>
+  <% } else if (w.key === 'todo') { %>
+  <div class="dw-b">
+    <% if (!D.tasks.length) { %><div class="empty">Nothing urgent. 🎉 All leads answered and the catalogue is in order.</div><% } %>
+    <ul class="todo"><% for (const t of D.tasks.slice(0, 9)) { %><li>
+      <a href="<%= t.link %>" class="todo-m"><span class="todo-i"><%- icon(t.icon) %></span><span><b><%= t.title %></b><% if (t.why) { %><small><%= t.why %></small><% } %></span></a>
+      <% if (t.items && t.items.length) { %><div class="todo-s"><% for (const it of t.items) { %><a href="<%= it.link %>"><%= it.text %></a><% } %></div><% } %>
+    </li><% } %></ul>
+  </div>
+  <% } else if (w.key === 'hot') { %>
+  <div class="dw-b">
+    <% if (!D.hot.length) { %><div class="empty">No hot leads right now. The score grows when a client looks at listings again, saves favourites, clicks WhatsApp or books a viewing.</div><% } %>
+    <div class="hot"><% for (const l of D.hot) { %><a class="hot-r" href="/admin/leads/<%= l.id %>">
+      <span class="score s<%= l.score >= 70 ? 3 : l.score >= 45 ? 2 : 1 %>" title="Chance of a deal, estimated from behaviour"><%= l.score %>%</span>
+      <span class="hot-t"><b><%= l.name || l.phone || 'Lead #' + l.id %></b><small><%= l.why.length ? l.why.join(' · ') : (l.tracked ? 'little activity yet' : 'no site activity linked (lead came before tracking or from another channel)') %></small></span>
+      <span class="muted small nowrap"><%= l.ref || '' %><%= D.sc.leads === 'all' && l.agent ? ' · ' + l.agent.split(' ')[0] : '' %></span>
+    </a><% } %></div>
+    <p class="muted small dnote">The score is an estimate of how likely a deal is, from what the client does on the site after the request (views, favourites, return visits, WhatsApp clicks) and the CRM stage.</p>
+  </div>
+  <% } else if (w.key === 'anomalies') { %>
+  <div class="dw-b">
+    <% if (!D.anomalies.length) { %><div class="empty ok">✓ Nothing unusual: leads, traffic, ad costs and site speed are within the normal range.</div><% } %>
+    <ul class="anom"><% for (const a of D.anomalies) { %><li class="<%= a.level %>"><a href="<%= a.link %>"><%= a.text %></a></li><% } %></ul>
+  </div>
+  <% } else if (w.key === 'funnel') { const F = D.funnel, mx = Math.max(1, F.steps[0].n); %>
+  <div class="dw-b">
+    <div class="funnel"><% for (const s of F.steps) { %><div class="fs" title="<%= s.hint %>">
+      <span class="fs-l"><%= s.label %></span><span class="fs-bar"><i style="width:<%= Math.max(2, s.n / mx * 100) %>%"></i></span><b><%= s.n %></b><span class="fs-c"><%= s.conv == null ? '' : '→ ' + s.conv + '%' %></span>
+    </div><% } %></div>
+    <p class="muted small dnote">Last <%= F.days %> days. Leads to deals: <b><%= pctTxt(F.total) %></b><% if (F.value) { %> · deals worth <b><%= M(F.value) %></b><% } %>. The % shows how many reached the next step.</p>
+  </div>
+  <% } else if (w.key === 'response') { const R = D.response; %>
+  <div class="dw-b">
+    <div class="dstats"><div><b><%= H(R.median) %></b><span>Median first reply</span></div><div><b><%= pctTxt(R.within1h) %></b><span>Answered within 1 hour</span></div><div><b><%= R.waiting.length %></b><span>Waiting now</span></div></div>
+    <% if (R.team != null) { %><p class="muted small">Team average: <%= H(R.team) %>.</p><% } %>
+    <% if (R.waiting.length) { %><div class="rows small"><% for (const l of R.waiting) { %><a class="drow-l" href="/admin/leads/<%= l.id %>"><span><%= l.name || l.phone || 'Lead #' + l.id %></span><span class="<%= l.m > 60 ? 'bad' : '' %>">waits <%= H(l.m) %></span></a><% } %></div><% } %>
+    <p class="muted small dnote">Time from the request to the first status change (Contacted). Last <%= R.days %> days, <%= R.n %> leads.</p>
+  </div>
+  <% } else if (w.key === 'agents') { const A = D.agents; %>
+  <div class="dw-b">
+    <% if (!A.rows.length) { %><div class="empty">No leads assigned to agents in this period.</div><% } else { %>
+    <table class="dt"><thead><tr><th>#</th><th>Agent</th><th title="Leads">Leads</th><th title="Average first reply">Reply</th><th title="Answered within an hour">≤1 h</th><th title="Reached Qualified">Qual.</th><th>Deals</th></tr></thead><tbody>
+    <% A.rows.forEach((r, i) => { %><tr><td><%= i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : i + 1 %></td><td><%= r.name %><% if (r.fresh) { %> <span class="pill bad"><%= r.fresh %> new</span><% } %></td><td><%= r.n %></td><td><%= H(r.reply) %></td><td><%= pctTxt(r.fastPct) %></td><td><%= pctTxt(r.qconv) %></td><td><b><%= r.won %></b></td></tr><% }) %>
+    </tbody></table><% } %>
+    <% if (A.unassigned) { %><p class="small"><a class="lnk" href="/admin/leads">⚠ <%= A.unassigned %> open leads have no agent</a></p><% } %>
+    <p class="muted small dnote">Rating: deals first, then share of qualified leads and reply speed. Last <%= A.days %> days.</p>
+  </div>
+  <% } else if (w.key === 'spend') { const S = D.spend; %>
+  <div class="dw-b">
+    <% if (!S.rows.length) { %><div class="empty">No ad spend yet. <a class="lnk" href="/admin/dashboard/spend">Connect Meta / Google Ads or enter spend by hand →</a></div><% } else { %>
+    <table class="dt"><thead><tr><th>Channel</th><th>Spend</th><th>Leads</th><th title="Cost per lead">CPL</th><th title="Cost per qualified lead">Per qualified</th><th>Deals</th><th title="Commission (<%= S.commission %>% of deal value) minus spend, divided by spend">ROI</th></tr></thead><tbody>
+    <% for (const r of S.rows) { %><tr class="<%= S.best && S.best.k === r.k ? 'best' : '' %>"><td><%= r.label %><%= S.best && S.best.k === r.k ? ' ★' : '' %></td><td><%= r.spend ? M(r.spend) : '—' %></td><td><%= r.leads %></td><td><%= M(r.cpl) %></td><td><%= M(r.cpq) %></td><td><%= r.won %></td><td class="<%= r.roi == null ? '' : r.roi >= 0 ? 'good' : 'bad' %>"><%= r.roi == null ? '—' : r.roi + '%' %></td></tr><% } %>
+    <tr class="tot"><td>Total</td><td><%= M(S.tot.spend) %></td><td><%= S.tot.leads %></td><td><%= M(S.tot.cpl) %></td><td></td><td><%= S.tot.won %></td><td><%= S.tot.roi == null ? '—' : S.tot.roi + '%' %></td></tr>
+    </tbody></table><% } %>
+    <p class="muted small dnote">Last <%= S.days %> days, amounts in THB. ROI counts your commission (<%= S.commission %>% of the deal value). <a class="lnk" href="/admin/dashboard/spend">Ad spend settings →</a></p>
+  </div>
+  <% } else if (w.key === 'chart') { const C = D.chart, mx = Math.max(1, ...C.map(x => x.n)); %>
+  <div class="dw-b"><div class="chart"><% C.forEach((x, i) => { %><div class="<%= i === C.length - 1 ? 'today' : '' %>" title="<%= x.d %>: <%= x.n %>"><b><%= x.n %></b><i style="height:<%= Math.max(2, x.n / mx * 120) %>px"></i><small><%= x.d.slice(8) %></small></div><% }) %></div></div>
+  <% } else if (w.key === 'catalog') { const Q = D.catalog; %>
+  <div class="dw-b">
+    <div class="qscore"><b class="<%= Q.score >= 80 ? 'good' : Q.score >= 50 ? 'warn' : 'bad' %>"><%= Q.score == null ? '—' : Q.score + '%' %></b><span><%= Q.clean %> of <%= Q.total %> <%= Q.own ? 'of your ' : '' %>listings on the site have no problems</span></div>
+    <div class="rows small"><% for (const [k, i] of Object.entries(D.ISSUES)) { const n = Q.issues[k]; %><a class="drow-l" href="/admin/dashboard/catalog?issue=<%= k %>"><span><%= i.label %></span><span class="<%= n ? 'bad' : 'good' %>"><%= n ? n : '✓' %></span></a><% } %></div>
+  </div>
+  <% } else if (w.key === 'viewed') { const V = D.viewed; %>
+  <div class="dw-b">
+    <% if (!V.rows.length) { %><div class="empty"><%= V.tracking ? 'Every listing that people look at gets requests. 👍' : 'Collecting data: the site now counts who looks at which listing. Suggestions appear after a few days of traffic.' %></div><% } %>
+    <div class="rows"><% for (const v of V.rows) { %><a class="drow-l tall" href="/admin/listings/<%= v.id %>"><span><b><%= v.ref %></b> <%= v.title_en %><small><%= v.tip %></small></span><span class="nowrap small"><%- icon('eye') %> <%= v.people %><% if (v.favs) { %> · ♥ <%= v.favs %><% } %></span></a><% } %></div>
+    <p class="muted small dnote">Listings that 8+ people opened in the last <%= V.days %> days, without a single request in 30 days.</p>
+  </div>
+  <% } else if (w.key === 'latest') { %>
+  <div class="dw-b"><div class="rows">
+    <% for (const l of D.latest) { %><a class="row" href="/admin/leads/<%= l.id %>">
+      <span class="ava"><%= (l.name || '?').slice(0,1).toUpperCase() %></span>
+      <div class="tt"><h3><%= l.name || 'No name' %></h3>
+        <div class="meta"><span class="st st-<%= l.status %>"><%= l.status.replace('_',' ') %></span><span><%= l.phone %></span><span><%= l.ref || l.kind %></span></div></div>
+      <span class="muted small nowrap"><%= fmtDate(l.created_at, 'short') %></span>
+    </a><% } %>
+    <% if (!D.latest.length) { %><div class="empty">No leads yet. They will appear here as soon as someone fills in a form on the site.</div><% } %>
+  </div></div>
+  <% } else if (w.key === 'sources') { const ms = Math.max(1, ...D.sources.map(s => s.n)); %>
+  <div class="dw-b"><div class="bars"><% for (const s of D.sources) { %><div><span><%= s.src %></span><i style="width:<%= s.n / ms * 100 %>%"></i><b><%= s.n %></b></div><% } %></div>
+    <% if (!D.sources.length) { %><p class="muted">No leads in the last 30 days.</p><% } %></div>
+  <% } else if (w.key === 'system') { %>
+  <div class="dw-b"><div class="sys"><% for (const s of D.system) { %><<%= s.link ? 'a' : 'div' %> class="sys-r" <% if (s.link) { %>href="<%= s.link %>"<% } %>>
+    <span class="dot <%= s.state %>"></span><span><b><%= s.label %></b><small><%= sysText(s.text) %></small></span></<%= s.link ? 'a' : 'div' %>><% } %></div></div>
+  <% } %>
+</section>
+<% } %>
 </div>
+<script src="/js/dash.js" defer></script>
 <%- include('_foot') %>
