@@ -1,7 +1,7 @@
 <%- include('partials/head') %>
 <div class="wrap crumbs"><a href="<%= u('/') %>"><%= t.home %></a> › <%= t.projects %></div>
 <div class="wrap search-head">
-  <h1><%= lang==='ru' ? 'Новостройки и проекты Паттайи' : 'New developments & condo projects in Pattaya' %></h1>
+  <h1><%= seo.h1 || (lang==='ru' ? 'Новостройки и проекты Паттайи' : 'New developments & condo projects in Pattaya') %></h1>
   <div class="chips">
     <a class="chip <%= !stage?'on':'' %>" href="<%= u('/projects') %>"><%= t.any %></a>
     <% for (const s of ['off_plan','under_construction','ready']) { %><a class="chip <%= stage===s?'on':'' %>" href="<%= u('/projects') %>?stage=<%= s %>"><%= t['stage_' + s] %></a><% } %>

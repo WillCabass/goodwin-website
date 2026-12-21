@@ -1,0 +1,20 @@
+<%- include('_head') %>
+<%- include('_seo-tabs') %>
+<p class="muted">Automatic checks of published content. Fix the biggest groups first.</p>
+<% for (const i of issues) { %>
+<details class="card" <%= i.rows.length && i.rows.length < 15 ? 'open' : '' %>>
+  <summary><b><%= i.rows.length ? '⚠️' : '✅' %> <%= i.label %></b> — <%= i.rows.length %><%= i.rows.length >= 200 ? '+' : '' %></summary>
+  <% if (i.hint) { %><p class="muted small"><%= i.hint %></p><% } %>
+  <% if (i.rows.length) { %><table class="tbl list small">
+    <% for (const r of i.rows.slice(0, 200)) { %><tr><td>
+      <% if (i.key === 'dup_title_en') { %><%= r.t %> <span class="muted">×<%= r.n %></span> — <% for (const id of String(r.ids).split(',').slice(0, 12)) { %><a href="/admin/listings/<%= id %>">#<%= id %></a> <% } %>
+      <% } else if (i.key === 'proj_no_desc') { %><a href="/admin/projects/<%= r.id %>"><%= r.t %></a>
+      <% } else if (i.key === 'area_no_text') { %><a href="/admin/areas?edit=<%= r.id %>"><%= r.t %></a>
+      <% } else if (i.key === 'page_long') { %><a href="/admin/seo/page?path=<%= encodeURIComponent(r.path) %>"><%= r.path %></a> <%= r.lang %> — title <%= r.len %>, description <%= r.dlen %>
+      <% } else if (i.key === 'redirect_broken') { %><a href="/admin/seo/redirects?edit=<%= r.id %>"><%= r.t %></a>
+      <% } else { %><a href="/admin/listings/<%= r.id %>"><%= r.ref %></a> <%= r.t %><% if (r.len != null) { %> <span class="muted">(<%= r.len %>)</span><% } %><% } %>
+    </td></tr><% } %>
+  </table><% } %>
+</details>
+<% } %>
+<%- include('_foot') %>

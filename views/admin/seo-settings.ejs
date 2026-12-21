@@ -1,0 +1,53 @@
+<%- include('_head') %>
+<%- include('_seo-tabs') %>
+<form method="post" class="lform">
+<div class="cols wide2">
+  <section class="card"><h2>Meta templates</h2>
+    <p class="muted small">Used when a page has no manual SEO. Placeholders in {braces} are replaced with the object's data; empty ones disappear. Clear a field to return to the default.</p>
+    <% const names = { listing_title: 'Listing — title', listing_description: 'Listing — description', project_title: 'Project — title', project_description: 'Project — description', search_title: 'Buy / rent / area landing — title', search_description: 'Buy / rent / area landing — description' }; %>
+    <% for (const [k, t] of Object.entries(TEMPLATES)) { %>
+      <h3><%= names[k] || k %></h3>
+      <p class="muted small"><%= t.help %></p>
+      <% for (const l of LANGS) { const key = `seo_tpl_${k}_${l}`; %>
+        <label><%= l.toUpperCase() %><% if (/description/.test(k)) { %><textarea name="<%= key %>" rows="2"><%= s[key] || t[l] %></textarea><% } else { %><input name="<%= key %>" value="<%= s[key] || t[l] %>"><% } %></label>
+      <% } %>
+    <% } %>
+    <label>Title suffix <span class="muted small">(added to automatic titles; manual titles are used as typed)</span><input name="seo_title_suffix" value="<%= s.seo_title_suffix %>"></label>
+  </section>
+  <section>
+    <div class="card"><h2>Indexing & sitemap</h2>
+      <% const ck = (k, label) => `<input type="hidden" name="${k}" value="0"><label class="ck"><input type="checkbox" name="${k}" value="1" ${s[k] === '1' ? 'checked' : ''}> ${label}</label>`; %>
+      <%- ck('seo_noindex_filters', 'noindex, follow for filtered search URLs (?beds=…, ?pmax=…)') %>
+      <%- ck('seo_sitemap_listings', 'Listings in sitemap.xml') %>
+      <%- ck('seo_sitemap_sold', 'Include sold / rented listings in sitemap') %>
+      <%- ck('seo_sitemap_landings', 'Type × area landing pages in sitemap (only non-empty ones)') %>
+      <%- ck('seo_sitemap_images', 'Photos in sitemap (Google Images)') %>
+      <p class="muted small">Sitemap: <a href="/sitemap.xml" target="_blank"><%= baseUrl %>/sitemap.xml</a> — submit it in Google Search Console and Yandex Webmaster.</p>
+    </div>
+    <div class="card"><h2>robots.txt</h2>
+      <textarea name="robots_txt" rows="10" placeholder="<%= defaultRobots %>"><%= s.robots_txt %></textarea>
+      <p class="muted small">Empty = default (shown as placeholder). <code>{base}</code> is replaced with the site address. On the staging copy (env NOINDEX=1) everything is blocked regardless. <a href="/robots.txt" target="_blank">Open robots.txt ↗</a></p>
+    </div>
+    <div class="card"><h2>Search console verification</h2>
+      <p class="muted small">Paste the code or the whole &lt;meta&gt; tag.</p>
+      <label>Google Search Console<input name="google_site_verification" value="<%= s.google_site_verification %>"></label>
+      <label>Yandex Webmaster<input name="yandex_verification" value="<%= s.yandex_verification %>"></label>
+      <label>Bing Webmaster<input name="bing_verification" value="<%= s.bing_verification %>"></label>
+    </div>
+    <div class="card"><h2>✨ AI assistant (Claude)</h2>
+      <p class="muted small">Powers the “Generate with AI” and “Translate” buttons in listings, projects and SEO pages. Results go into the form; nothing is published until you press Save.</p>
+      <label>Claude API key <span class="muted small"><%= s.anthropic_api_key ? '(saved: …' + s.anthropic_api_key.slice(-4) + ')' : (process.env.ANTHROPIC_API_KEY ? '(taken from server env)' : '(not set)') %></span><input name="anthropic_api_key" type="password" autocomplete="off" placeholder="sk-ant-… (leave empty to keep the current key)"></label>
+      <% if (s.anthropic_api_key) { %><label class="ck"><input type="checkbox" name="anthropic_api_key_clear"> Remove saved key</label><% } %>
+      <div class="g2"><label>Model<select name="ai_model"><% for (const [m, n] of [['claude-opus-5-5','Claude Opus 5.5 — best quality'],['claude-sonnet-5-5','Claude Sonnet 5.5 — faster, cheaper'],['claude-haiku-5-5','Claude Haiku 5.5 — cheapest, bulk']]) { %><option value="<%= m %>" <%= s.ai_model===m?'selected':'' %>><%= n %></option><% } %></select></label>
+      <label>Effort<select name="ai_effort"><% for (const x of ['low','medium','high']) { %><option <%= s.ai_effort===x?'selected':'' %>><%= x %></option><% } %></select></label></div>
+      <p class="muted small">Get a key at platform.claude.com → API keys. Usage is billed by Anthropic per request.</p>
+    </div>
+    <div class="card"><h2>Social sharing</h2>
+      <label>Default OG image URL <span class="muted small">(1200×630)</span><input name="og_default_image" value="<%= s.og_default_image %>" placeholder="/img/og-default.jpg"></label>
+      <label>X / Twitter @account<input name="twitter_site" value="<%= s.twitter_site %>"></label>
+    </div>
+  </section>
+</div>
+<button class="btn big">💾 Save SEO settings</button>
+</form>
+<%- include('_foot') %>

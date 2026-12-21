@@ -2,7 +2,7 @@
 <section class="page-hero">
   <div class="wrap">
     <div class="crumbs light"><a href="<%= u('/') %>"><%= t.home %></a> › <%= t.about %></div>
-    <h1><%= c.title %></h1>
+    <h1><%= seo.h1 || (c.title) %></h1>
     <p class="lead"><%= c.lead %></p>
     <div class="stats">
       <div><b><%= settings.founded || 2014 %></b><span><%= lang==='ru'?'год основания':'founded' %></span></div>
