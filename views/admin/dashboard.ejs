@@ -1,5 +1,6 @@
 <%- include('_head') %>
 <h1>Dashboard</h1>
+<%- include('_setup-banner') %>
 <div class="kpis">
   <a href="/admin/listings?status=published"><b><%= stats.published %></b><span>Published</span></a>
   <a href="/admin/listings?status=draft"><b><%= stats.drafts %></b><span>Drafts</span></a>

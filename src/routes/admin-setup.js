@@ -9,7 +9,7 @@ const router = express.Router();
 function status(s) {
   const ai = require('../lib/ai');
   let analytics = !!(s.gtm_id || s.meta_pixel_id);
-  try { analytics = analytics || Object.values(JSON.parse(s.analytics_config || '{}')).some(Boolean); } catch {}
+  try { const a = JSON.parse(s.analytics_config || '{}'); analytics = analytics || ['ga4_id', 'gtm_id', 'ym_id', 'meta_pixel_id', 'ads_id'].some(k => a[k]); } catch {}
   return {
     basics: !!(s.company_name && s.phone && (s.whatsapp || s.line_id) && s.email),
     indexing: !process.env.NOINDEX && !!process.env.BASE_URL,
@@ -19,6 +19,7 @@ function status(s) {
     analytics,
     ai: ai.enabled(),
     mcp: !!(s.mcp_token || process.env.MCP_TOKEN),
+    bots: require('../lib/bots').list().some(b => b.enabled) || null,
     routine: null,
   };
 }
@@ -38,4 +39,10 @@ router.post('/mark', (req, res) => {
   if (GUIDE.some(g => g.id === id)) { man[id] = req.body.done === '1'; setSetting('setup_done', JSON.stringify(man)); }
   res.redirect('/admin/setup#' + id);
 });
+function progress() {
+  const s = getSettings(), auto = status(s), man = manual(s);
+  const req = GUIDE.filter(g => !g.optional);
+  return { done: req.filter(g => auto[g.id] === true || (auto[g.id] === null && man[g.id])).length, total: req.length };
+}
+router.progress = progress;
 module.exports = router;

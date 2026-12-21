@@ -9,8 +9,8 @@
       <form method="post"><input type="hidden" name="action" value="generate"><button class="btn">Create token & enable</button></form>
     <% } else { %>
       <p class="status-line ok">✅ <span class="hl-en">Enabled</span><span class="hl-ru">Включено</span></p>
-      <label>Server URL</label><%- G.render('[[copy:{mcp}]]', gv) %>
-      <label>Token</label><%- G.render('[[copy:' + tok + ']]', gv) %>
+      <div class="copyrow"><div class="muted small">Server URL</div><%- G.render('[[copy:{mcp}]]', gv) %></div>
+      <div class="copyrow"><div class="muted small">Token</div><%- G.render('[[copy:' + tok + ']]', gv) %></div>
       <div style="display:flex;gap:8px;margin-top:10px">
         <form method="post" onsubmit="return confirm('Create a new token? The old one stops working, connected apps must be updated.')"><input type="hidden" name="action" value="generate"><button class="btn sec">Regenerate token</button></form>
         <form method="post" onsubmit="return confirm('Disable MCP access?')"><input type="hidden" name="action" value="disable"><button class="btn danger">Disable</button></form>

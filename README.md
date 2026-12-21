@@ -50,8 +50,17 @@ Everything is managed from the CMS, no code changes needed:
 - Priority of every field: URL override → object fields → template → built-in default. Filtered search URLs (`?beds=…`) get `noindex, follow`; `NOINDEX=1` env blocks indexing on staging.
 - schema.org: RealEstateAgent + WebSite (home), RealEstateListing, ApartmentComplex, BreadcrumbList, FAQPage (areas).
 - **Google Search Console** (SEO → Google Search Console) — connect a Google account, the site is verified via meta tag automatically and `sitemap.xml` is submitted with one button; sitemap status from Google is shown. Uses the Google OAuth client (`GOOGLE_CLIENT_ID/SECRET` or the form), enable *Search Console API* + *Site Verification API*, redirect URI `<BASE_URL>/admin/seo/gsc/callback`.
-- **MCP server** `POST /mcp` (SEO → Claude & MCP) — connect Claude (claude.ai custom connector, Desktop, Claude Code) with `Authorization: Bearer <token>`; tools for SEO audit, URL/listing/project/area SEO and texts, redirects, templates, sitemap submit. Read-only mode and a change log. Env `MCP_TOKEN` overrides the admin token.
-- **AI (Claude)** — “Generate with AI” for meta/H1/SEO texts and “Translate” EN→RU in listings. Add a Claude API key in SEO → Settings (or env `ANTHROPIC_API_KEY`); output goes into the form for review.
+- **MCP server** `POST /mcp` (AI → Claude chat & MCP) — connect Claude (claude.ai custom connector, Desktop, Claude Code) with `Authorization: Bearer <token>`; tools for SEO audit, URL/listing/project/area SEO and texts, redirects, templates, sitemap submit. Read-only mode and a change log. Env `MCP_TOKEN` overrides the admin token.
+- **AI (Claude)** — “Generate with AI” for meta/H1/SEO texts and “Translate” EN→RU in listings. Add a Claude API key in AI → AI buttons (or env `ANTHROPIC_API_KEY`); output goes into the form for review.
+
+## AI (`/admin/ai`)
+- **AI buttons** — Claude API key, model, effort, test button (src/routes/admin-ai.js, src/lib/ai.js).
+- **Claude chat & MCP** — token for `/mcp` (accepts `Authorization: Bearer`, raw `Authorization` or `x-api-key`), read-only mode, change log.
+- **Chat bots on the site** — install codes of any chat/bot service (Chatfuel, Tidio, Jivo, Crisp, Botpress, Voiceflow, Chatbase, custom) with rules: pages, language, device, delay; injected before `</body>` (src/lib/bots.js). Import/export as JSON. Bots send leads to `POST /api/bot-lead` (token: Bearer / `x-api-key` / `?token=`; JSON, form or GET) → Leads + Kommo/Telegram routing. Unknown fields are added to the lead text; `ref` links a listing.
+
+## Help for clients
+- **🚀 Setup** (`/admin/setup`) — one-time setup checklist with step-by-step guides in EN/RU, automatic status checks and copy buttons (src/content/setup-guide.js).
+- **“How this page works”** box on every CMS screen, EN/RU switch (src/content/admin-help.js, views/admin/_help.ejs). In the new design pages with their own help card (src/lib/admin-help.js) keep that one.
 
 ## Structure
 ```

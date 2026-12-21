@@ -113,4 +113,37 @@ router.post('/mcp', adminOnly, (req, res) => {
 });
 
 
+// ---------- Chat bots (widgets + incoming leads via JSON) ----------
+const bots = require('../lib/bots');
+router.get('/bots', adminOnly, (req, res) => {
+  const all = bots.list();
+  const edit = req.query.edit === 'new' ? { id: '', name: '', provider: req.query.provider || 'chatfuel', enabled: true, code: '', langs: ['en', 'ru'], pages: 'all', device: 'all', delay: 0 } : all.find(b => b.id === req.query.edit) || null;
+  const leads = db.prepare(`SELECT id, created_at, name, phone, email, messenger, utm_source FROM leads WHERE kind='chatbot' ORDER BY id DESC LIMIT 10`).all();
+  res.render('admin/ai-bots', { title: 'AI', tab: 'bots', bots: all, edit, P: bots, token: bots.token(), json: bots.exportJson(), leads });
+});
+router.post('/bots/save', adminOnly, (req, res) => {
+  const b = req.body;
+  if (!String(b.code || '').trim()) { flash(req, 'Paste the install code from the bot service'); return res.redirect('/admin/ai/bots?edit=' + (b.id || 'new')); }
+  const x = bots.upsert({ ...b, enabled: !!b.enabled, langs: [].concat(b.langs || []) });
+  flash(req, `Saved “${x.name}” — ${x.enabled ? 'it is now on the site' : 'it is switched off'}`);
+  res.redirect('/admin/ai/bots');
+});
+router.post('/bots/:id/toggle', adminOnly, (req, res) => {
+  const x = bots.list().find(b => b.id === req.params.id);
+  if (x) bots.upsert({ ...x, enabled: !x.enabled });
+  res.redirect('/admin/ai/bots');
+});
+router.post('/bots/:id/delete', adminOnly, (req, res) => { bots.remove(req.params.id); flash(req, 'Bot removed from the site'); res.redirect('/admin/ai/bots'); });
+router.post('/bots/import', adminOnly, (req, res) => {
+  try { const n = bots.importJson(String(req.body.json || ''), req.body.mode === 'replace' ? 'replace' : 'add'); flash(req, `Imported ${n} bot(s)`); }
+  catch (e) { flash(req, 'Import error: ' + e.message); }
+  res.redirect('/admin/ai/bots');
+});
+router.get('/bots.json', adminOnly, (req, res) => { res.attachment('chat-bots.json').type('json').send(bots.exportJson()); });
+router.post('/bots/token', adminOnly, (req, res) => {
+  if (req.body.action === 'disable') { setSetting('bot_api_token', ''); flash(req, 'Incoming bot leads switched off'); }
+  else { bots.newToken(); flash(req, 'New token created — update it in your bot (the old one stops working now)'); }
+  res.redirect('/admin/ai/bots#api');
+});
+
 module.exports = router;

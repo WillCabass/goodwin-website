@@ -138,6 +138,14 @@ module.exports = {
       steps: ['Нажмите <b>Create token & enable</b>.', 'Пройдите шаги на этой странице, чтобы добавить сайт как коннектор в Claude.', 'В чате Claude попросите, например: «Проведи SEO-аудит нашего сайта и исправь 10 худших объектов».'],
       tips: ['Режим <b>Read-only</b>: Claude может только смотреть и советовать, ничего не меняя.', 'Claude не может менять цены, статусы, заявки и пользователей. Каждое изменение видно в журнале ниже.', 'Если токен попал к посторонним, нажмите <b>Regenerate token</b> — старый сразу перестанет работать.'] },
   },
+  'ai-bots': {
+    en: { what: 'Put chat bots and live chats on the site (Chatfuel, Tidio, Jivo, Crisp, Botpress, Voiceflow, Chatbase or any other) and receive the leads they collect in the CMS.',
+      steps: ['Press <b>＋ Add a bot</b>, choose the service and paste its install code. The hint shows where to find the code in that service.', 'Choose where to show it: pages, site language, devices, delay. Tick <b>Show on the site</b> and press <b>Save</b>.', 'To get bot leads in <a href="/admin/leads">Leads</a> (and Kommo/Telegram), create a token in <b>Leads from bots</b> and add a JSON API / External Request step in the bot — instructions on the right.'],
+      tips: ['Switch a bot off and on with one click in the list — no need to delete the code.', 'Moving to another site? <b>Download JSON</b> here and <b>Import</b> it there.'] },
+    ru: { what: 'Подключайте на сайт чат-ботов и онлайн-чаты (Chatfuel, Tidio, Jivo, Crisp, Botpress, Voiceflow, Chatbase или любой другой) и получайте собранные ими заявки в CMS.',
+      steps: ['Нажмите <b>＋ Add a bot</b>, выберите сервис и вставьте его код установки. Подсказка покажет, где взять код в этом сервисе.', 'Выберите, где показывать: страницы, язык сайта, устройства, задержку. Отметьте <b>Show on the site</b> и нажмите <b>Save</b>.', 'Чтобы заявки из бота попадали в <a href="/admin/leads">Leads</a> (и в Kommo/Telegram), создайте токен в блоке <b>Leads from bots</b> и добавьте в бота шаг JSON API / External Request — инструкция справа.'],
+      tips: ['Бота можно выключить и включить одним кликом в списке — код удалять не нужно.', 'Переезжаете на другой сайт? <b>Download JSON</b> здесь и <b>Import</b> там.'] },
+  },
   setup: {
     en: { what: 'Everything to set up once, in order. Green ✓ — done. Open a step to see exactly what to click.',
       steps: ['Go from top to bottom. Steps marked “optional” can be skipped.', 'Values with a <b>Copy</b> button are already filled in for your site — just copy and paste them.'],

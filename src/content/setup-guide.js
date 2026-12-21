@@ -59,10 +59,10 @@ module.exports = [
   {
     id: 'analytics', icon: '📈',
     title: { en: 'Analytics and ads tracking', ru: 'Аналитика и рекламные пиксели' },
-    why: { en: 'To see where leads come from and optimise ads. Lead forms already send the event generate_lead.', ru: 'Чтобы видеть, откуда приходят заявки, и оптимизировать рекламу. Формы уже отправляют событие generate_lead.' },
+    why: { en: 'To see where leads come from and optimise ads. Lead forms already send the conversion events.', ru: 'Чтобы видеть, откуда приходят заявки, и оптимизировать рекламу. Формы заявок уже отправляют события конверсий.' },
     steps: {
-      en: ['Create a container in <a href="https://tagmanager.google.com/" target="_blank">Google Tag Manager</a> (GA4 and Google Ads tags go there).', 'Paste the GTM ID (GTM-XXXXXXX) and Meta Pixel ID in <a href="/admin/settings">Settings → Analytics</a> → <b>Save</b>.', 'Other codes (Yandex Metrica, TikTok…) go into “Extra &lt;head&gt; code” on the same page.'],
-      ru: ['Создайте контейнер в <a href="https://tagmanager.google.com/" target="_blank">Google Tag Manager</a> (туда ставятся GA4 и теги Google Ads).', 'Вставьте ID GTM (GTM-XXXXXXX) и Meta Pixel ID в <a href="/admin/settings">Settings → Analytics</a> → <b>Save</b>.', 'Другие коды (Яндекс Метрика, TikTok…) — в поле «Extra &lt;head&gt; code» на той же странице.'],
+      en: ['Open <a href="/admin/analytics">📈 Analytics</a>.', 'Connect Google (GA4, Google Ads, Tag Manager), Yandex Metrica and Meta Pixel — each block has its own step-by-step instructions.', 'Press <b>Save</b>, then open the site, send a test lead and check that it appears in GA4 → Realtime.'],
+      ru: ['Откройте <a href="/admin/analytics">📈 Analytics</a>.', 'Подключите Google (GA4, Google Ads, Tag Manager), Яндекс Метрику и Meta Pixel — в каждом блоке своя пошаговая инструкция.', 'Нажмите <b>Save</b>, затем откройте сайт, отправьте тестовую заявку и проверьте, что она появилась в GA4 → Realtime.'],
     },
   },
   {
@@ -81,6 +81,15 @@ module.exports = [
     steps: {
       en: ['Open <a href="/admin/ai/mcp">AI → Claude chat & MCP</a> → <b>Create token & enable</b>. Choose <b>Read-only</b> if Claude should only advise.', 'In Claude open <a href="https://claude.ai/customize/connectors" target="_blank">Customize → Connectors</a> → <b>Add</b> → <b>Add custom connector</b>.', 'Name: your company; URL: [[copy:{mcp}]] → <b>Continue</b>.', 'Sign-in: choose <b>API key</b> and paste the <b>Token</b> from the MCP page (“Send as” — leave as is). If the dialog has no “API key”, choose <b>No sign-in</b>, open <b>Request headers</b> (under Advanced), header <code>x-api-key</code>, value — the token. Press <b>Add</b>.', 'In a new chat turn the connector on (“+” → Connectors) and write, for example: “Run the SEO audit of our site and suggest fixes”.'],
       ru: ['Откройте <a href="/admin/ai/mcp">AI → Claude chat & MCP</a> → <b>Create token & enable</b>. Выберите <b>Read-only</b>, если Claude должен только советовать.', 'В Claude откройте <a href="https://claude.ai/customize/connectors" target="_blank">Customize → Connectors</a> → <b>Add</b> → <b>Add custom connector</b>.', 'Name — название компании; URL: [[copy:{mcp}]] → <b>Continue</b>.', 'Способ входа: выберите <b>API key</b> и вставьте <b>Token</b> со страницы MCP («Send as» оставьте как есть). Если в окне нет «API key» — выберите <b>No sign-in</b>, откройте <b>Request headers</b> (в Advanced), заголовок <code>x-api-key</code>, значение — токен. Нажмите <b>Add</b>.', 'В новом чате включите коннектор («+» → Connectors) и напишите, например: «Проведи SEO-аудит нашего сайта и предложи исправления».'],
+    },
+  },
+  {
+    id: 'bots', icon: '💬', optional: true,
+    title: { en: 'Chat bot or live chat on the site', ru: 'Чат-бот или онлайн-чат на сайте' },
+    why: { en: 'Answers visitors at night and collects contacts. Works with Chatfuel, Tidio, Jivo, Crisp, Botpress, Voiceflow, Chatbase and others.', ru: 'Отвечает посетителям ночью и собирает контакты. Работает с Chatfuel, Tidio, Jivo, Crisp, Botpress, Voiceflow, Chatbase и другими.' },
+    steps: {
+      en: ['Open <a href="/admin/ai/bots">AI → Chat bots on the site</a> → <b>＋ Add a bot</b>.', 'Choose the service, paste its install code (the hint shows where to find it), choose pages and languages → <b>Save</b>.', 'Optional: create a token in <b>Leads from bots</b> and add a JSON API step in the bot, so its leads arrive in the CMS.'],
+      ru: ['Откройте <a href="/admin/ai/bots">AI → Chat bots on the site</a> → <b>＋ Add a bot</b>.', 'Выберите сервис, вставьте его код установки (подсказка покажет, где его взять), выберите страницы и языки → <b>Save</b>.', 'По желанию: создайте токен в блоке <b>Leads from bots</b> и добавьте в бота шаг JSON API, чтобы заявки из бота приходили в CMS.'],
     },
   },
   {

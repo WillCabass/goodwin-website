@@ -107,7 +107,7 @@
   });
   // help box: open on the first visit of each page, then remember the choice
   document.querySelectorAll('details.help').forEach(d => {
-    const k = 'help:' + d.dataset.help, v = localStorage.getItem(k);
+    const k = 'help:' + d.dataset.helpKey, v = localStorage.getItem(k);
     d.open = v === null ? true : v === '1';
     d.addEventListener('toggle', () => localStorage.setItem(k, d.open ? '1' : '0'));
   });
