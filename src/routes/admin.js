@@ -303,6 +303,16 @@ router.post('/listings/save', upload.array('photos', 40), async (req, res) => {
   res.redirect('/admin/listings/' + listingId);
 });
 
+// Owner report link (src/lib/owner-report.js): create / new link / switch off
+router.post('/listings/:id/owner-link', (req, res, next) => {
+  const l = db.prepare('SELECT id, agent_id FROM listings WHERE id=?').get(req.params.id);
+  if (!l) return next();
+  if (!canEdit(req, l)) return perms.deny(req, res);
+  const O = require('../lib/owner-report');
+  if (req.body.action === 'off') O.off(l.id); else O.link(l.id, req.body.action === 'reset');
+  req.session.flash = req.body.action === 'off' ? 'Owner link switched off' : 'Owner report link is ready';
+  res.redirect('/admin/listings/' + l.id + '#owner');
+});
 router.post('/listings/:id/duplicate', (req, res) => {
   const l = db.prepare('SELECT * FROM listings WHERE id=?').get(req.params.id);
   if (!l) return res.redirect('/admin/listings');
@@ -354,7 +364,7 @@ router.post('/projects/save', upload.single('cover'), async (req, res) => {
   const v = {
     name: b.name, slug: slugify(b.slug || b.name), area_id: toInt(b.area_id), developer: b.developer || null,
     stage: b.stage, completion_year: toInt(b.completion_year), floors: toInt(b.floors), units: toInt(b.units),
-    price_from: toInt(b.price_from), facilities: JSON.stringify(arr(b.facilities)),
+    price_from: toInt(b.price_from), facilities: JSON.stringify(arr(b.facilities)), foreign_quota: String(b.foreign_quota || '').trim().slice(0, 80) || null,
     description_en: b.description_en || null, description_ru: b.description_ru || null,
     lat: toFloat(b.lat), lng: toFloat(b.lng), featured: b.featured ? 1 : 0,
     ...seoFields(b, ['meta_title_en', 'meta_title_ru', 'meta_description_en', 'meta_description_ru']),

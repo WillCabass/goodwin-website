@@ -11,6 +11,7 @@
         <h1 class="h1"><% if (seo.h1) { %><%= seo.h1 %><% } else { %><%- R ? 'Купить или снять жильё <em>в Паттайе</em>' : 'Buy or rent a home <em>in Pattaya</em>' %><% } %></h1>
         <p class="lead"><%= R ? (total + ' кондо, домов и вилл. Покажем, проверим документы, оформим сделку.') : (total + ' condos, houses and villas. We show, check the papers and close the deal.') %></p>
         <%- include('partials/searchbar', { sbOpts: { areas } }) %>
+        <%- include('partials/ai-search', { aiqDark: true }) %>
         <div class="sbar-x" style="max-width:760px">
           <% for (const k of liveCollections.slice(0, 4)) { %><a href="<%= u('/collections/' + k) %>"><%= d('collections', k) %></a><% } %>
         </div>

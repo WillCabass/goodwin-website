@@ -71,6 +71,12 @@ function searchPage(req, res, deal, segs, extra = {}) {
     intro: extra.intro ?? (area ? res.locals.loc(area, 'intro') : ''),
     baseSearchPath: extra.basePath || req.baseUrl + req.path,
     collection: extra.collection,
+    ...(M => { // price trends: the area, or Pattaya as a whole on /buy and /rent without a type
+      if (extra.collection || f.poly) return {};
+      if (area) return { mk: M.stats('area', area.id), city: M.cityStats(), mkName: vars.area };
+      if (!seoType) return { mk: M.cityStats(), city: null, mkName: lang === 'ru' ? 'Паттайя' : 'Pattaya' };
+      return {};
+    })(require('../lib/market')),
   });
   return true;
 }
@@ -140,6 +146,28 @@ router.get('/property/:slug', (req, res, next) => {
   });
 });
 
+// ---------- Sold & rented archive (/sold) ----------
+router.get('/sold', (req, res) => {
+  const { lang, settings: S } = res.locals, R = lang === 'ru';
+  const f = { area: req.query.area || '', type: req.query.type || '', sort: 'closed', page: req.query.page, per: 24 };
+  const result = search(f, { gone: true });
+  if (S.sold_show_price === '0') for (const r of result.rows) { r.price_sale = null; r.price_rent = null; r.price_old = null; }
+  const counts = db.prepare(`SELECT SUM(status='sold') sold, SUM(status='rented') rented FROM listings WHERE status IN ('sold','rented') AND COALESCE(updated_at, created_at) >= datetime('now','-365 days')`).get();
+  res.render('sold', {
+    title: R ? 'Проданные и сданные объекты в Паттайе' : 'Sold and rented properties in Pattaya',
+    metaDescription: R ? 'Объекты, которые мы продали и сдали в Паттайе: цены, районы и проекты. Хотите продать или сдать своё жильё? Бесплатная оценка.' : 'Properties we sold and rented out in Pattaya: prices, areas and projects. Want to sell or rent out yours? Free valuation.',
+    result, f, counts, areas: areasList(), types: TYPES,
+  });
+});
+
+// ---------- Owner report: private link the agent sends to the property owner ----------
+router.get('/owner/:token', (req, res, next) => {
+  const r = require('../lib/owner-report').report(req.params.token);
+  if (!r) return next();
+  res.set('X-Robots-Tag', 'noindex, nofollow');
+  res.render('owner', { title: (res.locals.lang === 'ru' ? 'Отчёт для собственника · ' : 'Owner report · ') + r.l.ref, robots: 'noindex, nofollow', noCta: true, r });
+});
+
 // ---------- Projects ----------
 router.get('/projects', (req, res) => {
   const stage = req.query.stage;
@@ -170,7 +198,7 @@ router.get('/projects/:slug', (req, res, next) => {
     title: SEO.fill(SEO.template('project_title', lang, S), vars) || p.name,
     metaDescription: SEO.fill(SEO.template('project_description', lang, S), vars),
     entitySeo: { title: p['meta_title_' + lang], description: p['meta_description_' + lang], h1: p['h1_' + lang], canonical: p.canonical, og_image: p.og_image, schema_json: p.schema_json, noindex: !!p.noindex },
-    ld, p, units: units.rows, facilities: json(p.facilities), ogImage: `/media/og/project/${p.id}${res.locals.lang === 'en' ? '' : '-' + res.locals.lang}.jpg` });
+    ld, p, units: units.rows, facilities: json(p.facilities), mk: require('../lib/market').stats('project', p.id), city: require('../lib/market').cityStats(), mkName: p.name, ogImage: `/media/og/project/${p.id}${res.locals.lang === 'en' ? '' : '-' + res.locals.lang}.jpg` });
 });
 
 // ---------- Static-ish pages ----------

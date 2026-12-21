@@ -645,3 +645,7 @@ details.howto>ol{margin:0;padding:4px 16px 14px 36px}
 .br-prev{width:150px;height:56px;border-radius:10px;border:1px solid var(--line);display:grid;place-items:center;background:#fff;flex:none;overflow:hidden}
 .br-prev.dk{background:#0F1D24}.br-prev img{max-width:130px;max-height:40px}
 .br-col{display:flex;gap:8px;align-items:center}.br-col input[type=color]{width:44px!important;min-width:44px;height:36px;padding:0;border:1px solid var(--line);border-radius:8px;background:none;flex:none}.br-col input:not([type=color]){width:100px!important;flex:none}
+/* owner report link in the listing form */
+.own-box{margin-top:16px;border:1px solid var(--line);border-radius:10px;padding:12px;font-size:13px}
+.own-box p{margin:4px 0 8px;color:var(--muted)}.own-box input{width:100%;font-size:12px;margin-bottom:8px}
+.own-acts{display:flex;flex-wrap:wrap;gap:6px}

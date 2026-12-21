@@ -754,6 +754,46 @@ body.ls-open{overflow:hidden}
 }
 @media(max-width:760px){.sbar-fix .sbar--compact .sbar-f .btn{grid-column:auto;grid-row:auto}}
 
+/* ---- market block (src/lib/market.js) ---- */
+.mk{margin:8px 0 48px;padding:24px;border:1px solid var(--line);border-radius:var(--r);background:#fff}
+.mk-h{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.mk-h h2{margin:0;font-size:22px;font-weight:600}.mk-h small{color:var(--muted);font-size:13px}
+.mk-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
+.mk-g>div{background:var(--bg);border-radius:14px;padding:14px 16px}
+.mk-g span{display:block;font-size:13px;color:var(--muted)}.mk-g b{display:block;font-size:21px;font-weight:600;margin-top:4px;letter-spacing:-.01em}
+.mk-g b i{font-style:normal;font-size:13px;font-weight:500;color:var(--muted)}
+.mk-g small{display:block;font-size:12.5px;margin-top:4px;color:var(--muted)}.mk .lo{color:var(--ok)}.mk .hi{color:var(--coral-d)}
+.mk-ch{margin-top:18px;color:var(--teal)}.mk-ch svg{width:100%;height:90px;display:block}
+.mk-ch-h{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:4px}.mk-ch-h b{font-size:14px}
+.mk-ch-x{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+@media(max-width:760px){.mk{padding:18px}.mk-g{grid-template-columns:1fr 1fr}.mk-g b{font-size:18px}}
+/* ---- search in your own words ---- */
+.ai-q{display:flex;align-items:center;gap:8px;margin:14px 0 0;max-width:720px;padding:6px 6px 6px 14px;border-radius:999px;background:#fff;border:1px solid var(--line)}
+.ai-q span{display:flex;color:var(--coral)}.ai-q span .i{width:18px;height:18px}
+.ai-q input{flex:1;min-width:0;border:0;outline:0;background:none;font:inherit;font-size:15px;padding:8px 0;color:var(--ink)}
+.ai-q button{border:0;border-radius:999px;padding:9px 18px;font:inherit;font-weight:600;font-size:14px;background:var(--ink);color:#fff;cursor:pointer}
+.ai-q.dk{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.16)}.ai-q.dk input{color:#fff}.ai-q.dk input::placeholder{color:rgba(255,255,255,.6)}
+.ai-q.dk button{background:#fff;color:var(--ink)}.ai-q.busy{opacity:.7;pointer-events:none}
+.phero .ai-q{margin:18px 0 6px}
+/* ---- owner report (/owner/<token>) ---- */
+.ow{padding-top:28px;padding-bottom:60px;display:flex;flex-direction:column;gap:22px}
+.ow-kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.ow-kpi>div{background:var(--bg);border-radius:14px;padding:16px 18px;display:flex;flex-direction:column;gap:2px}
+.ow-kpi b{font-size:30px;font-weight:600;letter-spacing:-.02em}.ow-kpi span{font-size:14px}.ow-kpi small{font-size:12.5px;color:var(--muted)}
+.ow-sec{border:1px solid var(--line);border-radius:16px;padding:20px 22px}
+.ow-sec h2{margin:0 0 10px;font-size:20px;font-weight:600}.ow-sec p{margin:6px 0}
+.ow-spark{width:100%;height:110px;display:block;color:var(--teal)}
+.ow-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}.ow-list li{display:flex;gap:8px;align-items:center}
+.ow-tbl{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}.ow-tbl th,.ow-tbl td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}.ow-tbl th{color:var(--muted);font-weight:500}
+.ow-good{color:var(--ok)}.ow-bad{color:var(--coral-d)}
+.ow-agent{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}.ow-btns{display:flex;gap:10px;flex-wrap:wrap}
+@media(max-width:760px){.ow-kpi{grid-template-columns:1fr 1fr}.ow-kpi b{font-size:24px}.ow-sec{padding:16px}}
+/* ---- footer: weekly new listings ---- */
+.ft-nl{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:28px;padding-top:24px;border-top:1px solid rgba(255,255,255,.12)}
+.ft-nl>div{flex:1 1 260px;display:flex;flex-direction:column}.ft-nl small{opacity:.65;font-size:13px}
+.ft-nl input[type=email]{flex:1 1 220px;max-width:320px;height:46px;border-radius:23px;border:1px solid rgba(255,255,255,.25);background:transparent;color:inherit;padding:0 18px;font:inherit}
+.ft-nl .btn{height:46px}.ft-nl-msg{flex-basis:100%;margin:0;font-size:14px}
+@media(max-width:600px){.ft-nl input[type=email]{max-width:none}.ft-nl .btn{width:100%}}
 /* Readable colours (WCAG AA 4.5:1, checked by npm run test:e2e / axe). Brand colours stay for
    large text, icons and dark sections; small text and white-on-colour buttons use darker shades. */
 :root{--coral-t:#B8441F;--teal-t:#007B64;--ok-t:#087A4D;--wa-b:#15803D;--wa-bd:#0F6A33;--line-b:#05803A;--line-bd:#046C31}

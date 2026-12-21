@@ -15,6 +15,8 @@
       <% if (p.floors) { %><div><span><%= R?'Этажей':'Floors' %></span><b><%= p.floors %></b></div><% } %>
       <% if (p.units) { %><div><span><%= t.units %></span><b><%= p.units %></b></div><% } %>
       <div><span><%= R ? 'В продаже' : 'Available' %></span><b><%= units.length %></b></div>
+      <% if (mk && mk.yield) { %><div><span><%= R ? 'Доходность аренды' : 'Rental yield' %></span><b>≈<%= mk.yield %>%</b></div><% } %>
+      <% if (p.foreign_quota) { %><div><span><%= R ? 'Квота для иностранцев' : 'Foreign quota' %></span><b><%= p.foreign_quota %></b></div><% } %>
     </div>
   </div>
 </section>
@@ -23,6 +25,7 @@
     <div>
       <% if (loc(p,'description')) { %><section class="blk" style="padding-top:0"><h2><%= t.description %></h2><div class="descr" data-clamp><%- esc(loc(p,'description')).replace(/\n/g,'<br>') %></div></section><% } %>
       <% if (facilities.length) { %><section class="blk"><h2><%= t.amenities %></h2><ul class="amen"><% for (const a of facilities) { %><li><%- icon('check') %><%= d('amenity', a) %></li><% } %></ul></section><% } %>
+      <%- include('partials/market') %>
       <% if (p.lat) { %><section class="blk"><h2><%= t.location %></h2><div id="lmap" class="map small" data-lat="<%= p.lat %>" data-lng="<%= p.lng %>"></div></section><% } %>
     </div>
     <aside><div class="panel sticky">

@@ -129,3 +129,17 @@
     row.querySelector('[name=title]').focus();
   });
 })();
+
+// Deal block: stage pills + "Fill in now"
+(function () {
+  document.querySelectorAll('.deal-steps input').forEach(r => r.addEventListener('change', () => {
+    r.closest('.deal-steps').querySelectorAll('label').forEach(l => l.classList.toggle('on', l.contains(r) && r.checked));
+  }));
+  document.querySelectorAll('[data-open-deal]').forEach(b => b.addEventListener('click', () => {
+    const f = b.closest('section').querySelector('.deal-f'); f.hidden = false; b.parentElement.remove();
+  }));
+  // Inbox: scroll to the newest message, Ctrl+Enter sends
+  const box = document.querySelector('.ib-msgs'); if (box) box.scrollTop = box.scrollHeight;
+  const ta = document.querySelector('.ib-reply textarea');
+  if (ta) ta.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) ta.form.requestSubmit(); });
+})();
