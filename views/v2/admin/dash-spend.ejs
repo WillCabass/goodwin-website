@@ -1,13 +1,13 @@
 <%- include('_head', { section: 'dash' }) %>
 <link rel="stylesheet" href="<%= asset('/css/dash.css') %>">
-<% const M = v => v == null ? '—' : Math.round(v).toLocaleString('en') + ' ฿'; const today = new Date().toISOString().slice(0, 10); %>
+<% const per = P.custom ? fmtDate(P.fromDay + ' 12:00:00', 'date') + ' – ' + fmtDate(P.toDay + ' 12:00:00', 'date') : days + ' days'; const M = v => v == null ? '—' : Math.round(v).toLocaleString('en') + ' ฿'; const today = new Date().toISOString().slice(0, 10); %>
 <div class="phd">
   <div><div class="eyebrow"><a href="/admin">Dashboard</a> /</div><h1>Ad spend</h1><p>How much each channel costs, so the dashboard can show cost per lead (CPL) and return on ads (ROI). Meta and Google Ads update by themselves every 6 hours; anything else you enter by hand.</p></div>
-  <div class="acts"><div class="seg"><% for (const d of [7, 30, 90]) { %><a href="?days=<%= d %>" class="<%= days === d ? 'on' : '' %>"><%= d %> d</a><% } %></div>
+  <div class="acts"><%- include('_period', { P }) %>
     <form method="post" action="/admin/dashboard/spend/sync"><button class="btn acc"><%- icon('download') %> Update now</button></form></div>
 </div>
 
-<section class="blk"><div class="blk-h"><h2>Result by channel · <%= days %> days</h2></div>
+<section class="blk"><div class="blk-h"><h2>Result by channel · <%= per %></h2></div>
   <% if (!sp.rows.length) { %><div class="empty">No spend and no paid leads yet. Connect an account below or enter spend by hand.</div><% } else { %>
   <table class="dt"><thead><tr><th>Channel</th><th>Spend</th><th>Clicks</th><th>Leads</th><th>CPL</th><th>Per qualified</th><th>Deals</th><th>Commission</th><th>ROI</th></tr></thead><tbody>
   <% for (const r of sp.rows) { %><tr class="<%= sp.best && sp.best.k === r.k ? 'best' : '' %>"><td><%= r.label %><%= sp.best && sp.best.k === r.k ? ' ★ best CPL' : '' %></td><td><%= r.spend ? M(r.spend) : '—' %></td><td><%= r.clicks || '—' %></td><td><%= r.leads %></td><td><%= M(r.cpl) %></td><td><%= M(r.cpq) %></td><td><%= r.won %></td><td><%= r.revenue ? M(r.revenue) : '—' %></td><td class="<%= r.roi == null ? '' : r.roi >= 0 ? 'good' : 'bad' %>"><%= r.roi == null ? '—' : r.roi + '%' %></td></tr><% } %>
@@ -56,7 +56,7 @@
   </form>
 </section>
 
-<section class="blk"><div class="blk-h"><h2>What is stored · <%= days %> days</h2></div>
+<section class="blk"><div class="blk-h"><h2>What is stored · <%= per %></h2></div>
   <% if (!rows.length) { %><p class="muted">Nothing yet.</p><% } else { %>
   <table class="dt"><thead><tr><th>Channel</th><th>Source</th><th>Days</th><th>Period</th><th>Amount</th><th>In THB</th><th></th></tr></thead><tbody>
   <% for (const r of rows) { %><tr><td><%= CHANNELS[r.channel] || r.channel %><% if (r.note) { %><br><small class="muted"><%= r.note %></small><% } %></td><td><%= r.source === 'api' ? 'automatic' : 'by hand' %></td><td><%= r.days %></td><td><%= fmtDate(r.d1, 'date') %> – <%= fmtDate(r.d2, 'date') %></td><td><%= Math.round(r.amount).toLocaleString('en') %> <%= r.currency %></td><td><%= M(r.thb) %></td>
@@ -82,4 +82,5 @@
   });
 })();
 </script>
+<script src="/js/dash.js" defer></script>
 <%- include('_foot') %>

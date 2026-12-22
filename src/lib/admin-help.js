@@ -20,7 +20,7 @@ module.exports = {
       'What to do today: a ready list. Answer new leads first (after an hour the chance of a deal drops several times), then follow up clients without progress, then fix listings (old prices, few photos, empty texts and SEO). Click a line to open the right page.',
       'Hot leads: the % is an estimate of how likely a deal is, from what the client does on the site after the request: views, favourites, return visits, WhatsApp clicks, and the CRM stage. Call the highest first.',
       'Anomalies warn you when something changes sharply: leads from a channel fell, ads spend money without leads, the site answers slowly, deliveries to Kommo fail.',
-      'Funnel, reply time, agent rating and ad spend use the period switch (7 / 30 / 90 days) at the top. Ad spend and ROI need spend data: Dashboard → Ad spend (Meta / Google Ads automatically or by hand).',
+      'Funnel, reply time, agent rating and ad spend use the period switch at the top: 7 / 30 / 90 days, or press Dates to pick your own dates (this month, last month, any range). Ad spend and ROI need spend data: Dashboard → Ad spend (Meta / Google Ads automatically or by hand).',
       'Customize: hide widgets you don’t need (✕) and drag the others by ⋮⋮. Every person has their own layout; an agent sees only their own leads and listings.',
     ],
     tips: ['Behaviour (views, favourites) is counted by the site itself from today on, so hot leads and “viewed, but nobody writes” get better after a few days of traffic.'],

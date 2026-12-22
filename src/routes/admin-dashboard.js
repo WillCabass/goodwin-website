@@ -42,11 +42,11 @@ router.get('/catalog', (req, res) => {
 
 // ---------- ad spend ----------
 router.get('/spend', spendOnly, (req, res) => {
-  const days = [7, 30, 90].includes(Number(req.query.days)) ? Number(req.query.days) : 30;
+  const P = dash.period(req.query), days = P.days;
   const rows = db.prepare(`SELECT channel, source, MIN(day) d1, MAX(day) d2, SUM(amount) amount, currency, SUM(amount_thb) thb, COUNT(*) days, MAX(note) note
-    FROM ad_spend WHERE day > date('now', @d) GROUP BY channel, source, currency ORDER BY thb DESC`).all({ d: `-${days} days` });
+    FROM ad_spend WHERE day >= @a AND day <= @b GROUP BY channel, source, currency ORDER BY thb DESC`).all({ a: P.fromDay, b: P.toDay });
   const s = getSettings();
-  page(res, 'dash-spend', { title: 'Ad spend', days, rows, sp: dash.spend(days), st: ad.status(), conf: ad.config(), CHANNELS, commission: Number(s.dash_commission_pct) > 0 ? Number(s.dash_commission_pct) : 3,
+  page(res, 'dash-spend', { title: 'Ad spend', days, P, rows, sp: dash.spend(P), st: ad.status(), conf: ad.config(), CHANNELS, commission: Number(s.dash_commission_pct) > 0 ? Number(s.dash_commission_pct) : 3,
   });
 });
 router.post('/spend/manual', spendOnly, (req, res) => {

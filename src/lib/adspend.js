@@ -145,6 +145,11 @@ function byChannel(days = 30, offset = 0) {
     WHERE day > date('now', @a) AND day <= date('now', @b) GROUP BY channel`).all({ a: `-${days + offset} days`, b: `-${offset} days` });
 }
 
+// totals per channel between two days (inclusive, 'YYYY-MM-DD')
+function byRange(fromDay, toDay) {
+  return db.prepare(`SELECT channel, SUM(amount_thb) thb, SUM(clicks) clicks FROM ad_spend WHERE day >= ? AND day <= ? GROUP BY channel`).all(fromDay, toDay);
+}
+
 function start() {
   // every 6 hours (Meta and Google update yesterday's numbers during the morning)
   const tick = () => { const s = status(); if (s.meta.ready || s.google.ready) sync().catch(e => console.error('adspend:', e.message)); };
@@ -152,4 +157,4 @@ function start() {
   setInterval(tick, 6 * 3600e3).unref();
 }
 
-module.exports = { API_CHANNELS, config, saveConfig, addManual, clearManual, metaAccounts, sync, syncMeta, syncGoogle, status, byChannel, start, toThb };
+module.exports = { API_CHANNELS, config, saveConfig, addManual, clearManual, metaAccounts, sync, syncMeta, syncGoogle, status, byChannel, byRange, start, toThb };

@@ -65,3 +65,14 @@
   if (box && grid.dataset.brief === '0') loadBrief(false);
   const rf = grid.querySelector('[data-brief-refresh]'); if (rf) rf.addEventListener('click', () => loadBrief(true));
 })();
+/* custom period popover (dashboard + ad spend) */
+(function () {
+  document.querySelectorAll('[data-period]').forEach(w => {
+    const b = w.querySelector('[data-period-btn]'), pop = w.querySelector('[data-period-pop]');
+    b.addEventListener('click', e => { e.stopPropagation(); pop.hidden = !pop.hidden; b.setAttribute('aria-expanded', String(!pop.hidden)); });
+    pop.addEventListener('click', e => e.stopPropagation());
+    document.addEventListener('click', () => { pop.hidden = true; b.setAttribute('aria-expanded', 'false'); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') pop.hidden = true; });
+    pop.addEventListener('submit', () => { const f = pop.elements.from, t = pop.elements.to; if (f.value > t.value) { const x = f.value; f.value = t.value; t.value = x; } });
+  });
+})();
