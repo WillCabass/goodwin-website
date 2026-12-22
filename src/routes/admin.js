@@ -145,6 +145,15 @@ router.use((req, res, next) => {
   else if (req.perms.leads === 'none') res.locals.newLeads = 0;
   next();
 });
+// Basic / Pro view (src/lib/admin-mode.js): personal choice, changes the menus only, never the rights
+const mode = require('../lib/admin-mode');
+router.use((req, res, next) => { Object.assign(res.locals, { uiMode: mode.modeOf(req.me, req.perms), BASIC_NAV: mode.BASIC_NAV, basicKey: mode.basicKey(req.path) }); next(); });
+router.post('/mode', (req, res) => {
+  const m = mode.MODES.includes(req.body.mode) ? req.body.mode : 'pro';
+  mode.setMode(req.me.id, m);
+  const back = String(req.get('referer') || '').replace(/^https?:\/\/[^/]+/, '');
+  res.redirect(/^\/admin([/?]|$)/.test(back) && (m === 'pro' || mode.inBasic(back)) ? back : '/admin');
+});
 // Guided tour with the mascot (src/lib/admin-tour.js): config for the page + "done" flag per person
 const tour = require('../lib/admin-tour');
 router.use((req, res, next) => { res.locals.tourAuto = () => !tour.isDone(req.me.id); next(); });

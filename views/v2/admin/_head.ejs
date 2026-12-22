@@ -3,21 +3,25 @@
 <script>(function(){var t=localStorage.getItem('gw_theme')||'light';if(t==='auto')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;})();</script>
 <%- fontsHead('en') %>
 <link rel="stylesheet" href="<%= asset('/css/v2-admin.css') %>"><link rel="stylesheet" href="<%= asset('/css/nrf.css') %>"><link rel="stylesheet" href="<%= asset('/css/admin-tour.css') %>"><%- brandCss('admin') %><link rel="icon" href="<%= brand.favicon %>" type="image/png"></head>
-<body>
+<body data-ui-mode="<%= locals.uiMode || 'pro' %>">
 <% const sec = typeof section !== 'undefined' ? section : (title === 'Dashboard' ? 'dash' : /listing|GW-|— edit/i.test(title) ? 'listings' : /project/i.test(title) || (typeof p !== 'undefined') ? 'projects' : title === 'Areas' ? 'areas' : title === 'SEO' ? 'seo' : title === 'Leads' ? 'leads' : /^(Team|Users|Roles)/.test(title) || /sign-in/i.test(title) ? 'team' : title === 'Analytics' ? 'analytics' : title === 'Auto posting' ? 'marketing' : title === 'Integrations' ? 'integrations' : title === 'Settings' ? 'settings' : '');
    const CAN = k => k === 'buyers' ? (typeof perms === 'undefined' || perms.leads === 'all') : typeof can === 'function' ? can(k) : me.role === 'admin';
    // Menu follows the person's rights (Admin → Users → Roles & rights)
-   const NAV = [['dash','/admin','nav-dash','Dashboard'],['listings','/admin/listings','nav-listings','Listings','listings'],['projects','/admin/projects','nav-projects','Projects','catalog'],['areas','/admin/areas','nav-areas','Areas','catalog'],['leads','/admin/leads','nav-crm','CRM','leads'],['buyers','/admin/buyers','nav-buyers','Buyers','buyers'],
-     ['team','/admin/users','nav-users','Users','team'],['analytics','/admin/analytics','nav-analytics','Analytics','analytics'],['marketing','/admin/marketing','nav-marketing','Auto posting','marketing'],['ai','/admin/ai','nav-ai','AI','ai'],['seo','/admin/seo','nav-seo','SEO','seo'],['integrations','/admin/integrations','nav-integrations','Integrations'],['settings','/admin/settings','nav-settings','Settings','settings']].filter(n => !n[4] || CAN(n[4])); %>
+   // Basic mode (src/lib/admin-mode.js) shows a short menu instead
+   const BASIC = locals.uiMode === 'basic';
+   const NAV = (BASIC ? locals.BASIC_NAV : [['dash','/admin','nav-dash','Dashboard'],['listings','/admin/listings','nav-listings','Listings','listings'],['projects','/admin/projects','nav-projects','Projects','catalog'],['areas','/admin/areas','nav-areas','Areas','catalog'],['leads','/admin/leads','nav-crm','CRM','leads'],['buyers','/admin/buyers','nav-buyers','Buyers','buyers'],
+     ['team','/admin/users','nav-users','Users','team'],['analytics','/admin/analytics','nav-analytics','Analytics','analytics'],['marketing','/admin/marketing','nav-marketing','Auto posting','marketing'],['ai','/admin/ai','nav-ai','AI','ai'],['seo','/admin/seo','nav-seo','SEO','seo'],['integrations','/admin/integrations','nav-integrations','Integrations'],['settings','/admin/settings','nav-settings','Settings','settings']]).filter(n => !n[4] || CAN(n[4]));
+   const navOn = (BASIC && locals.basicKey) || sec; %>
 <aside class="sb" aria-label="Main menu">
   <a class="sb-logo" href="/admin" title="Dashboard"><img src="<%= brand.icon %>" alt="<%= brand.short %>"></a>
   <nav>
-    <% for (const [k, href, ic, label] of NAV) { %><a href="<%= href %>" data-k="<%= k %>" class="<%= sec === k ? 'on' : '' %><%= k === 'settings' ? ' sb-end' : '' %>" title="<%= label %>"><%- icon(ic) %><span class="t"><%= label %></span><% if (k === 'leads' && newLeads) { %><span class="badge"><%= newLeads %></span><% } %></a><% } %>
+    <% for (const [k, href, ic, label] of NAV) { %><a href="<%= href %>" data-k="<%= k %>" class="<%= navOn === k ? 'on' : '' %><%= k === 'settings' ? ' sb-end' : '' %>" title="<%= label %>"><%- icon(ic) %><span class="t"><%= label %></span><% if (k === 'leads' && newLeads) { %><span class="badge"><%= newLeads %></span><% } %></a><% } %>
   </nav>
 </aside>
 <header class="tb">
   <a class="brand" href="/admin"><img src="<%= brand.logoDark %>" alt="<%= brand.short %>"><small>CMS</small></a>
   <div class="tb-r">
+    <% if (locals.uiMode) { %><form class="me-seg tb-mode" method="post" action="/admin/mode" data-mode-sw role="group" aria-label="Menu view"><% for (const [v, l, tip] of [["basic", "Basic", "Basic: short menu for everyday work with listings and clients"], ["pro", "Pro", "Pro: all sections your role allows"]]) { %><button name="mode" value="<%= v %>" class="<%= BASIC === (v === "basic") ? "on" : "" %>" aria-pressed="<%= BASIC === (v === "basic") %>" title="<%= tip %>"><span translate="no"><%= l %></span></button><% } %></form><% } %>
     <button type="button" class="kbd" data-pal><%- icon('search') %><span>Search</span><kbd>⌘K</kbd></button>
     <% if (CAN('leads')) { %><a class="btn sm tb-crm" href="/crm" title="Open the CRM: pipeline, lead cards, tasks, chats"><%- icon('nav-crm') %><span class="t">CRM</span></a><% } %>
     <a class="btn acc sm" href="/admin/listings/new"><%- icon('plus') %><span class="t">Listing</span></a>
@@ -29,9 +33,11 @@
       <button type="button" class="ava" data-me-btn title="<%= me.name %>" aria-haspopup="true"><%= (me.name || '?').split(' ').map(x => x[0]).join('').slice(0,2).toUpperCase() %></button>
       <div class="me-menu" data-me-menu hidden>
         <div class="me-h"><b><%= me.name %></b><span><%= me.email %> · <%= typeof roleName !== 'undefined' ? roleName : me.role %></span></div>
-        <% if (CAN('settings')) { %><a href="/admin/settings#general"><%- icon('settings') %> General settings</a><a href="/admin/languages"><%- icon('globe') %> Languages</a><% } %>
+        <% if (BASIC && CAN('leads')) { %><a href="/admin/crm/agents"><%- icon('users') %> My lead link</a><a href="/admin/crm/telegram"><%- icon('chat') %> Telegram alerts</a><a href="/admin/integrations/calendar"><%- icon('calendar') %> Viewings calendar</a><% } %>
+        <% if (!BASIC && CAN('settings')) { %><a href="/admin/settings#general"><%- icon('settings') %> General settings</a><a href="/admin/languages"><%- icon('globe') %> Languages</a><% } %>
         <% if (CAN('team')) { %><a href="/admin/users?edit=<%= me.id %>"><%- icon('users') %> My profile</a><% } %>
         <a href="/admin/security"><%- icon('shield') %> Security · password & 2FA</a>
+        <% if (locals.uiMode) { %><form class="me-row" method="post" action="/admin/mode"><span>Menu view</span><span class="me-seg"><% for (const [v, l, tip] of [["basic", "Basic", "Basic: short menu for everyday work with listings and clients"], ["pro", "Pro", "Pro: all sections your role allows"]]) { %><button name="mode" value="<%= v %>" class="<%= BASIC === (v === "basic") ? "on" : "" %>" aria-pressed="<%= BASIC === (v === "basic") %>" title="<%= tip %>"><span translate="no"><%= l %></span></button><% } %></span></form><% } %>
         <form class="me-row" method="post" action="/admin/lang"><span>Language</span><span class="me-seg"><% for (const l of (locals.ADMIN_LANGS || ['en'])) { %><button name="lang" value="<%= l %>" class="<%= locals.uiLang === l ? 'on' : '' %>" title="<%= LANG_META[l].native %>" translate="no"><%= l.toUpperCase() %></button><% } %></span></form>
         <div class="me-row"><span>Theme</span><span class="me-seg" data-theme-seg><button type="button" data-v="light">Light</button><button type="button" data-v="dark">Dark</button><button type="button" data-v="auto">Auto</button></span></div>
         <a href="/admin/app"><%- icon('phone') %> Mobile app <span class="soon">Soon</span></a>

@@ -676,3 +676,10 @@ details.howto>ol{margin:0;padding:4px 16px 14px 36px}
 .crm-app-big small{opacity:.85;font-size:13px}
 .crm-app-big .cab-go{font-weight:700;font-size:16px;padding:10px 18px;border-radius:10px;background:#fff;color:var(--acc);white-space:nowrap}
 @media (max-width:640px){.crm-app-big{padding:14px}.crm-app-big small{display:none}.crm-app-big b{font-size:19px}}
+
+/* ---- Basic / Pro switch (src/lib/admin-mode.js): top bar on wide screens, account menu everywhere ---- */
+.tb-mode{flex:none;margin:0 4px 0 0;border-radius:19px;padding:3px}
+.tb-mode button{height:32px;padding:0 13px;border-radius:16px;font-size:13px;font-weight:500}
+@media(max-width:1200px){.tb-r .kbd{width:38px;padding:0;justify-content:center}.tb-r .kbd span,.tb-r .kbd kbd,.tb-r .tb-site .t{display:none}}
+@media(max-width:900px){.tb-mode{display:none}}
+@media(max-width:700px){body[data-ui-mode=basic] .sb nav a{flex:1;min-width:0}}
