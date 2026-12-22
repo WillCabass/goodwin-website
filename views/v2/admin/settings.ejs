@@ -10,16 +10,12 @@
     ['main', 'Company', 'home', true],
     ['brand', 'Brand', 'sparkle', true],
     ['contacts', 'Contacts', 'phone', on(s.phone) && on(s.whatsapp)],
-    ['forms', 'Forms & leads', 'inbox', on(s.kommo_webhook) || on(s.telegram_bot_token)],
-    ['analytics', 'Analytics', 'trend', !!s.analytics_config],
-    ['seo', 'SEO', 'search', true],
     ['listing', 'Listing page', 'shield', true],
-    ['currency', 'Currency', 'globe', true],
     ['more', 'More', 'settings', on(s.head_code)],
   ];
 %>
 <div class="phd">
-  <div><h1>Settings</h1><p>General CMS settings, company details, contacts, lead routing, analytics and code. Changes apply right after saving.</p></div>
+  <div><h1>Settings</h1><p>Company details, contacts, brand, currency and the listing page. Changes apply right after saving.</p></div>
   <div class="acts"><a class="btn ghost" href="/" target="_blank"><%- icon('external') %> Open site</a></div>
 </div>
 <form method="post" class="f" data-dirty data-settings>
@@ -27,7 +23,6 @@
 <div class="set">
   <nav class="set-nav">
     <% for (const [k, lbl, ic, ok] of TABS) { %><a href="#<%= k %>" data-set-tab="<%= k %>"><%- icon(ic) %><%= lbl %><span class="dot <%= ok ? '' : 'off' %>" title="<%= ok ? 'Configured' : 'Not configured' %>"></span></a><% } %>
-    <a href="/admin/languages"><%- icon('globe') %>Languages<span class="dot"></span></a>
   </nav>
   <div>
     <section class="set-pane" data-set-pane="general">
@@ -40,6 +35,8 @@
       </div>
       <div class="set-sec"><h3>Currency</h3><p>Prices are always stored in Thai baht. This is the currency a visitor sees first; they can switch it in the header.</p>
         <div class="g2"><%- sel('default_currency', 'Default currency on the website', Object.keys(CURRENCIES).map(c => [c, CURRENCIES[c] + ' ' + c])) %></div>
+        <p>Rates: 1 THB = … Update monthly or when the rate moves noticeably.</p>
+        <div class="g4"><% for (const c of ['USD','EUR','RUB','CNY']) { %><%- fld('rate_' + c, c) %><% } %></div>
       </div>
       <div class="set-sec"><h3>New listings</h3><p>What a new listing starts with when you press “Add listing”.</p>
         <div class="g3"><%- sel('listing_default_status', 'Status', [['draft', 'Draft · hidden until published'], ['published', 'Published at once']]) %>
@@ -49,7 +46,7 @@
       </div>
       <div class="set-sec"><h3>Sign-in</h3><p>After this much time without activity you are signed out automatically. Shorter is safer on shared computers.</p>
         <div class="g2"><%- sel('session_hours', 'Keep me signed in', [['2', '2 hours'], ['8', '8 hours (a work day)'], ['12', '12 hours'], ['24', '1 day'], ['168', '1 week'], ['720', '30 days']]) %></div>
-        <p class="help">Theme (light / dark) and “Sign out” are in the menu under your avatar, top right. Password and two-step login are in Team → Sign-in options.</p>
+        <p class="help">Theme (light / dark) and “Sign out” are in the menu under your avatar, top right. Password and two-step login are in the same menu → Security.</p>
       </div>
     </section>
 
@@ -73,41 +70,6 @@
       </div>
       <div class="set-sec"><h3>Social networks</h3><p>Links in the footer and in the company structured data.</p>
         <%- fld('facebook', 'Facebook', { ph: 'https://facebook.com/…' }) %><%- fld('instagram', 'Instagram', { ph: 'https://instagram.com/…' }) %><%- fld('youtube', 'YouTube', { ph: 'https://youtube.com/@…' }) %>
-      </div>
-    </section>
-
-    <section class="set-pane" data-set-pane="forms" hidden>
-      <h2>Forms & leads</h2><p class="sub">Where leads from all site forms go. Every lead is always saved in Leads; the services below get a copy instantly.</p>
-      <div class="svc-list">
-        <a class="svc" href="/admin/crm/integrations"><span class="lg" style="background:#4C8BF5">K</span><span><b>Kommo / webhook</b><small class="off"><%= 'CRM → Integrations' %></small></span></a>
-        <a class="svc" href="/admin/crm/telegram"><span class="lg" style="background:#2AABEE">T</span><span><b>Telegram bot</b><small class="<%= on(s.telegram_bot_token) ? 'on' : 'off' %>"><%= on(s.telegram_bot_token) ? '● Connected' : 'CRM → Telegram' %></small></span></a>
-        <a class="svc" href="/admin/leads"><span class="lg" style="background:#111">G</span><span><b>Goodwin CMS</b><small class="on">● Always on</small></span></a>
-      </div>
-      <div class="set-sec" id="kommo"><h3>Kommo, Bitrix24, webhooks and API</h3><p>CRM connections moved to their own page with step-by-step guides: Kommo in both directions, webhooks for Make / Zapier / n8n / Bitrix24, an API for any CRM and Google Ads offline conversions.</p>
-        <a class="btn ghost" href="/admin/crm/integrations">Open CRM → Integrations</a>
-      </div>
-      <div class="set-sec" id="tg"><h3>Telegram notifications</h3><p>The Telegram bot moved to its own page: several chats (office group, each agent, a channel), choose which notifications go where, reminders about unanswered leads and a daily summary. A step-by-step guide shows how to create the bot.</p>
-        <a class="btn ghost" href="/admin/crm/telegram">Open CRM → Telegram</a>
-      </div>
-    </section>
-
-    <section class="set-pane" data-set-pane="analytics" hidden>
-      <h2>Analytics</h2><p class="sub">Google Analytics 4, Google Ads, Tag Manager, Yandex Metrika and Meta Pixel are connected in their own section, with step-by-step guides and conversions.</p>
-      <div class="set-sec"><a class="btn acc" href="/admin/analytics"><%- icon('trend') %> Open Analytics</a></div>
-    </section>
-
-    <section class="set-pane" data-set-pane="seo" hidden>
-      <h2>SEO</h2><p class="sub">What search engines see. Area landing pages and their texts are edited in <a class="lnk" href="/admin/areas">Areas & SEO</a>; listing titles and descriptions in each listing.</p>
-      <div class="set-sec"><h3>Files for search engines</h3><p>Generated automatically from published listings, projects and areas.</p>
-        <div class="chk">
-          <a href="/sitemap.xml" target="_blank"><%- icon('check') %><span>sitemap.xml</span><span class="r"><%= baseUrl %>/sitemap.xml ↗</span></a>
-          <a href="/robots.txt" target="_blank"><%- icon('check') %><span>robots.txt</span><span class="r"><%= baseUrl %>/robots.txt ↗</span></a>
-          <div><%- icon('check') %><span>Canonical, hreflang EN/RU, Open Graph</span><span class="r">on every page</span></div>
-          <div><%- icon('check') %><span>Structured data</span><span class="r">RealEstateListing, FAQPage, RealEstateAgent</span></div>
-        </div>
-      </div>
-      <div class="set-sec"><h3>Search Console</h3><p>Submit <code><%= baseUrl %>/sitemap.xml</code> in Google Search Console → Sitemaps. One-click submission is being added separately.</p>
-        <a class="btn ghost" href="https://search.google.com/search-console/sitemaps" target="_blank" rel="noopener"><%- icon('external') %> Open Search Console</a>
       </div>
     </section>
 
@@ -161,13 +123,6 @@
         <div class="g2"><%- fld('about_lead_en', 'Lead, English') %><%- fld('about_lead_ru', 'Lead, Russian') %></div>
         <%- fld('about_body_en', 'Text, English', { area: true, rows: 6 }) %>
         <%- fld('about_body_ru', 'Text, Russian', { area: true, rows: 6 }) %>
-      </div>
-    </section>
-
-    <section class="set-pane" data-set-pane="currency" hidden>
-      <h2>Currency</h2><p class="sub">Prices are stored in Thai baht. Visitors can switch to other currencies “for reference”.</p>
-      <div class="set-sec"><h3>Rates · 1 THB = …</h3><p>Update monthly or when the rate moves noticeably.</p>
-        <div class="g4"><% for (const c of ['USD','EUR','RUB','CNY']) { %><%- fld('rate_' + c, c) %><% } %></div>
       </div>
     </section>
 

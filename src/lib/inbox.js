@@ -63,7 +63,7 @@ function notifyTeam(leadId, channel, who, text) {
     const tg = require('./tg-notify');
     const l = require('./crm').getLead(leadId);
     const base = require('./integrations').baseUrl ? require('./integrations').baseUrl() : '';
-    const buttons = /^https:/.test(base) ? [{ text: 'Answer in CMS', url: `${base}/admin/crm/inbox?c=${channel}:${encodeURIComponent(peerOf(leadId, channel) || '')}` }] : tg.leadButtons(l);
+    const buttons = /^https:/.test(base) ? [{ text: 'Answer in CMS', url: `${base}/crm/chats?c=${channel}:${encodeURIComponent(peerOf(leadId, channel) || '')}` }] : tg.leadButtons(l);
     tg.emit('inbox.message', { text: `💬 <b>${tg.h(who || 'Client')}</b> · ${CH[channel]}\n${tg.h(String(text).slice(0, 1500))}`, buttons }, { agentId: l && l.assigned_to }).catch(() => {});
   } catch (e) { console.warn('[inbox] notify: ' + e.message); }
 }

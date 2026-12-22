@@ -1,6 +1,6 @@
 <%- include('_head', { section: 'leads' }) %>
-<div class="phd"><div><div class="eyebrow"><a class="lnk" href="/admin/leads">← CRM</a></div><h1>Add a lead by hand</h1><p>For calls, walk-ins, WhatsApp chats and referrals, so every client is counted in the reports.</p></div></div>
-<%- include('_crm-tabs', { tab: 'leads' }) %>
+<div class="phd"><div><div class="eyebrow"><a class="lnk" href="/crm">← CRM</a></div><h1>Add a lead by hand</h1><p>For calls, walk-ins, WhatsApp chats and referrals, so every client is counted in the reports.</p></div></div>
+<link rel="stylesheet" href="<%= asset('/css/crm.css') %>">
 <form method="post" class="f" style="max-width:720px">
   <div class="g2"><label><span class="lb">Name</span><input name="name" autofocus></label><label><span class="lb">Phone <small>· phone or email is required</small></span><input name="phone" inputmode="tel" placeholder="+66…"></label></div>
   <div class="g2"><label><span class="lb">Email</span><input name="email" type="email"></label><label><span class="lb">Messenger</span><select name="messenger"><option value="">—</option><option>WhatsApp</option><option>LINE</option><option>Telegram</option><option>WeChat</option><option>Phone call</option></select></label></div>

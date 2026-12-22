@@ -52,35 +52,15 @@ const ownPeer = (req, channel, peer) => {
   const m = db.prepare('SELECT ld.assigned_to FROM inbox_messages m LEFT JOIN leads ld ON ld.id=m.lead_id WHERE m.channel=? AND m.peer=? ORDER BY m.id DESC LIMIT 1').get(channel, peer);
   return m && m.assigned_to === req.me.id;
 };
-router.get('/crm/inbox', leadsScope, (req, res) => {
-  const own = req.perms.leads === 'own' ? req.me.id : null;
-  const threads = Inbox.threads({ own });
-  let sel = null;
-  const [channel, ...rest] = String(req.query.c || '').split(':'), peer = rest.join(':');
-  if (Inbox.CH[channel] && peer && ownPeer(req, channel, peer)) {
-    const msgs = Inbox.messages(channel, peer);
-    if (msgs.length) {
-      Inbox.markRead(channel, peer);
-      const t = threads.find(x => x.channel === channel && x.peer === peer);
-      if (t) t.unread = 0;
-      sel = { channel, peer, msgs, name: t ? t.name : peer, lead: msgs[msgs.length - 1].lead_id ? crm.getLead(msgs[msgs.length - 1].lead_id) : null };
-    }
-  }
-  const S = getSettings();
-  page(res, 'crm-inbox', { title: 'Inbox', section: 'leads', threads, sel, ai: Inbox.aiChats(own, 15), CH: Inbox.CH,
-    ready: { telegram: !!require('../lib/alerts').tgToken(S), line: !!S.alerts_line_token }, s: S });
-});
+// The inbox and the task list live in the CRM (/crm); old links keep working
+const toCrm = to => (req, res) => { const q = new URLSearchParams(req.query).toString(); res.redirect(to + (q ? '?' + q : '')); };
+router.get('/crm/inbox', leadsScope, toCrm('/crm/chats'));
 router.post('/crm/inbox/reply', leadsScope, async (req, res) => {
   const { channel, peer, text } = req.body || {};
-  const back = '/admin/crm/inbox?c=' + encodeURIComponent(channel + ':' + peer);
+  const back = '/crm/chats?c=' + encodeURIComponent(channel + ':' + peer);
   if (!Inbox.CH[channel] || !ownPeer(req, channel, peer)) return perms.deny(req, res);
   try { await Inbox.reply(channel, String(peer), text, req.me); } catch (e) { flash(req, 'Not sent: ' + e.message); }
   res.redirect(back);
-});
-router.post('/crm/inbox/settings', crmOnly, (req, res) => {
-  for (const k of ['inbox_on', 'inbox_autoreply_en', 'inbox_autoreply_ru']) if (req.body[k] !== undefined) setSetting(k, String(req.body[k]).slice(0, 500));
-  flash(req, 'Saved');
-  res.redirect('/admin/crm/inbox');
 });
 
 // ---------- Tasks & follow-up plans (src/lib/crm-tasks.js) ----------
@@ -105,21 +85,7 @@ function dueFrom(b) {
     default: return I.localToUtc(b.due_local) || add(60);
   }
 }
-router.get('/crm/tasks', leadsScope, (req, res) => {
-  const own = req.perms.leads === 'own' ? req.me.id : null;
-  const when = req.query.when === 'done' ? 'done' : 'open';
-  const agent = own ? '' : (req.query.agent === 'me' ? req.me.id : toInt(req.query.agent) || '');
-  const rows = T.list({ own, agent, when });
-  const now = new Date().toISOString().replace('T', ' ').slice(0, 19);
-  const I = require('../lib/integrations');
-  const todayEnd = I.localToUtc(I.utcToLocal(now).slice(0, 10) + 'T23:59');
-  const groups = when === 'done' ? [['Done in the last 14 days', rows]] : [
-    ['Overdue', rows.filter(t => t.due_at < now)],
-    ['Today', rows.filter(t => t.due_at >= now && t.due_at <= todayEnd)],
-    ['Later', rows.filter(t => t.due_at > todayEnd)],
-  ];
-  page(res, 'crm-tasks', { title: 'Tasks', section: 'leads', groups, when, f: req.query, own, agents: agents(), seq: T.sequences() });
-});
+router.get('/crm/tasks', leadsScope, toCrm('/crm/tasks'));
 router.post('/leads/:id/tasks', ownLead, (req, res) => {
   const id = Number(req.params.id), b = req.body || {};
   const to = req.perms.leads_manage && b.assigned_to !== undefined && b.assigned_to !== '' ? toInt(b.assigned_to) : undefined;
@@ -129,11 +95,11 @@ router.post('/leads/:id/tasks', ownLead, (req, res) => {
 router.post('/crm/tasks/:id/done', ownTask, (req, res) => {
   const t = T.complete(Number(req.params.id), actor(req), !!req.body.undo);
   if (req.get('accept')?.includes('application/json')) return res.json({ ok: !!t });
-  res.redirect(req.get('referer') || '/admin/crm/tasks');
+  res.redirect(req.get('referer') || '/crm/tasks');
 });
 router.post('/crm/tasks/:id/delete', ownTask, (req, res) => {
   T.remove(Number(req.params.id));
-  res.redirect(req.get('referer') || '/admin/crm/tasks');
+  res.redirect(req.get('referer') || '/crm/tasks');
 });
 router.get('/crm/sequences', crmOnly, (req, res) => page(res, 'crm-sequences', { title: 'Follow-up plans', section: 'leads', seq: T.sequences(), s: getSettings() }));
 router.post('/crm/sequences', crmOnly, (req, res) => {

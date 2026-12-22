@@ -128,32 +128,6 @@ module.exports = {
       'Agents see only their own deals. Filter by year for your annual results.',
     ],
   },
-  'admin/crm-inbox': {
-    title: 'Inbox',
-    steps: [
-      'Connect the Telegram bot or LINE in Buyers → Channels (the same bot that sends new listings).',
-      'When a client writes to the bot, the message appears here and a lead is created (source: Telegram or LINE).',
-      'Open the conversation, type the answer and press Send. The client gets it in their messenger.',
-      'The agent of the lead gets a Telegram alert about every new message (CRM → Telegram, “Client wrote to the bot”).',
-    ],
-    tips: [
-      'The first message gets an automatic “thank you, an agent will answer shortly”. Change or switch it off in Inbox settings below.',
-      'WhatsApp is not here: WhatsApp Business API is paid and needs Meta approval. Clients who write on WhatsApp go straight to the agent’s phone.',
-      'Conversations with the AI assistant on the site are listed under the messages.',
-    ],
-  },
-  'admin/crm-tasks': {
-    title: 'Tasks',
-    steps: [
-      'Here are all next steps with clients: Overdue (red), Today and Later.',
-      'Tick the box when a task is done. Click the client name to open the lead.',
-      'Add tasks on a lead page, block “Tasks”. Follow-up plans add tasks automatically when a lead changes stage.',
-    ],
-    tips: [
-      'Agents see only tasks of their own leads. Managers can filter by agent.',
-      'Telegram reminds about a task when it is due: turn on “Task is due” in CRM → Telegram.',
-    ],
-  },
   'admin/crm-sequences': {
     title: 'Follow-up plans',
     steps: [
@@ -264,11 +238,10 @@ module.exports = {
     title: 'Site settings',
     steps: [
       'Fill these in once when the site is launched. They are used on every page.',
-      'General: your time zone and date format, the default currency for visitors, what a new listing starts with and how long you stay signed in.',
+      'General: your time zone and date format, the default currency and exchange rates, what a new listing starts with and how long you stay signed in.',
       'Company: company name and slogans. Contacts: phone, WhatsApp, LINE, Telegram, email and social links.',
       'Brand: your logos, colours, short name and CMS name, plus your own About text. Pick logo files and press “Upload logos”; colours and names are saved with the main Save button.',
-      'Forms & leads: Telegram alerts about new requests. CRM connections (Kommo, webhooks, API) are in CRM → Integrations.',
-      'Analytics: Google Tag Manager, Google Analytics and Meta Pixel IDs. Paste only the ID, not the whole code.',
+      'Users, integrations and languages are next to General in the top bar. Kommo, webhooks and Telegram alerts are in CRM → CRM settings, counters and pixels in Marketing → Analytics.',
       'Press Save at the bottom. Changes appear on the site immediately.',
     ],
     tips: ['A green dot in the menu on the left means the section is filled in. A grey dot means something is still empty.'],
@@ -345,7 +318,7 @@ module.exports = {
   'admin/security': {
     title: 'Keep your account safe',
     steps: [
-      'This page is about your own login only. Every team member has their own Security page (the shield icon at the top).',
+      'This page is about your own login only. Every team member has their own Security page (round button top right → Security).',
       'Two-step sign-in: press “Set up two-step sign-in”, install Google Authenticator on your phone, scan the square code and type the 6-digit number. From then on the CMS asks for a fresh code after your password.',
       'Save the backup codes it shows you (print them or keep them in a password manager). Each one works once if your phone is lost.',
       'Change password: type the current one, then the new one twice (at least 8 characters).',
