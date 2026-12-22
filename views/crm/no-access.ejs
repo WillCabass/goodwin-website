@@ -1,3 +1,3 @@
 <%- include('_top') %>
-<div class="empty big"><%- icon('shield') %><h2>No access to the CRM</h2><p>Your role has no access to leads. Ask an administrator to give you “All leads” or “Only leads assigned to them” in Users → Roles &amp; rights.</p><a class="b b-acc" href="/admin">Back to website admin</a></div>
+<div class="empty big"><%- icon('shield') %><h2>No access to the CRM</h2><p>Your role has no access to leads. Ask an administrator to give you “All leads” or “Only leads assigned to them” in Users → Roles &amp; rights.</p><a class="b b-acc" href="<%= locals.adminBase || "" %>/admin">Back to website admin</a></div>
 <%- include('_bottom') %>
