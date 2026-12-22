@@ -154,11 +154,11 @@ router.post('/mode', (req, res) => {
   const back = String(req.get('referer') || '').replace(/^https?:\/\/[^/]+/, '');
   res.redirect(/^\/admin([/?]|$)/.test(back) && (m === 'pro' || mode.inBasic(back)) ? back : '/admin');
 });
-// Guided tour with the mascot (src/lib/admin-tour.js): config for the page + "done" flag per person
+// Guided tours with the mascot, one for Basic and one for Pro (src/lib/admin-tour.js): config for the page + "done" flag per person
 const tour = require('../lib/admin-tour');
-router.use((req, res, next) => { res.locals.tourAuto = () => !tour.isDone(req.me.id); next(); });
-router.get('/tour.json', (req, res) => { res.set('Cache-Control', 'private, max-age=300'); res.json(tour.clientConfig(req.me.id, require('../lib/brand').get(), req.me.ui_lang)); });
-router.post('/tour', (req, res) => { tour.markDone(req.me.id, String((req.body || {}).done) !== '0'); res.json({ ok: true }); });
+router.use((req, res, next) => { res.locals.tourAuto = () => !tour.isDone(req.me.id, res.locals.uiMode); next(); });
+router.get('/tour.json', (req, res) => { res.set('Cache-Control', 'no-store'); res.json(tour.clientConfig(req.me.id, require('../lib/brand').get(), res.locals.uiLang, res.locals.uiMode)); });
+router.post('/tour', (req, res) => { const b = req.body || {}; tour.markDone(req.me.id, tour.TOURS[b.tour] ? b.tour : res.locals.uiMode, String(b.done) !== '0'); res.json({ ok: true }); });
 router.use('/security', security.page);
 // "How this page works" box + guide helpers for every screen
 const HELP = require('../content/admin-help');

@@ -83,6 +83,35 @@ const VIEWPORTS = { desktop: { width: 1366, height: 860 }, phone: { width: 390, 
       await Promise.all([adm.waitForNavigation(), adm.click('form[method=post] button[type=submit]')]);
       if (!/\/admin(\/|$)/.test(new URL(adm.url()).pathname) || /login/.test(adm.url())) errors.push('admin: sign-in through the form failed: ' + adm.url());
       for (const p of ['/admin', '/admin/listings', '/admin/leads', '/admin/settings']) { await adm.goto(base + p); await adm.waitForTimeout(200); }
+
+      // guided tours (src/lib/admin-tour.js): in both views every step finds its place on the new screens
+      const state = await ctx.storageState();
+      for (const mode of ['basic', 'pro']) {
+        await ctx.request.post(base + '/admin/mode', { form: { mode }, headers: { origin: base } });
+        const all = (await (await ctx.request.get(base + '/admin/tour.json')).json()).steps.length;
+        for (const [vpName, vp] of Object.entries(VIEWPORTS)) {
+          const tc = await browser.newContext({ storageState: { cookies: state.cookies, origins: [] }, viewport: { width: vp.width, height: vp.height }, isMobile: !!vp.isMobile, hasTouch: !!vp.hasTouch, reducedMotion: 'reduce' });
+          const t = await tc.newPage();
+          const where = `tour ${mode} [${vpName}]`;
+          t.on('pageerror', e => errors.push(`${where}: JS error: ${e.message}`));
+          await t.goto(base + '/admin');
+          await t.click('.gt [data-gt=start]', { timeout: 5000 });
+          for (let n = 1; n <= all; n++) {
+            const ok = await t.waitForFunction(n => parseInt((document.querySelector('.gt-n') || {}).textContent, 10) === n, n, { timeout: 8000 }).catch(() => null);
+            if (!ok) { errors.push(`${where}: step ${n} of ${all} is not shown (target not found?), page ${new URL(t.url()).pathname}`); break; }
+            await t.waitForTimeout(30);
+            const bad = await t.evaluate(() => {
+              const c = document.querySelector('.gt-card').getBoundingClientRect(), el = document.querySelector('.gt-hole'), h = el.getBoundingClientRect();
+              if (c.left < 0 || c.top < 0 || c.right > innerWidth + 1 || c.bottom > innerHeight + 1) return 'the bubble leaves the screen';
+              return !el.hidden && c.left < h.right && h.left < c.right && c.top < h.bottom && h.top < c.bottom ? 'the bubble covers its target' : '';
+            });
+            if (bad) errors.push(`${where}: step ${n} "${await t.textContent('.gt-t')}": ${bad}`);
+            await t.click('.gt [data-gt=next], .gt [data-gt=finish]');
+          }
+          await tc.close();
+          await ctx.request.post(base + '/admin/tour', { data: { done: 0, tour: mode }, headers: { origin: base } });
+        }
+      }
       await ctx.close();
     }
   } finally {
