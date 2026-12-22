@@ -1,5 +1,5 @@
 <% const lf = typeof leadOpts !== 'undefined' ? leadOpts : {}; %>
-<form class="lf" data-lead<% if (lf.listingId && locals.l && locals.l.ref) { %> data-ref="<%= locals.l.ref %>"<% } %>>
+<form class="lf" data-lead<% if (lf.promise) { %> data-ok="<%= tr('Thank you!', 'Спасибо!', 'ขอบคุณ!') + ' ' + lf.promise %>"<% } %><% if (lf.listingId && locals.l && locals.l.ref) { %> data-ref="<%= locals.l.ref %>"<% } %>>
   <% if (lf.title) { %><h3><%= lf.title %></h3><% } %>
   <% if (lf.sub) { %><p class="muted small" style="margin:-2px 0 6px"><%= lf.sub %></p><% } %>
   <input type="hidden" name="kind" value="<%= lf.kind || 'enquiry' %>">
@@ -17,5 +17,5 @@
   <textarea name="message" rows="3" placeholder="<%= t.message %>"><%= lf.message || '' %></textarea>
   <button class="btn btn-c full sheen" type="submit"><%= lf.button || t.send %> <%- icon('arrow', 'arrow') %></button>
   <p class="form-ok ok" hidden></p>
-  <p class="fine"><%= lang==='ru' ? 'Отвечаем за 15 минут в рабочее время. Нажимая кнопку, вы соглашаетесь с' : 'We reply within 15 minutes in office hours. By sending you agree to our' %> <a href="<%= u('/privacy') %>"><%= lang==='ru' ? 'политикой конфиденциальности' : 'privacy policy' %></a>.</p>
+  <p class="fine"><%= lf.promise || tr('We reply within 15 minutes in office hours.', 'Отвечаем за 15 минут в рабочее время.', 'ตอบกลับภายใน 15 นาทีในเวลาทำการ') %> <%= tr('By sending you agree to our', 'Нажимая кнопку, вы соглашаетесь с', 'การส่งแบบฟอร์มถือว่าคุณยอมรับ') %> <a href="<%= u('/privacy') %>"><%= tr('privacy policy', 'политикой конфиденциальности', 'นโยบายความเป็นส่วนตัว') %></a>.</p>
 </form>

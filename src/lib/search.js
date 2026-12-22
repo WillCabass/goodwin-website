@@ -30,6 +30,11 @@ const SORTS = {
   size: 'l.area_sqm DESC',
 };
 
+// Units a buyer can't tell apart in the catalogue: same project (or the same village name), deal, type,
+// bedrooms and price. Listings without a price or a place are never grouped.
+const LIKE_KEY = `CASE WHEN COALESCE(l.price_sale, l.price_rent) IS NULL OR (l.project_id IS NULL AND COALESCE(l.title_en,'')='') THEN 'id' || l.id
+  ELSE COALESCE('p' || l.project_id, 't' || lower(trim(l.title_en))) || '|' || l.deal || '|' || l.type || '|' || COALESCE(l.bedrooms,'') || '|' || COALESCE(l.price_sale,'') || '|' || COALESCE(l.price_rent,'') END`;
+
 // f: { deal, type[], area[], project, pmin, pmax, beds[], ownership[], view[], q, collection, pet, sort, page, per }
 function buildWhere(f, opts = {}) {
   const where = [];
@@ -76,6 +81,13 @@ function buildWhere(f, opts = {}) {
   if (f.check === 'stale') { where.push(`l.status IN ('published','reserved') AND ` + require('./listing-extras').staleSql()); }
   if (f.verified) where.push(`l.verified_at IS NOT NULL AND ` + require('./listing-extras').staleSql().replace(/^\(/, '(NOT (').replace(/\)$/, '))'));
 
+  // ?like=<listing id>: every unit of one "N similar units" card (see search({ group: true }))
+  const like = toInt(f.like);
+  if (like) {
+    where.push(`${LIKE_KEY} = (SELECT ${LIKE_KEY.replace(/\bl\./g, 'x.')} FROM listings x WHERE x.id = @like)`);
+    p.like = like;
+  }
+
   if (f.q) {
     where.push(`(l.ref LIKE @q OR l.title_en LIKE @q OR l.title_ru LIKE @q OR pr.name LIKE @q OR a.name_en LIKE @q)`);
     p.q = '%' + String(f.q).trim() + '%';
@@ -105,6 +117,8 @@ const COLS = `
   (SELECT COUNT(*) FROM listing_photos ph WHERE ph.listing_id = l.id) AS photo_count
 `;
 
+// opts.group: one card per group of similar units (row.similar_n = how many there are) and, in the default
+// order, no more than two cards of one project in a row.
 function search(f = {}, opts = {}) {
   const { sql, params, priceCol } = buildWhere(f, opts);
   const per = Math.min(toInt(f.per) || 24, 200);
@@ -112,8 +126,36 @@ function search(f = {}, opts = {}) {
   const sortKey = SORTS[f.sort] ? f.sort : 'new';
   const order = (f.featuredFirst && sortKey === 'new' ? 'l.featured DESC, ' : '') + SORTS[sortKey];
   const total = db.prepare(`SELECT COUNT(*) AS n ${BASE} ${sql}`).get(params).n;
-  const rows = db.prepare(`SELECT ${COLS}, COALESCE(${priceCol}, l.price_sale, l.price_rent) AS price_main ${BASE} ${sql} ORDER BY ${order} LIMIT ${per} OFFSET ${(page - 1) * per}`).all(params);
-  return { rows, total, page, per, pages: Math.max(1, Math.ceil(total / per)), sort: sortKey };
+  const priceMain = `COALESCE(${priceCol}, l.price_sale, l.price_rent)`;
+  const limit = `LIMIT ${per} OFFSET ${(page - 1) * per}`;
+  if (!opts.group || f.like || f.project) {
+    const rows = db.prepare(`SELECT ${COLS}, ${priceMain} AS price_main ${BASE} ${sql} ORDER BY ${order}, l.id DESC ${limit}`).all(params);
+    return { rows, total, cards: total, page, per, pages: Math.max(1, Math.ceil(total / per)), sort: sortKey };
+  }
+  // number the units in every group and all cards in the page order, then load full rows for one page only
+  const ranked = db.prepare(`SELECT id, project_id, n FROM (
+      SELECT l.id, l.project_id, ${priceMain} AS price_main,
+        ROW_NUMBER() OVER (PARTITION BY ${LIKE_KEY} ORDER BY ${order.replace(/price_main/g, priceMain)}, l.id DESC) AS rn,
+        COUNT(*) OVER (PARTITION BY ${LIKE_KEY}) AS n,
+        ROW_NUMBER() OVER (ORDER BY ${order.replace(/price_main/g, priceMain)}, l.id DESC) AS pos
+      ${BASE} ${sql}) WHERE rn = 1 ORDER BY pos`).all(params);
+  const list = sortKey === 'new' ? spread(ranked) : ranked;
+  const slice = list.slice((page - 1) * per, page * per);
+  const full = new Map(slice.length ? db.prepare(`SELECT ${COLS}, ${priceMain} AS price_main ${BASE} WHERE l.id IN (${slice.map(r => r.id).join(',')})`).all().map(r => [r.id, r]) : []);
+  const rows = slice.map(r => ({ ...full.get(r.id), similar_n: r.n }));
+  return { rows, total, cards: list.length, page, per, pages: Math.max(1, Math.ceil(list.length / per)), sort: sortKey };
+}
+// Keeps the order but never puts more than two cards of one project side by side while there is something else to show.
+function spread(list, max = 2) {
+  const out = [], wait = [];
+  let last = null, run = 0;
+  const fits = r => !r.project_id || r.project_id !== last || run < max;
+  const put = r => { run = r.project_id && r.project_id === last ? run + 1 : 1; last = r.project_id; out.push(r); };
+  for (const r of list) {
+    if (fits(r)) put(r); else wait.push(r);
+    for (let i; (i = wait.findIndex(fits)) >= 0;) put(wait.splice(i, 1)[0]);
+  }
+  return out.concat(wait);
 }
 
 // Collections shown in menus: only those that currently have listings (cached for a minute).
@@ -156,4 +198,4 @@ function median(csv) {
   return a.length % 2 ? a[m] : Math.round((a[m - 1] + a[m]) / 2);
 }
 
-module.exports = { parsePoly, search, getListing, liveCollections, marketStats, buildWhere, BASE, COLS };
+module.exports = { parsePoly, search, spread, getListing, liveCollections, marketStats, buildWhere, BASE, COLS };

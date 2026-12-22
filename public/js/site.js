@@ -54,7 +54,7 @@
       if (r.status === 429) { alert(L3('Too many requests. Please try again later or message us on WhatsApp.', 'Слишком много заявок подряд. Попробуйте позже или напишите нам в WhatsApp.', 'ส่งคำขอบ่อยเกินไป กรุณาลองใหม่ภายหลังหรือทักเราทาง WhatsApp')); return; }
       if (!j.ok) throw new Error(j.error);
       const ok = f.querySelector('.form-ok');
-      ok.textContent = window.I18N.sent_ok; ok.hidden = false;
+      ok.textContent = f.dataset.ok || window.I18N.sent_ok; ok.hidden = false;
       $$('input:not([type=hidden]):not([type=radio]),textarea', f).forEach(i => i.value = '');
       track('generate_lead', { lead_source: data.kind, listing: f.dataset.ref || null, listing_id: data.listing_id || null, event_id: data.event_id });
     } catch (err) {
@@ -118,8 +118,23 @@
   if (cl) {
     const ids = (cl.dataset.mode === 'favorites' ? favs : cmp).get();
     if (!ids.length) cl.innerHTML = `<div class="empty"><p>${cl.dataset.empty}</p></div>`;
-    else fetch(`/api/cards?ids=${ids.join(',')}&lang=${LANG}&mode=${cl.dataset.mode}`).then(r => r.text()).then(h => { cl.innerHTML = h; paintFavs(); paintCmp(); });
+    else fetch(`/api/cards?ids=${ids.join(',')}&lang=${LANG}&mode=${cl.dataset.mode}`)
+      .then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
+      .then(h => { cl.innerHTML = h.trim() || `<div class="empty"><p>${cl.dataset.empty}</p></div>`; paintFavs(); paintCmp(); })
+      .catch(() => { cl.innerHTML = `<div class="empty"><p>${cl.dataset.error}</p></div>`; });
   }
+
+  // ---- long lists: "Show all" / "Show more" (all cards are in the page, CSS hides the tail) ----
+  $$('[data-more]').forEach(b => {
+    const list = document.getElementById(b.dataset.more), step = +b.dataset.step || 0;
+    if (!list) return;
+    b.addEventListener('click', () => {
+      if (!step) { list.classList.remove('clip'); b.parentNode.hidden = true; return; }
+      const tail = [...list.children].filter(c => getComputedStyle(c).display === 'none');
+      tail.slice(0, step).forEach(c => c.classList.add('show'));
+      if (tail.length <= step) b.parentNode.hidden = true;
+    });
+  });
 
   // ---- hero search bar: buy/rent switch changes action + price options ----
   $$('form[data-searchbar]').forEach(f => {

@@ -4,6 +4,6 @@
   <div class="w"><div class="crumbs"><a href="<%= u('/') %>"><%= t.home %></a><%- icon('right') %><%= title %></div><h1 class="h1"><%= seo.h1 || title %></h1></div>
 </section>
 <section class="sec tight soft"><div class="w">
-  <div id="client-list" class="<%= mode === 'favorites' ? 'grid' : '' %>" data-mode="<%= mode %>" data-empty="<%= mode === 'favorites' ? t.fav_empty : t.compare_empty %>"></div>
+  <div id="client-list" class="<%= mode === 'favorites' ? 'grid' : '' %>" data-mode="<%= mode %>" data-error="<%= tr('Could not load the list. Please refresh the page.', 'Не удалось загрузить список. Обновите страницу.', 'โหลดรายการไม่สำเร็จ กรุณารีเฟรชหน้า') %>" data-empty="<%= mode === 'favorites' ? t.fav_empty : t.compare_empty %>"></div>
 </div></section>
 <%- include('partials/foot', { ctaBg: 'var(--bg)' }) %>

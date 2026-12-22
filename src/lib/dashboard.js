@@ -227,6 +227,7 @@ const ISSUES = {
   fewphotos: { label: 'Less than 5 photos', sql: `(SELECT COUNT(*) FROM listing_photos p WHERE p.listing_id=l.id) BETWEEN 1 AND 4`, task: 'Add more photos' },
   text: { label: 'No description (EN or RU)', sql: `(COALESCE(TRIM(l.description_en),'')='' OR COALESCE(TRIM(l.description_ru),'')='')`, task: 'Write the description' },
   price: { label: 'No price', sql: `((l.deal IN ('sale','both') AND COALESCE(l.price_sale,0)=0) OR (l.deal IN ('rent','both') AND COALESCE(l.price_rent,0)=0))`, task: 'Enter the price' },
+  conflict: { label: 'Text contradicts the card', sql: require('./listing-conflicts').SQL, task: 'Compare and fix' }, // another price or ownership in the description
   stale: { label: 'Not updated for 90+ days', sql: `COALESCE(l.updated_at, l.created_at) < datetime('now','-90 days')`, task: 'Check the price and status' },
   seo: { label: 'No SEO title', sql: `(COALESCE(TRIM(l.meta_title),'')='' OR COALESCE(TRIM(l.meta_title_ru),'')='')`, task: 'Fill SEO title and description' },
 };
@@ -240,9 +241,11 @@ function catalog(sc) {
 }
 function catalogList(sc, issue, limit = 200) {
   const i = ISSUES[issue]; if (!i) return [];
-  return all(`SELECT l.id, l.ref, l.title_en, l.status, l.price_sale, l.price_rent, l.views, COALESCE(l.updated_at, l.created_at) updated_at,
+  const rows = all(`SELECT l.id, l.ref, l.title_en, l.status, l.deal, l.ownership, ${issue === 'conflict' ? 'l.description_en, l.description_ru,' : ''} l.price_sale, l.price_rent, l.views, COALESCE(l.updated_at, l.created_at) updated_at,
       (SELECT COUNT(*) FROM listing_photos p WHERE p.listing_id=l.id) photos, (SELECT name FROM users WHERE id=l.agent_id) agent
     FROM listings l WHERE l.status IN ('published','reserved') AND ${listingWhere(sc)} AND ${i.sql} ORDER BY l.views DESC LIMIT ${Number(limit)}`);
+  if (issue === 'conflict') for (const r of rows) r.conflicts = require('./listing-conflicts').conflicts(r);
+  return rows;
 }
 
 // ---------- viewed but nobody writes ----------
@@ -400,6 +403,8 @@ function tasks(sc) {
       const seo = c('seo');
       t({ id: 'seo', prio: 7, icon: 'search', n: seo, title: `Fill SEO titles of ${seo} ${seo === 1 ? 'listing' : 'listings'}`, why: 'Without them Google shows an automatic title. AI → Bulk texts fills them too.', link: '/admin/dashboard/catalog?issue=seo' });
     }
+    const cf = c('conflict');
+    if (cf) t({ id: 'conflict', prio: 3, icon: 'shield', n: cf, title: `Fix ${cf} ${cf === 1 ? 'listing' : 'listings'} where the text contradicts the card`, why: 'The description names another price or ownership type. Buyers notice it first.', link: '/admin/dashboard/catalog?issue=conflict' });
     const pr = c('price');
     t({ id: 'price', prio: 4, icon: 'trend', n: pr, title: `Enter the price of ${pr} ${pr === 1 ? 'listing' : 'listings'}`, why: 'Listings without a price drop out of price filters.', link: '/admin/dashboard/catalog?issue=price' });
     for (const v of viewed(sc).rows.slice(0, 2)) out.push({ id: 'viewed_' + v.id, prio: 5, icon: 'eye', n: 1, title: `${v.ref}: ${v.people} people looked, nobody wrote`, why: v.tip, link: `/admin/listings/${v.id}` });

@@ -1,6 +1,6 @@
 <%- include('_head', { section: 'settings' }) %>
 <%
-  const KNOWN = ['company_name','tagline_en','tagline_ru','founded','years','google_rating','google_reviews','phone','whatsapp','line_id','telegram','email','address','facebook','instagram','youtube','kommo_webhook','telegram_bot_token','telegram_chat_id','tg_notify','gtm_id','meta_pixel_id','head_code','rate_USD','rate_EUR','rate_RUB','rate_CNY','timezone','date_format','time_format','default_currency','session_hours','admin_per_page','listing_default_status','listing_default_deal','listing_default_type','verify_days','fair_price_on','fair_badge_pct','fair_min_count','price_drop_auto','nearby_on','poi_json','buyer_accounts','brand_logo','brand_logo_dark','brand_icon','brand_favicon','brand_color','brand_color2','brand_ink','brand_short','cms_name','brand_nrf','about_lead_en','about_lead_ru','about_body_en','about_body_ru','market_on','sold_show_price','newsletter_on'];
+  const KNOWN = ['company_name','tagline_en','tagline_ru','founded','years','google_rating','google_reviews','phone','whatsapp','line_id','telegram','email','address','facebook','instagram','youtube','kommo_webhook','telegram_bot_token','telegram_chat_id','tg_notify','gtm_id','meta_pixel_id','head_code','rate_USD','rate_EUR','rate_RUB','rate_CNY','timezone','date_format','time_format','default_currency','session_hours','admin_per_page','listing_default_status','listing_default_deal','listing_default_type','verify_days','fair_price_on','fair_badge_pct','fair_min_count','price_drop_auto','nearby_on','poi_json','buyer_accounts','brand_logo','brand_logo_dark','brand_icon','brand_favicon','brand_color','brand_color2','brand_ink','brand_short','cms_name','brand_nrf','about_lead_en','about_lead_ru','about_body_en','about_body_ru','market_on','sold_show_price','newsletter_on','wm_on','wm_opacity','wm_size','privacy_body_en','privacy_body_ru','privacy_body_th'];
   const sel = (name, label, opts, o = {}) => `<label><span class="lb">${label}</span><select name="${name}">${opts.map(([v, t]) => `<option value="${esc(v)}"${String(s[name]) === String(v) ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>${o.help ? `<span class="help">${o.help}</span>` : ''}</label>`;
   const extra = Object.keys(s).filter(k => !KNOWN.includes(k) && !/^crm_|token|secret|api_key|_config$|_cache$|_v\d+$|_seeded$/.test(k));
   const on = v => v && String(v).trim() !== '';
@@ -164,6 +164,16 @@
         <div class="g2"><%- fld('about_lead_en', 'Lead, English') %><%- fld('about_lead_ru', 'Lead, Russian') %></div>
         <%- fld('about_body_en', 'Text, English', { area: true, rows: 6 }) %>
         <%- fld('about_body_ru', 'Text, Russian', { area: true, rows: 6 }) %>
+      </div>
+      <div class="set-sec" id="watermark"><h3>Watermark on photos</h3><p>The site logo in the bottom right corner of listing photos, without a background. New settings apply to photos uploaded after saving.</p>
+        <div class="g3"><%- sel('wm_on', 'Add the watermark', [['1', 'On'], ['0', 'Off']]) %>
+        <%- sel('wm_opacity', 'Visibility', [['25', '25%'], ['30', '30%'], ['35', '35%']]) %>
+        <%- sel('wm_size', 'Logo width', [['12', 'Small · 12% of the photo'], ['16', 'Medium · 16%'], ['20', 'Large · 20%']]) %></div>
+      </div>
+      <div class="set-sec" id="privacy"><h3>Privacy policy</h3><p>The page <a class="lnk" href="/privacy" target="_blank">/privacy</a> has a ready text (GDPR and Thai PDPA) with your company name and contacts. Paste your lawyer’s text here to replace it. Simple HTML is allowed: &lt;h2&gt;, &lt;p&gt;, &lt;ul&gt;.</p>
+        <%- fld('privacy_body_en', 'Text, English', { area: true, rows: 5 }) %>
+        <%- fld('privacy_body_ru', 'Text, Russian', { area: true, rows: 5 }) %>
+        <%- fld('privacy_body_th', 'Text, Thai', { area: true, rows: 5 }) %>
       </div>
     </section>
 

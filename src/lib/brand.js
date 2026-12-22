@@ -19,7 +19,7 @@ const DEF = {
   cms_name: 'Goodwin CMS',
   brand_nrf: '1',                          // "Powered by Netrunners" in the footers: 1 = show, 0 = hide
 };
-for (const k of ['about_lead_en', 'about_lead_ru', 'about_body_en', 'about_body_ru']) db.prepare("INSERT OR IGNORE INTO settings (key, value) VALUES (?, '')").run(k);
+for (const k of ['about_lead_en', 'about_lead_ru', 'about_body_en', 'about_body_ru', 'privacy_body_en', 'privacy_body_ru', 'privacy_body_th']) db.prepare("INSERT OR IGNORE INTO settings (key, value) VALUES (?, '')").run(k);
 for (const [k, v] of Object.entries(DEF)) db.prepare('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)').run(k, v);
 
 const hex = v => (/^#[0-9a-f]{6}$/i.test(String(v || '').trim()) ? String(v).trim() : null);

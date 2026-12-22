@@ -63,7 +63,7 @@ db.transaction(() => {
     const { row, photos } = projectRow(p, { areaId });
     upProject.run({ ...row, created_at: null });
     const slug = row.slug;
-    projectBySource.set(p.source_id, { ...db.prepare('SELECT id, cover FROM projects WHERE slug=?').get(slug), photos });
+    projectBySource.set(p.source_id, { ...db.prepare('SELECT id, name, cover FROM projects WHERE slug=?').get(slug), photos });
   }
 })();
 console.log(`projects: ${data.projects.length} upserted`);
@@ -80,7 +80,7 @@ const photoJobs = [];
 const stats = { listings: 0, published: 0, hidden: 0, byArea: {} };
 db.transaction(() => {
   for (const s of listings) {
-    const { row, photos, area } = listingRow(s, { areaId, projectId: id => (projectBySource.get(id) || {}).id || null });
+    const { row, photos, area } = listingRow(s, { areaId, projectId: id => (projectBySource.get(id) || {}).id || null, projectName: id => (projectBySource.get(id) || {}).name || null });
     upListing.run(row);
     const local = db.prepare('SELECT id FROM listings WHERE ref=?').get(row.ref);
     photoJobs.push({ listingId: local.id, photos });
@@ -118,7 +118,7 @@ async function pool(items, n, fn) {
   if (PHOTO_MODE === 'none') return;
   const getPh = db.prepare('SELECT file FROM listing_photos WHERE listing_id=? ORDER BY sort');
   const delPh = db.prepare('DELETE FROM listing_photos WHERE listing_id=?');
-  const insPh = db.prepare('INSERT INTO listing_photos (listing_id,file,sort,source_url) VALUES (?,?,?,?)');
+  const insPh = db.prepare('INSERT INTO listing_photos (listing_id,file,sort,source_url,wm) VALUES (?,?,?,?,?)');
   const tasks = [];
   for (const j of photoJobs) {
     const existing = getPh.all(j.listingId);
@@ -137,10 +137,10 @@ async function pool(items, n, fn) {
   await pool(tasks, PHOTO_MODE === 'remote' ? 1 : CONC, async t => {
     let file = t.url;
     if (PHOTO_MODE === 'download') {
-      try { file = await processImage(await fetchBuf(t.url), t.kind === 'project' ? 'prj' : 'rg'); }
+      try { file = await processImage(await fetchBuf(t.url), t.kind === 'project' ? 'prj' : 'rg', { source: t.url, mark: t.kind === 'listing' }); }
       catch (e) { failed++; console.warn('\nphoto failed', t.url, e.message); return; }
     }
-    if (t.kind === 'listing') insPh.run(t.id, file, t.sort, t.url); else setCover.run(file, t.id);
+    if (t.kind === 'listing') insPh.run(t.id, file, t.sort, t.url, PHOTO_MODE === 'download' ? 1 : 0); else setCover.run(file, t.id);
   });
   console.log(`photos done, failed: ${failed}`);
 })().catch(e => { console.error(e); process.exit(1); });

@@ -37,6 +37,7 @@ redirects.thaiOnce(); // old realgoodwin.com Thai URLs → /th/ pages
 redirects.articlesOnce(); // old blog articles → guide / areas / search instead of the home page
 require('./src/content/areas-th').fillOnce(); // Thai texts of the shipped district pages
 require('./src/lib/listing-extras'); // price history trigger + verified column, before anything writes listings
+require('./src/lib/names').normalizeOnce(DB); // project / developer / title spelling, once per site
 app.use(require('./src/lib/crm-host').middleware); // CRM on its own sub-domain (CRM_HOST)
 app.use(require('./src/lib/domain').middleware); // Admin → SEO → Domain & SSL: main host, https, HSTS
 app.use(redirects.middleware); // Admin → SEO → Redirects, plus trailing-slash cleanup
@@ -77,6 +78,7 @@ app.use((req, res, next) => {
   Object.assign(res.locals, {
     settings, cur, CURRENCIES, LANGS, esc, json, img: src, asset, imgSet, fontsHead, TYPES: Object.keys(DICT.type), AMENITIES: Object.keys(DICT.amenity),
     money: (v, o) => money(v, cur, settings, o),
+    cardTitle: require('./src/lib/names').cardTitle, nUnits: require('./src/lib/names').units, similarUnits: require('./src/lib/names').similarUnits, // "Condo · 1 bedroom · Project", "5 units"
     baseUrl: process.env.BASE_URL || `${req.protocol}://${req.get('host')}`,
     path: req.path, query: req.query,
     liveCollections: liveCollections(),

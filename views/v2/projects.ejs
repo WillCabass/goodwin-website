@@ -12,15 +12,17 @@
     </div>
   </div>
 </section>
-<section class="sec tight soft"><div class="w"><div class="grid g3" data-stagger>
+<section class="sec tight soft"><div class="w"><div class="grid g3 clip clip-24" id="projects">
   <% for (const p of projects) { %>
   <a class="pc r" href="<%= u('/projects/' + p.slug) %>">
     <div class="pc-img"><img src="<%= img(p.cover) %>" alt="<%= p.name %>" loading="lazy"><span class="bdg"><%= t['stage_' + p.stage] %><%= p.completion_year ? ' · ' + p.completion_year : '' %></span></div>
     <div class="pc-b"><h3><%= p.name %></h3>
       <span class="muted small"><%- icon('pin') %> <%= (p['area_name_' + lang] || p.area_name_en) %><%= p.developer ? ' · ' + p.developer : '' %></span>
-      <div class="pc-meta"><span><% if (p.min_price || p.price_from) { %><%= t.from %> <b><%= money(p.min_price || p.price_from, {short:true}) %></b><% } %></span><span class="muted"><%= p.n ? p.n + tr(' available', ' в продаже', ' ยูนิตว่าง') : '' %></span></div>
+      <div class="pc-meta"><span><% if (p.min_price || p.price_from) { %><%= t.from %> <b><%= money(p.min_price || p.price_from, {short:true}) %></b><% } %></span><span class="muted"><%= p.n ? nUnits(lang, p.n) : '' %></span></div>
     </div>
   </a>
   <% } %>
-</div></div></section>
+</div>
+<% if (projects.length > 12) { %><p class="clip-b<%= projects.length > 24 ? '' : ' m' %>"><button type="button" class="btn btn-s" data-more="projects" data-step="24"><%= tr('Show more projects', 'Показать ещё проекты', 'แสดงโครงการเพิ่ม') %></button></p><% } %>
+</div></section>
 <%- include('partials/foot', { ctaBg: 'var(--bg)' }) %>
