@@ -244,7 +244,7 @@ async function auditPage(page, name, url, vp, report) {
     errors.push('Navigation: ' + e.message.split('\n')[0]);
   }
   // trigger lazy content
-  await page.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 500) { window.scrollTo(0, y); await new Promise(r => setTimeout(r, 120)); } window.scrollTo(0, 0); }).catch(() => {});
+  await page.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 500) { window.scrollTo({ top: y, behavior: 'instant' }); await new Promise(r => setTimeout(r, 120)); } window.scrollTo({ top: 0, behavior: 'instant' }); }).catch(() => {});
   await page.waitForTimeout(300);
   let issues = await page.evaluate(inPageChecks, { mobile: vp.mobile, skipTiles: process.env.SKIP_MAP_TILES === '1' }).catch(e => [{ type: 'audit-error', severity: 'low', msg: e.message }]);
   if (status >= 500 || (status >= 400 && name !== '404')) issues.unshift({ type: 'http', severity: 'high', msg: `HTTP ${status}` });
