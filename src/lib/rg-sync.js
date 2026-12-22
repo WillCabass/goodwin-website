@@ -292,7 +292,7 @@ async function run({ trigger = 'manual', localize = true } = {}) {
 function localizePhotos() {
   if (/^(0|false|no|off)$/i.test(process.env.LOCALIZE_PHOTOS ?? '1')) return;
   try {
-    const child = spawn(process.execPath, [path.join(ROOT, 'src', 'localize-photos.js')], { stdio: 'inherit', env: process.env });
+    const child = spawn(process.execPath, [path.join(ROOT, 'src', 'localize-photos.js')], { stdio: 'inherit', env: { ...process.env, MALLOC_ARENA_MAX: '2' } });
     child.on('error', e => console.error('rg-sync: photo copy failed to start', e.message));
   } catch (e) { console.error('rg-sync: photo copy failed to start', e.message); }
 }

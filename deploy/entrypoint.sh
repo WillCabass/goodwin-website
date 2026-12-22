@@ -16,6 +16,6 @@ if [ ! -f "$DATA_DIR/site.db" ] && [ "${SEED_ON_EMPTY:-1}" = "1" ]; then
 fi
 # Copy photos still linked to the old CDN onto our disk, in the background (resumes after restarts).
 if [ "${LOCALIZE_PHOTOS:-0}" = "1" ]; then
-  nice -n 10 node src/localize-photos.js &
+  MALLOC_ARENA_MAX=2 nice -n 10 node src/localize-photos.js &
 fi
 exec "$@"

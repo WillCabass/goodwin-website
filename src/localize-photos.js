@@ -6,7 +6,7 @@
 // downloaded again from the same URL, cleaned (src/lib/watermark.js) and replaced; covers of listings on the site go first.
 // If the old CDN does not answer, the existing copy stays.
 //
-//   npm run photos:localize [-- --concurrency 2] [--limit 100]
+//   npm run photos:localize [-- --concurrency 1] [--limit 100]
 const fs = require('fs');
 const path = require('path');
 const { db, DATA_DIR } = require('./db');
@@ -30,7 +30,12 @@ const { processImage, removeImage } = require('./lib/images');
 
 const args = process.argv.slice(2);
 const opt = (name, def) => { const i = args.indexOf('--' + name); return i >= 0 ? args[i + 1] : def; };
-const CONC = Number(opt('concurrency', 2));
+const CONC = Number(opt('concurrency', 1));
+// It shares a small server (512 MB) with the site: one photo at a time takes about 180 MB, two with the default
+// settings of sharp took over 400. Start it with MALLOC_ARENA_MAX=2 as well (entrypoint.sh, rg-sync.js).
+const sharp = require('sharp');
+sharp.concurrency(1);
+sharp.cache(false);
 const LIMIT = Number(opt('limit', 0)) || -1;
 
 async function fetchBuf(url, tries = 3) {
