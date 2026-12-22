@@ -690,3 +690,10 @@ details.setup-step .st:before{display:none}
 .tb-lang form button b{width:24px;font-weight:600;color:var(--muted)}
 .tb-lang form button:hover,.tb-lang form button.on{background:var(--bg)}.tb-lang form button.on b{color:var(--acc)}
 @media(max-width:700px){.tb-lang summary{padding:0 7px}.tb-lang summary svg,.tb .tb-crm .t{display:none}.tb .tb-crm{padding:0 10px}}
+
+/* ---- Basic / Pro switch (src/lib/admin-mode.js): top bar on wide screens, account menu everywhere ---- */
+.tb-mode{flex:none;margin:0 4px 0 0;border-radius:19px;padding:3px}
+.tb-mode button{height:32px;padding:0 13px;border-radius:16px;font-size:13px;font-weight:500}
+@media(max-width:1200px){.tb-r .kbd{width:38px;padding:0;justify-content:center}.tb-r .kbd span,.tb-r .kbd kbd,.tb-r .tb-site .t{display:none}}
+@media(max-width:960px){.tb-mode{display:none}}
+@media(max-width:700px){body[data-ui-mode=basic] .sb nav a{flex:1;min-width:0}}
