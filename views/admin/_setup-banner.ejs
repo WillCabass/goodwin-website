@@ -1,4 +1,4 @@
-<script>document.documentElement.dataset.hl = localStorage.getItem('hl') || ((navigator.language || '').toLowerCase().startsWith('ru') ? 'ru' : 'en');</script>
+<script>(function(){var u='<%= typeof uiLang !== 'undefined' && uiLang || 'en' %>';document.documentElement.dataset.hl=u==='ru'?(localStorage.getItem('hl-ru')||'ru'):(localStorage.getItem('hl')||((navigator.language||'').toLowerCase().indexOf('ru')===0?'ru':'en'));})();</script>
 <% if (typeof setup !== 'undefined' && setup && setup.done < setup.total) { %>
 <a class="setup-banner" href="/admin/setup">🚀 <span><b><span class="hl-en">Finish setting up the site</span><span class="hl-ru">Завершите настройку сайта</span></b> — <%= setup.done %> / <%= setup.total %></span>
   <span class="bar"><i style="width:<%= Math.round(setup.done / setup.total * 100) %>%"></i></span><span class="hl-en">Continue →</span><span class="hl-ru">Продолжить →</span></a>

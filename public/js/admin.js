@@ -175,7 +175,7 @@
   mark();
   document.addEventListener('click', e => {
     const hl = e.target.closest('button[data-hl]');
-    if (hl) { e.preventDefault(); root.dataset.hl = hl.dataset.hl; localStorage.setItem('hl', hl.dataset.hl); mark(); return; }
+    if (hl) { e.preventDefault(); root.dataset.hl = hl.dataset.hl; localStorage.setItem(root.lang === 'ru' ? 'hl-ru' : 'hl', hl.dataset.hl); mark(); return; }
     const cf = e.target.closest('[data-copy-from]');
     if (cf) { const src = document.querySelector(cf.dataset.copyFrom); if (src) { const fb = () => { src.select(); document.execCommand('copy'); }; if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(src.value).catch(fb); else fb(); const t = cf.textContent; cf.textContent = '✓ Copied'; setTimeout(() => cf.textContent = t, 1500); } return; }
     const sd = e.target.closest('[data-send]');
