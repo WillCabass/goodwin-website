@@ -6,7 +6,7 @@
   <div class="w">
     <div class="crumbs"><a href="<%= u('/') %>"><%= t.home %></a><%- icon('right') %><a href="<%= u('/agents') %>"><%= R ? 'Агенты' : 'Agents' %></a><%- icon('right') %><%= a.name %></div>
     <div class="ag-hero">
-      <img src="<%= img(a.photo) %>" alt="<%= a.name %>">
+      <%- include('partials/avatar', { p: a, big: true }) %>
       <div>
         <h1 class="h1"><%= seo.h1 || a.name %></h1>
         <p class="lead" style="margin:6px 0 12px"><%= ((a['title_' + lang] || a.title_en)) || (R ? 'Агент по недвижимости' : 'Property agent') %> · <%= settings.company_name %></p>

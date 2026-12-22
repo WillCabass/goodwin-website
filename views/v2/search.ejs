@@ -49,7 +49,7 @@
   if (query.poly) chips.push([R ? 'Область на карте' : 'Area drawn on map', qs({ poly: '', page: '', mv: '' }) || '?']);
 %>
 <form method="get" action="<%= baseSearchPath %>" data-filters class="fbar-wrap"><% if (query.poly) { %><input type="hidden" name="poly" value="<%= query.poly %>"><% } %>
-  <div class="w fbar">
+  <div class="w fbar" data-hscroll>
     <% if (!seoType && !collection) { %>
     <div class="fdd" data-dd><button type="button" class="fb <%= arr('type').length ? 'on' : '' %>" data-dd-btn><%= typeLbl %> <%- icon('chev') %></button>
       <div class="fpan" data-dd-pan><div class="fpan-h"><b><%= t.type %></b><button type="button" data-dd-close aria-label="Close"><%- icon('x') %></button></div>
@@ -75,7 +75,7 @@
       <div class="fpan" data-dd-pan><div class="fpan-h"><b><%= t.beds %></b><button type="button" data-dd-close aria-label="Close"><%- icon('x') %></button></div>
         <div class="tog big"><% for (const b of [0,1,2,3,4]) { %><label><input type="checkbox" name="beds" value="<%= b %>" <%= has('beds',b)?'checked':'' %>><span><%= b===0 ? t.studio : b + (b===4?'+':'') %></span></label><% } %></div>
         <div class="fpan-f"><button type="button" class="lnk" data-dd-clear><%= t.reset %></button><button class="btn btn-c sm"><%= t.show_results %></button></div></div></div>
-    <div class="fdd" data-dd><button type="button" class="fb <%= moreN ? 'on' : '' %>" data-dd-btn><%- icon('filter') %> <%= R ? 'Ещё' : 'More' %><% if (moreN) { %> <em><%= moreN %></em><% } %></button>
+    <div class="fdd fdd-more" data-dd><button type="button" class="fb <%= moreN ? 'on' : '' %>" data-dd-btn aria-label="<%= t.more_filters %>"><%- icon('filter') %> <span><%= R ? 'Ещё' : 'More' %></span><% if (moreN) { %> <em><%= moreN %></em><% } %></button>
       <div class="fpan wide" data-dd-pan><div class="fpan-h"><b><%= t.more_filters %></b><button type="button" data-dd-close aria-label="Close"><%- icon('x') %></button></div>
         <h5><%= t.ownership %></h5><div class="tog"><% for (const k of ['foreign','thai','company','leasehold']) { %><label><input type="checkbox" name="ownership" value="<%= k %>" <%= has('ownership',k)?'checked':'' %>><span><%= d('ownership', k) %></span></label><% } %></div>
         <h5><%= t.view %></h5><div class="tog"><% for (const k of ['sea','city','pool','garden','mountain']) { %><label><input type="checkbox" name="view" value="<%= k %>" <%= has('view',k)?'checked':'' %>><span><%= d('view', k) %></span></label><% } %></div>
@@ -101,7 +101,8 @@
     </div>
     <% if (alertChannels.email || alertChannels.telegram || alertChannels.line) { %><div class="al-strip"><p><%- icon('bell') %> <%= R ? 'Получайте новые объекты по этому поиску первыми' : 'Be the first to see new listings for this search' %> <span class="muted small">(<%= ['email', 'telegram', 'line'].filter(k => alertChannels[k]).map(k => k === 'email' ? 'Email' : k === 'line' ? 'LINE' : 'Telegram').join(' · ') %>)</span></p><button type="button" class="btn btn-t sm al-btn" data-alert-open><%= R ? 'Подписаться' : 'Get alerts' %></button></div><% } %>
     <div class="map-wrap"><div id="map" class="map" hidden data-api="/api/map<%= qs({deal, type: seoType || query.type, area: area ? area.slug : query.area, collection, lang, page: "", sort: "", mv: ""}) %>" data-prefix="<%= u('/property/') %>" data-poly="<%= query.poly || '' %>" data-open="<%= query.mv ? 1 : '' %>"
-      data-l-draw="<%= R ? 'Нарисовать область' : 'Draw area' %>" data-l-hint="<%= R ? 'Обведите район пальцем или мышью' : 'Circle the area with your finger or mouse' %>" data-l-clear="<%= R ? 'Убрать область' : 'Clear area' %>" data-l-cancel="<%= R ? 'Отмена' : 'Cancel' %>"></div></div>
+      data-l-from="<%= tr('from %', 'от %', 'เริ่ม %') %>" data-l-ask="<%= tr('Ask', 'По запросу', 'สอบถาม') %>" data-l-studio="<%= t.studio %>" data-l-br="<%= tr('BR', 'сп.', 'นอน') %>" data-l-units="<%= tr('listings', 'объектов', 'รายการ') %>" data-l-here="<%= tr('In this building', 'В этом доме', 'ในอาคารนี้') %>"
+      data-l-draw="<%= tr('Draw area', 'Нарисовать область', 'วาดพื้นที่') %>" data-l-hint="<%= tr('Circle the area with your finger or mouse', 'Обведите район пальцем или мышью', 'วงพื้นที่ด้วยนิ้วหรือเมาส์') %>" data-l-clear="<%= tr('Clear area', 'Убрать область', 'ล้างพื้นที่') %>" data-l-cancel="<%= tr('Cancel', 'Отмена', 'ยกเลิก') %>"></div></div>
     <% if (result.rows.length) { %>
     <div class="grid g3" id="list"><%- include('partials/cards', { rows: result.rows, eager: 3 }) %></div>
     <% } else { %>

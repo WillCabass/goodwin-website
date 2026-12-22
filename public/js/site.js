@@ -149,6 +149,21 @@
       sel.innerHTML = first + list.map(p => `<option value="${p}">≤ ${fmt(p)}${deal === 'rent' ? L3('/mo', '/мес', '/เดือน') : ''}</option>`).join('');
     };
     f.addEventListener('change', e => { if (e.target.name === '_deal') sync(); });
+    f.addEventListener('submit', async e => {
+      // words typed in the same form: the server turns them into filters and adds the picked ones
+      const ask = f.querySelector('.ask input'), q = ask && ask.value.trim();
+      if (!q) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (f.classList.contains('busy')) return;
+      f.classList.add('busy');
+      const v = n => (f.elements[n] ? f.elements[n].value : '');
+      try {
+        const r = await fetch('/api/ai-search', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q, lang: LANG, base: { deal: v('_deal'), type: v('type'), area: v('area'), pmax: v('pmax') } }) });
+        const j = await r.json();
+        if (window.gtag) gtag('event', 'search', { search_term: q });
+        location.href = j.url || f.action;
+      } catch { f.classList.remove('busy'); ask.disabled = true; f.requestSubmit(); ask.disabled = false; }
+    });
     f.addEventListener('submit', () => { $$('select,input', f).forEach(i => { if (!i.value || i.name === '_deal') i.disabled = true; }); });
     sync();
   });
@@ -161,6 +176,12 @@
     if (window.L) return resolve(window.L);
     const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/vendor/leaflet/leaflet.css'; document.head.appendChild(css);
     const s = document.createElement('script'); s.src = '/vendor/leaflet/leaflet.js'; s.onload = () => resolve(window.L); s.onerror = reject; document.head.appendChild(s);
+  }));
+
+  // Leaflet.markercluster: only for the search map
+  const loadCluster = () => loadLeaflet().then(() => new Promise(resolve => {
+    if (window.L.MarkerClusterGroup) return resolve();
+    const s = document.createElement('script'); s.src = '/vendor/markercluster/leaflet.markercluster-global.js'; s.onload = s.onerror = () => resolve(); document.head.appendChild(s);
   }));
 
   // ---- map view on search page (+ "Draw area": ?poly=lat,lng;… filters the whole search) ----
@@ -179,16 +200,49 @@
     }
     fetch(D.api).then(r => r.json()).then(items => {
       const pts = [];
-      items.forEach(it => {
-        const p = it.price_sale || it.price_rent;
-        const label = p >= 1e6 ? '฿' + (p / 1e6).toFixed(1) + 'M' : '฿' + Math.round(p / 1e3) + 'K';
-        const icon = L.divIcon({ className: '', html: `<span class="map-pin">${label}</span>`, iconSize: null });
-        const img = it.cover ? (/^(\/|https?:)/.test(it.cover) ? it.cover.replace(/^(https:\/\/sites-img\.nestopa\.com\/[^?]+)\?.*$/, '$1?w=480&q=75') : `/uploads/${it.cover}-sm.webp`) : '/img/placeholder.svg';
-        L.marker([it.lat, it.lng], { icon }).addTo(map).bindPopup(`<a class="map-pop" href="${D.prefix}${it.slug}"><img src="${img}" alt=""><b>${label}</b><br>${it.title.replace(/</g, '&lt;')}<br><small>${it.ref} · ${it.beds} BR · ${it.size || ''} m²</small></a>`);
-        pts.push([it.lat, it.lng]);
+      const esc = x => String(x == null ? '' : x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+      const short = p => p >= 1e6 ? '฿' + (p / 1e6).toFixed(1) + 'M' : '฿' + Math.round(p / 1e3) + 'K';
+      const rent = /[?&]deal=rent/.test(D.api);
+      const priceOf = it => (rent ? it.price_rent || it.price_sale : it.price_sale || it.price_rent) || 0;
+      const label = it => (priceOf(it) ? short(priceOf(it)) : D.lAsk);
+      const cover = it => esc(it.cover ? (/^(\/|https?:)/.test(it.cover) ? it.cover.replace(/^(https:\/\/sites-img\.nestopa\.com\/[^?]+)\?.*$/, '$1?w=480&q=75') : `/uploads/${it.cover}-sm.webp`) : '/img/placeholder.svg');
+      const facts = it => [it.ref, it.beds === 0 ? D.lStudio : it.beds ? it.beds + ' ' + D.lBr : '', it.size ? it.size + ' m²' : ''].filter(Boolean).map(esc).join(' · ');
+      const from = list => { const ps = list.map(priceOf).filter(Boolean); return ps.length ? D.lFrom.replace('%', short(Math.min(...ps))) : ''; };
+      // all units of one building sit on the same point: zooming can't separate them, so they open as a list
+      const sameSpot = c => { const b = c.getBounds(); return b.getSouthWest().distanceTo(b.getNorthEast()) < 30; };
+      const unitsOf = c => c.getAllChildMarkers().map(m => m.options.it);
+      const listHtml = list => {
+        const names = [...new Set(list.map(x => x.project).filter(Boolean))];
+        return `<div class="map-list"><b>${esc(names.length === 1 ? names[0] : D.lHere)} · ${list.length}</b><div>${list.slice().sort((x, y) => priceOf(x) - priceOf(y)).map(it => `<a href="${D.prefix}${esc(it.slug)}"><img src="${cover(it)}" alt="" loading="lazy"><span><b>${label(it)}</b><small>${facts(it)}</small></span></a>`).join('')}</div></div>`;
+      };
+      const layer = L.MarkerClusterGroup ? new L.MarkerClusterGroup({
+        maxClusterRadius: z => (z < 14 ? 80 : 90), showCoverageOnHover: false,
+        clusterLabel: c => c.getChildCount() + ' ' + D.lUnits,
+        iconCreateFunction: c => {
+          const n = c.getChildCount();
+          if (sameSpot(c)) return L.divIcon({ className: '', html: `<span class="map-pin many"><i>${n}</i>${esc(from(unitsOf(c)))}</span>`, iconSize: null });
+          const size = n < 10 ? 40 : n < 50 ? 48 : n < 200 ? 56 : 64;
+          return L.divIcon({ className: '', html: `<span class="map-cl" style="width:${size}px;height:${size}px">${n}</span>`, iconSize: [size, size] });
+        },
+      }) : L.layerGroup();
+      if (L.MarkerClusterGroup) layer.on('clusterclick', e => {
+        if (!drawing && !sameSpot(e.layer)) return; // default: zoom in until the group splits
+        e.originalEvent.preventDefault();
+        if (!drawing) L.popup({ maxWidth: 280, minWidth: 240 }).setLatLng(e.layer.getLatLng()).setContent(listHtml(unitsOf(e.layer))).openOn(map);
       });
+      const markers = items.map(it => {
+        const icon = L.divIcon({ className: '', html: `<span class="map-pin">${label(it)}</span>`, iconSize: null });
+        pts.push([it.lat, it.lng]);
+        return L.marker([it.lat, it.lng], { icon, it, title: it.title }).bindPopup(() => `<a class="map-pop" href="${D.prefix}${esc(it.slug)}"><img src="${cover(it)}" alt=""><b>${label(it)}</b><br>${esc(it.title)}<br><small>${facts(it)}</small></a>`);
+      });
+      if (layer.addLayers) layer.addLayers(markers); else markers.forEach(m => layer.addLayer(m));
+      layer.addTo(map);
       if (shape) map.fitBounds(shape.getBounds(), { padding: [20, 20] });
-      else if (pts.length) map.fitBounds(pts, { padding: [30, 30], maxZoom: 15 });
+      else if (pts.length > 40) { // ignore the few far-away listings, or the whole coast shrinks to a couple of dots
+        const cut = i => { const v = pts.map(p => p[i]).sort((x, y) => x - y), k = Math.floor(v.length * .04); return [v[k], v[v.length - 1 - k]]; };
+        const [la, ln] = [cut(0), cut(1)];
+        map.fitBounds([[la[0], ln[0]], [la[1], ln[1]]], { paddingTopLeft: [30, 70], paddingBottomRight: [30, 30], maxZoom: 15 }); // top: room for the Draw button
+      } else if (pts.length) map.fitBounds(pts, { paddingTopLeft: [30, 70], paddingBottomRight: [30, 30], maxZoom: 15 });
     });
     // draw control
     const bar = document.createElement('div');
@@ -222,7 +276,7 @@
     mapEl.addEventListener('mousedown', start); mapEl.addEventListener('mousemove', move); window.addEventListener('mouseup', end);
     mapEl.addEventListener('touchstart', start, { passive: false }); mapEl.addEventListener('touchmove', move, { passive: false }); mapEl.addEventListener('touchend', end);
   };
-  const showMap = () => loadLeaflet().then(openMap).catch(() => {});
+  const showMap = () => loadCluster().then(openMap).catch(() => {});
   $$('[data-view]').forEach(b => b.addEventListener('click', () => {
     $$('[data-view]').forEach(x => x.classList.toggle('on', x === b));
     const isMap = b.dataset.view === 'map';

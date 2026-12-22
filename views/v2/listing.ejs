@@ -132,7 +132,7 @@
 
     <aside>
       <div class="panel sticky">
-        <% if (agent) { %><div class="agent"><img src="<%= img(agent.photo) %>" alt="<%= agent.name %>"><div><small><%= t.agent %></small><% if (agent.profile) { %><a href="<%= u('/agents/' + agent.profile) %>"><b><%= agent.name %></b></a><% } else { %><b><%= agent.name %></b><% } %><br><span class="on"><%= agent.languages || (R ? 'на связи' : 'online') %></span></div></div><% } %>
+        <% if (agent) { %><div class="agent"><%- include('partials/avatar', { p: agent }) %><div><small><%= t.agent %></small><% if (agent.profile) { %><a href="<%= u('/agents/' + agent.profile) %>"><b><%= agent.name %></b></a><% } else { %><b><%= agent.name %></b><% } %><br><span class="on"><%= agent.languages || (R ? 'на связи' : 'online') %></span></div></div><% } %>
         <div class="c-btns">
           <a class="btn btn-w sheen" href="https://wa.me/<%= (agent && agent.whatsapp) || settings.whatsapp %>?text=<%= waText %>" target="_blank" rel="noopener" data-track="whatsapp"><%- icon('chat') %> WhatsApp</a>
           <a class="btn btn-l" href="https://line.me/R/ti/p/<%= encodeURIComponent((agent && agent.line_id) || settings.line_id) %>" target="_blank" rel="noopener" data-track="line">LINE</a>

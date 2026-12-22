@@ -4524,5 +4524,16 @@
 "Small · 12% of the photo": "Маленький · 12% фото",
 "Medium · 16%": "Средний · 16%",
 "Large · 20%": "Крупный · 20%",
-"Text, Thai": "Текст, тайский"
+"Text, Thai": "Текст, тайский",
+"Remove photo": "Удалить фото",
+"The site will show initials instead.": "На сайте вместо фото будут инициалы.",
+"Replace photo": "Заменить фото",
+"Portrait or square, at least 800 px, face in the middle. Shown on the agent page, About and next to their listings. Without a photo the site shows initials.": "Портрет или квадрат, от 800 px, лицо по центру. Видно на странице агента, в «О компании» и рядом с его объектами. Без фото сайт покажет инициалы.",
+"Fix # listing where the text contradicts the card": "Исправьте расхождение текста и карточки: # [объект|объекта|объектов]",
+"Fix # listings where the text contradicts the card": "Исправьте расхождение текста и карточки: # [объект|объекта|объектов]",
+"Could not read this photo. Use a JPG, PNG or WebP file.": "Не удалось прочитать фото. Нужен файл JPG, PNG или WebP.",
+"# chat(s) connected": "Подключено чатов: #",
+"Listings on the site (published and reserved) that lose leads because something is missing or contradicts the text. Open a listing, fix it, press Save: it disappears from this list.": "Объекты на сайте (опубликованные и забронированные), которые теряют заявки: чего-то не хватает или данные расходятся с текстом. Откройте объект, исправьте и нажмите «Сохранить»: он исчезнет из списка.",
+"Privacy policy": "Политика конфиденциальности",
+"The page": "Страница"
 }

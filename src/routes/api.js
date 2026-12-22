@@ -31,9 +31,9 @@ router.post('/ai-search', async (req, res) => {
   const now = Date.now(), hits = (aiHits.get(req.ip) || []).filter(t => now - t < 10 * 60e3);
   const b = req.body || {}, lang = ['en', 'ru', 'th'].includes(b.lang) ? b.lang : 'en';
   const AS = require('../lib/ai-search');
-  if (hits.length >= 20) { const f = AS.rules(b.q); return res.json({ ok: true, url: AS.toUrl(f, lang), how: 'rules' }); } // over the limit: no Claude call
+  if (hits.length >= 20) { const f = { ...AS.base(b.base), ...AS.rules(b.q, AS.base(b.base)) }; return res.json({ ok: true, url: AS.toUrl(f, lang), how: 'rules' }); } // over the limit: no Claude call
   hits.push(now); aiHits.set(req.ip, hits);
-  try { const r = await AS.parse(b.q, lang); res.json({ ok: true, ...r }); }
+  try { const r = await AS.parse(b.q, lang, AS.base(b.base)); res.json({ ok: true, ...r }); }
   catch (e) { res.status(500).json({ ok: false }); }
 });
 
@@ -117,12 +117,12 @@ router.post('/ev', (req, res) => {
 
 // Markers for the map view (same filters as the search page)
 router.get('/map', (req, res) => {
-  const r = search({ ...req.query, per: 200 });
+  const r = search({ ...req.query, page: 1, per: 3000 }, { maxPer: 3000 }); // every result: the map groups them into clusters
   const lang = LANGS.includes(req.query.lang) ? req.query.lang : 'en';
   res.json(r.rows.filter(x => x.lat && x.lng).map(x => ({
     id: x.id, lat: x.lat, lng: x.lng, slug: x.slug, ref: x.ref,
     title: cardTitle(x, lang), price_sale: x.price_sale, price_rent: x.price_rent, deal: x.deal,
-    beds: x.bedrooms, size: x.area_sqm, cover: x.cover,
+    beds: x.bedrooms, size: x.area_sqm, cover: x.cover, project: x.project_name,
   })));
 });
 

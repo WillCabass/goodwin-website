@@ -23,8 +23,17 @@ async function processImage(buffer, prefix = 'img', opts = {}) {
   return id;
 }
 
+// People: the small size is a square cut around the most prominent part, usually the face (cards, lists), the large one keeps the whole photo.
+async function processAvatar(buffer) {
+  const id = `u-${Date.now().toString(36)}-${crypto.randomBytes(4).toString('hex')}`;
+  const img = sharp(buffer, { failOn: 'none' }).rotate();
+  await img.clone().resize({ width: 1000, height: 1250, fit: 'inside', withoutEnlargement: true }).webp({ quality: 82 }).toFile(path.join(UPLOAD_DIR, id + '-lg.webp'));
+  await img.clone().resize({ width: 400, height: 400, fit: 'cover', position: sharp.strategy.attention }).webp({ quality: 80 }).toFile(path.join(UPLOAD_DIR, id + '-sm.webp'));
+  return id;
+}
+
 function removeImage(id) {
-  if (!id || id.startsWith('demo-')) return; // shared demo images
+  if (!id || id.startsWith('demo-') || id.startsWith('/')) return; // shared demo images
   for (const s of ['lg', 'sm']) {
     const f = path.join(UPLOAD_DIR, `${id}-${s}.webp`);
     if (fs.existsSync(f)) fs.unlinkSync(f);
@@ -59,4 +68,4 @@ function srcset(id, kind) {
   return `${src(id, 'sm')} 640w, ${src(id, 'lg')} 1600w`;
 }
 
-module.exports = { processImage, removeImage, src, srcset, UPLOAD_DIR };
+module.exports = { processImage, processAvatar, removeImage, src, srcset, UPLOAD_DIR };
