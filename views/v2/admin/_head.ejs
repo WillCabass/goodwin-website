@@ -3,28 +3,33 @@
 <script>(function(){var t=localStorage.getItem('gw_theme')||'light';if(t==='auto')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;})();</script>
 <%- fontsHead('en') %>
 <link rel="stylesheet" href="<%= asset('/css/v2-admin.css') %>"><link rel="stylesheet" href="<%= asset('/css/nrf.css') %>"><link rel="stylesheet" href="<%= asset('/css/admin-tour.css') %>"><%- brandCss('admin') %><link rel="icon" href="<%= brand.favicon %>" type="image/png"></head>
-<% const CAN = k => typeof can === 'function' ? can(k) : me.role === 'admin';
-   // Menu: src/lib/admin-nav.js. Follows the person's rights (Admin → Users → Roles & rights)
-   const NAV = adminNav.menu(perms, path), GROUP = NAV.open && NAV.open.items.length > 1 ? NAV.open : null; %>
-<body<%- GROUP ? ' class="has-gn"' : '' %>>
+<body>
+<% const sec = typeof section !== 'undefined' ? section : (title === 'Dashboard' ? 'dash' : /listing|GW-|— edit/i.test(title) ? 'listings' : /project/i.test(title) || (typeof p !== 'undefined') ? 'projects' : title === 'Areas' ? 'areas' : title === 'SEO' ? 'seo' : title === 'Leads' ? 'leads' : /^(Team|Users|Roles)/.test(title) || /sign-in/i.test(title) ? 'team' : title === 'Analytics' ? 'analytics' : title === 'Marketing' ? 'marketing' : title === 'Integrations' ? 'integrations' : title === 'Settings' ? 'settings' : '');
+   const CAN = k => k === 'buyers' ? (typeof perms === 'undefined' || perms.leads === 'all') : typeof can === 'function' ? can(k) : me.role === 'admin';
+   // Menu follows the person's rights (Admin → Users → Roles & rights)
+   const NAV = [['dash','/admin','nav-dash','Dashboard'],['listings','/admin/listings','nav-listings','Listings','listings'],['projects','/admin/projects','nav-projects','Projects','catalog'],['areas','/admin/areas','nav-areas','Areas','catalog'],['seo','/admin/seo','nav-seo','SEO','seo'],['leads','/admin/leads','nav-crm','CRM','leads'],['buyers','/admin/buyers','nav-buyers','Buyers','buyers'],
+     ['team','/admin/users','nav-users','Users','team'],['analytics','/admin/analytics','nav-analytics','Analytics','analytics'],['marketing','/admin/marketing','nav-marketing','Marketing','marketing'],['ai','/admin/ai','nav-ai','AI','ai'],['integrations','/admin/integrations','nav-integrations','Integrations'],['settings','/admin/settings','nav-settings','Settings','settings']].filter(n => !n[4] || CAN(n[4])); %>
 <aside class="sb" aria-label="Main menu">
   <a class="sb-logo" href="/admin" title="Dashboard"><img src="<%= brand.icon %>" alt="<%= brand.short %>"></a>
   <nav>
-    <% for (const g of NAV.groups) { %><a href="<%= g.href %>" data-k="<%= g.key %>" data-items="<%= g.items.map(i => i.key).join(' ') %>" class="<%= g.on ? 'on' : '' %><%= g.key === 'settings' ? ' sb-end' : '' %>" title="<%= g.label %>"><%- icon(g.icon) %><span class="t"><%= g.label %></span><% if (g.key === 'leads' && newLeads) { %><span class="badge"><%= newLeads %></span><% } %></a><% } %>
+    <% for (const [k, href, ic, label] of NAV) { %><a href="<%= href %>" data-k="<%= k %>" class="<%= sec === k ? 'on' : '' %><%= k === 'settings' ? ' sb-end' : '' %>" title="<%= label %>"><%- icon(ic) %><span class="t"><%= label %></span><% if (k === 'leads' && newLeads) { %><span class="badge"><%= newLeads %></span><% } %></a><% } %>
   </nav>
 </aside>
 <header class="tb">
   <a class="brand" href="/admin"><img src="<%= brand.logoDark %>" alt="<%= brand.short %>"><small>CMS</small></a>
-  <% if (GROUP) { %><nav class="gn" aria-label="<%= GROUP.label %>"><% for (const i of GROUP.items) { %><a href="<%= i.href %>" data-s="<%= i.key %>"<%- i.on ? ' class="on" aria-current="page"' : '' %>><%= i.label %></a><% } %></nav><% } %>
   <div class="tb-r">
     <button type="button" class="kbd" data-pal><%- icon('search') %><span>Search</span><kbd>⌘K</kbd></button>
+    <% if (CAN('leads')) { %><a class="btn sm tb-crm" href="/crm" title="Open the CRM: pipeline, lead cards, tasks, chats"><%- icon('nav-crm') %><span class="t">CRM</span></a><% } %>
     <a class="btn acc sm" href="/admin/listings/new"><%- icon('plus') %><span class="t">Listing</span></a>
     <% if ((typeof view !== 'undefined' && adminHelp[view]) || (typeof help !== 'undefined' && help)) { %><button type="button" class="icb hq" data-help-toggle title="How this page works" aria-label="How this page works">?</button><% } %>
+    <button type="button" class="icb" data-theme-toggle title="Light / dark"><%- icon('moon') %></button>
     <a class="icb" href="/" target="_blank" title="Open website"><%- icon('external') %></a>
+    <a class="icb <%= sec === 'security' ? 'on' : '' %>" href="/admin/security" title="Security: password, email, two-step sign-in"><%- icon('shield') %></a>
     <div class="me" data-me>
       <button type="button" class="ava" data-me-btn title="<%= me.name %>" aria-haspopup="true"><%= (me.name || '?').split(' ').map(x => x[0]).join('').slice(0,2).toUpperCase() %></button>
       <div class="me-menu" data-me-menu hidden>
         <div class="me-h"><b><%= me.name %></b><span><%= me.email %> · <%= typeof roleName !== 'undefined' ? roleName : me.role %></span></div>
+        <% if (CAN('settings')) { %><a href="/admin/settings#general"><%- icon('settings') %> General settings</a><a href="/admin/languages"><%- icon('globe') %> Languages</a><% } %>
         <% if (CAN('team')) { %><a href="/admin/users?edit=<%= me.id %>"><%- icon('users') %> My profile</a><% } %>
         <a href="/admin/security"><%- icon('shield') %> Security · password & 2FA</a>
         <form class="me-row" method="post" action="/admin/lang"><span>Language</span><span class="me-seg"><% for (const l of (locals.ADMIN_LANGS || ['en'])) { %><button name="lang" value="<%= l %>" class="<%= locals.uiLang === l ? 'on' : '' %>" title="<%= LANG_META[l].native %>" translate="no"><%= l.toUpperCase() %></button><% } %></span></form>

@@ -81,7 +81,7 @@
   }
 
   // ---------- which steps can be shown to this person ----------
-  const navLink = k => $(`.sb a[data-items~="${k}"]`);
+  const navLink = k => $(`.sb a[data-k="${k}"]`);
   const visible = el => { if (!el) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden'; };
   const findTarget = st => {
     if (!st.target) return null;

@@ -328,11 +328,10 @@ const UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_c
 
 // ---------- admin tools ----------
 const ADMIN_MAP = `CMS SCREENS (links you can give)
-Menu groups: Dashboard; Listings (listings, projects, areas); CRM (pipeline, reports, buyers, CRM settings); Marketing (posts & feeds, SEO, analytics); AI; Settings (general, users, integrations, languages)
 /admin — dashboard · /admin/setup — setup checklist · /admin/listings (new: /admin/listings/new, edit: /admin/listings/<id>) · /admin/projects · /admin/areas
-/crm — the CRM: pipeline, /crm/tasks, /crm/chats, /crm/calendar · /admin/leads — table of all leads, CSV export · /admin/crm/report, /admin/crm/deals — reports · /admin/crm/integrations — Kommo, webhooks · /admin/crm/telegram — lead alerts · /admin/buyers — saved searches · /admin/seo — SEO pages, /admin/seo/redirects, /admin/seo/audit, /admin/seo/settings, /admin/seo/gsc (Google Search Console)
+/admin/leads — requests from the site (kanban; CSV export) · /admin/seo — SEO pages, /admin/seo/redirects, /admin/seo/audit, /admin/seo/settings, /admin/seo/gsc (Google Search Console)
 /admin/ai — Claude API key & ✨ buttons · /admin/ai/bulk — bulk texts EN/RU/TH · /admin/ai/assistants — these AI bots · /admin/ai/chats — bot conversations · /admin/ai/mcp — Claude chat & MCP · /admin/ai/bots — third-party chat bots
-/admin/users — team · /admin/analytics — GA4/GTM/Meta/Metrika · /admin/integrations · /admin/languages · /admin/marketing — autoposting, ad feeds · /admin/settings — company, contacts, brand, currency rates · /admin/security (if present)`;
+/admin/users — team · /admin/analytics — GA4/GTM/Meta/Metrika · /admin/settings — company, contacts, currency rates, lead forwarding (Kommo webhook, Telegram) · /admin/security (if present)`;
 function adminSystem(s, c, user, write) {
   return `You are "${c.bot_admin_name}", the built-in AI assistant of the CMS (admin panel) of ${s.company_name || 'Goodwin Properties'}, a real estate agency in Pattaya. Site: English at /, Russian at /ru/. Prices are THB.
 You help the agency team: explain how to do things in the CMS step by step (simple words, the user is not technical), find listings and leads, check SEO, prepare texts${write ? ' and make changes' : ''}.
