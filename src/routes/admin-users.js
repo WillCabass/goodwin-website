@@ -4,7 +4,7 @@ const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const multer = require('multer');
 const { db, getSettings } = require('../db');
-const { processImage } = require('../lib/images');
+const { processAvatar, removeImage } = require('../lib/images');
 const { toInt } = require('../lib/util');
 const oauth = require('../lib/oauth');
 const perms = require('../lib/perms');
@@ -152,7 +152,9 @@ router.post('/users/save', upload.single('photo'), async (req, res) => {
   if (cur && cur.role === 'admin' && cur.active && (v.role !== 'admin' || !v.active) && !otherActiveAdmins(cur.id)) {
     flash(req, 'This is the only active administrator. Make someone else an administrator first.'); return back();
   }
-  if (req.file) v.photo = await processImage(req.file.buffer, 'u');
+  if (req.file) {
+    try { v.photo = await processAvatar(req.file.buffer); } catch { flash(req, 'Could not read this photo. Use a JPG, PNG or WebP file.'); return back(); }
+  } else if (cur && b.photo_remove) v.photo = null;
   if (b.password) {
     if (String(b.password).length < 8) { flash(req, 'The password needs at least 8 characters.'); return back(); }
     v.password_hash = bcrypt.hashSync(b.password, 10);
@@ -164,6 +166,7 @@ router.post('/users/save', upload.single('photo'), async (req, res) => {
       if (!v.password_hash) { flash(req, 'Set a password, or use “Invite by link” so the person sets it.'); return back(); }
       db.prepare(`INSERT INTO users (${Object.keys(v).join(',')}) VALUES (${Object.keys(v).map(k => '@' + k).join(',')})`).run(v);
     }
+    if (cur && cur.photo && 'photo' in v) removeImage(cur.photo);
     flash(req, 'Saved');
   } catch (e) { flash(req, /UNIQUE/.test(e.message) ? 'Someone with this email is already in Users.' : 'Error: ' + e.message); return back(); }
   res.redirect('/admin/users');

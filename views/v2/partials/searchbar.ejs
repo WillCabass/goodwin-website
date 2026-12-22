@@ -5,6 +5,7 @@
     <label><input type="radio" name="_deal" value="rent" <%= dealSel === 'rent' ? 'checked' : '' %>><span><%= t.rent %></span></label>
   </div>
   <div class="sbar-f">
+    <% if (sb.ask) { %><label class="fld ask"><%- icon('sparkle') %><input name="q" maxlength="300" autocomplete="off" placeholder="<%= tr('E.g. 2-bed sea view condo under 6M', 'Например: 2 спальни у моря до 6 млн', 'เช่น คอนโด 2 ห้องนอน วิวทะเล ไม่เกิน 6 ล้าน') %>" aria-label="<%= tr('Search in your own words', 'Поиск своими словами', 'ค้นหาด้วยคำพูดของคุณเอง') %>"></label><% } %>
     <label class="fld"><small><%= t.type %></small><select name="type"><option value=""><%= t.any %></option><% for (const k of TYPES) { %><option value="<%= k %>" <%= fx.type===k?'selected':'' %>><%= d('type', k) %></option><% } %></select></label>
     <label class="fld"><small><%= t.area %></small><select name="area"><option value=""><%= lang==='ru'?'Вся Паттайя':'All Pattaya' %></option><% for (const a of (sb.areas||[])) { %><option value="<%= a.slug %>" <%= fx.area===a.slug?'selected':'' %>><%= loc(a,'name') %></option><% } %></select></label>
     <label class="fld"><small><%= t.price %></small><select name="pmax" data-sale-prices="3000000,5000000,8000000,12000000,20000000,40000000" data-rent-prices="15000,25000,40000,60000,100000,200000"><option value=""><%= t.any %></option></select></label>

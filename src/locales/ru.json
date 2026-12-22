@@ -1,4 +1,8 @@
 {
+"Remove photo": "Удалить фото",
+"The site will show initials instead.": "На сайте вместо фото будут инициалы.",
+"Replace photo": "Заменить фото",
+"Portrait or square, at least 800 px, face in the middle. Shown on the agent page, About and next to their listings. Without a photo the site shows initials.": "Портрет или квадрат, от 800 px, лицо по центру. Видно на странице агента, в «О компании» и рядом с его объектами. Без фото сайт покажет инициалы.",
 "(by default only empty fields are filled)": "(по умолчанию заполняются только пустые поля)",
 "360° tour URL": "Ссылка на 360° тур",
 "A language that is on gets its own pages, a switch in the site header, hreflang tags and its own URLs in sitemap.xml. Listings without a text in that language show the English text.": "Включённый язык получает свои страницы, переключатель в шапке сайта, теги hreflang и свои адреса в sitemap.xml. Объекты без текста на этом языке показывают английский текст.",

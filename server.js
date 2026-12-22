@@ -59,6 +59,7 @@ app.use(express.static(PUBLIC_DIR, { maxAge: '1h', setHeaders: (res, file) => {
   if (res.req && res.req.query && res.req.query.v) res.set('Cache-Control', 'public, max-age=31536000, immutable');
   else if (/[\\/]fonts[\\/]/.test(file)) res.set('Cache-Control', 'public, max-age=2592000');
 } }));
+app.use('/vendor/markercluster', express.static(path.join(__dirname, 'node_modules', 'leaflet.markercluster', 'dist'), { maxAge: '30d' }));
 app.use('/vendor/leaflet', express.static(path.join(__dirname, 'node_modules', 'leaflet', 'dist'), { maxAge: '30d' }));
 app.use(session({
   secret: security.sessionSecret(DATA_DIR),

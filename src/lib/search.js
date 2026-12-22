@@ -107,7 +107,7 @@ const COLS = `
 
 function search(f = {}, opts = {}) {
   const { sql, params, priceCol } = buildWhere(f, opts);
-  const per = Math.min(toInt(f.per) || 24, 200);
+  const per = Math.min(toInt(f.per) || 24, opts.maxPer || 200);
   const page = Math.max(toInt(f.page) || 1, 1);
   const sortKey = SORTS[f.sort] ? f.sort : 'new';
   const order = (f.featuredFirst && sortKey === 'new' ? 'l.featured DESC, ' : '') + SORTS[sortKey];

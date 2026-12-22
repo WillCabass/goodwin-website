@@ -1,12 +1,23 @@
-<%# 404 "Vincent" page — same component as the Netrunners Tilda sites (goodwin.properties), texts for realgoodwin (resale + rent). Code: public/js/nr404.js, public/css/nr404.css %>
-<%- include('partials/head', { headExtra: '<link rel="stylesheet" href="' + asset('/css/nr404.css') + '">' }) %>
-<div class="nr404" id="nr404"></div>
-<noscript><section class="w center" style="padding:120px 0"><h1><%= lang==='ru'?'Страница не найдена или объект снят с продажи.':'Page not found or the property is no longer available.' %></h1><p><a href="<%= u('/') %>"><%= t.home %></a></p></section></noscript>
-<script>window.NR404=<%- JSON.stringify({
-  lang: lang === 'ru' ? 'ru' : 'en', theme: 'rg', home: u('/'), name: settings.company_name || 'Goodwin Properties',
-  links: lang === 'ru'
-    ? [['Купить', u('/buy')], ['Аренда', u('/rent')], ['Новостройки', u('/projects')], ['Связаться', u('/contact')]]
-    : [['Buy', u('/buy')], ['Rent', u('/rent')], ['New projects', u('/projects')], ['Contact us', u('/contact')]]
-}).replace(/</g, '\\u003c') %>;</script>
-<script src="<%= asset('/js/nr404.js') %>" defer></script>
+<%# 404: calm page in the site style. Quick ways back to the catalogue + search in your own words. %>
+<%- include('partials/head') %>
+<section class="phero nf">
+  <span class="glow a"></span><span class="gridbg"></span>
+  <div class="w">
+    <p class="kicker"><%= tr('Error 404', 'Ошибка 404', 'ข้อผิดพลาด 404') %></p>
+    <h1 class="h1"><%= tr('Page not found', 'Страница не найдена', 'ไม่พบหน้านี้') %></h1>
+    <p class="lead"><%= tr('The link may be out of date, or the property is no longer on the market. Tell us what you are looking for or open the catalogue.', 'Возможно, ссылка устарела или объект уже снят с продажи. Напишите, что вы ищете, или откройте каталог.', 'ลิงก์อาจหมดอายุ หรือทรัพย์นี้ไม่อยู่ในตลาดแล้ว บอกเราว่าคุณกำลังมองหาอะไร หรือเปิดดูรายการทั้งหมด') %></p>
+    <%- include('partials/ai-search', { aiqDark: true }) %>
+  </div>
+</section>
+<section class="sec tight"><div class="w">
+  <div class="nf-g">
+    <% for (const [href, ic, h, p] of [
+      ['/buy', 'key', t.buy, tr('Condos, houses and villas for sale', 'Кондо, дома и виллы на продажу', 'คอนโด บ้าน และวิลล่าสำหรับขาย')],
+      ['/rent', 'calendar', t.rent, tr('Long-term rentals in Pattaya', 'Долгосрочная аренда в Паттайе', 'เช่าระยะยาวในพัทยา')],
+      ['/projects', 'building', t.projects, tr('New developments and their units', 'Новостройки и объекты в них', 'โครงการใหม่และยูนิตในโครงการ')],
+      ['/contact', 'chat', t.contact, tr('Ask an agent to find it for you', 'Агент подберёт варианты за вас', 'ให้เอเจนต์ช่วยหาให้คุณ')],
+    ]) { %><a class="nf-c" href="<%= u(href) %>"><%- icon(ic) %><b><%= h %></b><span><%= p %></span></a><% } %>
+  </div>
+  <p class="center" style="margin-top:28px"><a class="link" href="<%= u('/') %>"><%= tr('Back to the home page', 'Вернуться на главную', 'กลับไปหน้าแรก') %></a></p>
+</div></section>
 <%- include('partials/foot', { ctaBg: '#fff' }) %>

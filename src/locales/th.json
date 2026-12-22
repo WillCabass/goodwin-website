@@ -1,4 +1,8 @@
 {
+"Remove photo": "ลบรูปภาพ",
+"The site will show initials instead.": "เว็บไซต์จะแสดงตัวย่อชื่อแทน",
+"Replace photo": "เปลี่ยนรูปภาพ",
+"Portrait or square, at least 800 px, face in the middle. Shown on the agent page, About and next to their listings. Without a photo the site shows initials.": "ภาพแนวตั้งหรือสี่เหลี่ยมจัตุรัส อย่างน้อย 800 px ใบหน้าอยู่กลางภาพ แสดงในหน้าเอเจนต์ หน้าเกี่ยวกับเรา และข้างทรัพย์ของเอเจนต์ หากไม่มีรูป เว็บไซต์จะแสดงตัวย่อชื่อ",
 "(by default only empty fields are filled)": "(ค่าเริ่มต้นจะกรอกเฉพาะช่องว่าง)",
 ", Pattaya": ", พัทยา",
 ", updated": ", อัปเดต",
