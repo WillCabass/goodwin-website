@@ -18,7 +18,7 @@ const DEF = {
   brand_short: 'Goodwin',                  // menu label "About <short>"
   cms_name: 'Goodwin CMS',
 };
-for (const k of ['about_lead_en', 'about_lead_ru', 'about_body_en', 'about_body_ru']) db.prepare("INSERT OR IGNORE INTO settings (key, value) VALUES (?, '')").run(k);
+for (const k of ['about_lead_en', 'about_lead_ru', 'about_body_en', 'about_body_ru', 'privacy_body_en', 'privacy_body_ru', 'privacy_body_th']) db.prepare("INSERT OR IGNORE INTO settings (key, value) VALUES (?, '')").run(k);
 for (const [k, v] of Object.entries(DEF)) db.prepare('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)').run(k, v);
 
 const hex = v => (/^#[0-9a-f]{6}$/i.test(String(v || '').trim()) ? String(v).trim() : null);

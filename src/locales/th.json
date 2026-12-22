@@ -967,5 +967,16 @@
 "Rent ฿100k+": "เช่า ฿100k+",
 "CRM App": "CRM App",
 "Pipeline, lead cards, tasks, chats and tags in a separate workspace": "ไปป์ไลน์ การ์ดลีด งาน แชท และแท็ก ในพื้นที่ทำงานแยก",
-"Open →": "เปิด →"
+"Open →": "เปิด →",
+"Text contradicts the card": "ข้อความไม่ตรงกับข้อมูลทรัพย์",
+"Compare and fix": "เปรียบเทียบและแก้ไข",
+"Field": "ช่องข้อมูล",
+"In the card": "ในข้อมูลทรัพย์",
+"In the text": "ในข้อความ",
+"Rent per month": "ค่าเช่าต่อเดือน",
+"Watermark on photos": "ลายน้ำบนรูปภาพ",
+"Add the watermark": "ใส่ลายน้ำ",
+"Visibility": "ความชัด",
+"Logo width": "ความกว้างโลโก้",
+"Text, Thai": "ข้อความภาษาไทย"
 }

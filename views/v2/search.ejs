@@ -4,7 +4,7 @@
   const R = lang === 'ru';
   const qs = (over) => { const p = new URLSearchParams(); for (const [k,v] of Object.entries({...query, ...over})) { if (v === undefined || v === null || v === '' || k === 'design') continue; (Array.isArray(v)?v:[v]).forEach(x => p.append(k, x)); } const s = p.toString(); return s ? '?' + s : ''; };
   const has = (k, v) => { const x = query[k]; return Array.isArray(x) ? x.includes(String(v)) : x === String(v); };
-  const from = (result.page - 1) * result.per + 1, to = Math.min(result.total, result.page * result.per);
+  const from = (result.page - 1) * result.per + 1, to = Math.min(result.cards, result.page * result.per);
   const priceSteps = [...new Set((deal === 'rent' ? [10000,15000,20000,30000,40000,50000,80000,150000,300000] : [1000000,2000000,3000000,5000000,6000000,8000000,12000000,20000000,40000000]).concat([query.pmin, query.pmax].filter(Boolean).map(Number)))].sort((a, b) => a - b);
 %>
 <section class="phero">
@@ -91,7 +91,7 @@
 <div class="w s-layout one">
   <section>
     <div class="res-bar">
-      <span class="n"><b><%= result.total %></b> <%= t.results %><% if (result.total) { %> · <%= t.showing %> <%= from %>–<%= to %><% } %></span>
+      <span class="n"><b><%= result.total %></b> <%= t.results %><% if (result.total) { %> · <%= t.showing %> <%= from %>–<%= to %><% if (result.cards < result.total) { %> <%= t.of %> <%= result.cards %> <span class="muted"><%= tr('(similar units are grouped)', '(похожие собраны вместе)', '(รวมยูนิตที่คล้ายกัน)') %></span><% } } %></span>
       <div class="res-tools">
         <div class="seg"><button type="button" class="<%= query.mv ? '' : 'on' %>" data-view="list"><%- icon('grid') %> <%= t.list %></button><button type="button" class="<%= query.mv ? 'on' : '' %>" data-view="map"><%- icon('map') %> <%= t.map %></button></div>
         <select class="sel" onchange="location.href=this.value" aria-label="Sort">
@@ -117,10 +117,16 @@
 
     <%- include('partials/market') %>
 
+    <%# one lead block at the end of the catalogue with one promise: a shortlist within 24 hours (footer CTA is off here) %>
     <div class="req r">
       <span class="glow a"></span>
-      <div><p class="kicker"><%= R ? 'Персональный подбор' : 'Personal search' %></p><h3 class="h2" style="font-size:clamp(26px,3vw,38px)"><%= t.lead_magnet %></h3><p class="lead"><%= R?'Подбор бесплатный. Отвечаем в WhatsApp, LINE или Telegram.':'Free service. We reply on WhatsApp, LINE or Telegram.' %></p></div>
-      <%- include('partials/lead-form', { leadOpts: { kind: 'request', email: false, message: h1 + (query.pmax ? ' ≤ ' + query.pmax : '') } }) %>
+      <div><p class="kicker"><%= tr('Free property search', 'Бесплатный подбор', 'ช่วยหาทรัพย์ฟรี') %></p><h3 class="h2" style="font-size:clamp(26px,3vw,38px)"><%= t.lead_magnet %></h3><p class="lead"><%= tr('Including options that are not on the site yet. Leave your phone or write to us:', 'В том числе варианты, которых ещё нет на сайте. Оставьте телефон или напишите нам:', 'รวมถึงทรัพย์ที่ยังไม่ได้ลงเว็บไซต์ ฝากเบอร์ไว้หรือทักหาเราได้เลย') %></p>
+        <div class="req-b">
+          <a class="btn btn-w sm" href="https://wa.me/<%= settings.whatsapp %>" target="_blank" rel="noopener" data-track="whatsapp"><%- icon('chat') %> WhatsApp</a>
+          <a class="btn btn-l sm" href="https://line.me/R/ti/p/<%= encodeURIComponent(settings.line_id) %>" target="_blank" rel="noopener" data-track="line">LINE</a>
+          <a class="btn btn-g sm" href="tel:<%= settings.phone.replace(/ /g, '') %>" data-track="call"><%- icon('phone') %> <%= settings.phone %></a>
+        </div></div>
+      <%- include('partials/lead-form', { leadOpts: { kind: 'request', email: false, promise: tr('We send a shortlist within 24 hours.', 'Пришлём подборку в течение 24 часов.', 'เราส่งรายการคัดสรรให้ภายใน 24 ชั่วโมง'), message: h1 + (query.pmax ? ' ≤ ' + query.pmax : '') } }) %>
     </div>
 
     <% if (seoText) { %><article class="seo"><%- seoText %></article><% } %>
@@ -128,4 +134,4 @@
   </section>
 </div>
 <%- include('partials/alert-modal') %>
-<%- include('partials/foot', { footExtra: footExtra + '<script src="' + asset('/js/buyers.js') + '" defer></script>' }) %>
+<%- include('partials/foot', { noCta: true, footExtra: footExtra + '<script src="' + asset('/js/buyers.js') + '" defer></script>' }) %>
