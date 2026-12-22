@@ -1,21 +1,16 @@
-/* "Powered by Netrunners" footer strip, same component as on netrunners.dev client sites */
-.nrf{--nrf-bg:#0B0B0E;--nrf-ink:#F2F1EC;--nrf-mute:rgba(242,241,236,.7);--nrf-line:rgba(255,255,255,.12);--nrf-box:#141418;--nrf-acc:#D7FF3A;--nrf-gw:#00A99D;background:var(--nrf-bg);color:var(--nrf-ink);font-family:'Manrope','Inter',system-ui,sans-serif;border-top:1px solid var(--nrf-line);-webkit-font-smoothing:antialiased}
-.nrf--light{--nrf-bg:transparent;--nrf-ink:#0B0B0E;--nrf-mute:rgba(11,11,14,.55);--nrf-line:rgba(0,0,0,.1);--nrf-box:#fff;--nrf-acc:#3530FF;--nrf-gw:#00786F}
-html[data-theme=dark] .nrf--light{--nrf-ink:#F2F1EC;--nrf-mute:rgba(242,241,236,.7);--nrf-line:rgba(255,255,255,.12);--nrf-box:#141418;--nrf-acc:#D7FF3A;--nrf-gw:#00A99D}
+/* Bottom line of every page: copyright and links on the left, a small "Powered by Netrunners" on the right */
+.nrf{--nrf-bg:#0B0B0E;--nrf-ink:#F2F1EC;--nrf-mute:rgba(242,241,236,.7);--nrf-line:rgba(255,255,255,.12);background:var(--nrf-bg);color:var(--nrf-mute);border-top:1px solid var(--nrf-line);font-size:13px;line-height:1.45}
+.nrf--light{--nrf-bg:transparent;--nrf-ink:#0B0B0E;--nrf-mute:rgba(11,11,14,.6);--nrf-line:rgba(0,0,0,.1)}
+html[data-theme=dark] .nrf--light{--nrf-ink:#F2F1EC;--nrf-mute:rgba(242,241,236,.7);--nrf-line:rgba(255,255,255,.12)}
 .nrf *{box-sizing:border-box;margin:0}
-.nrf-in{max-width:1320px;margin:0 auto;padding:26px 32px;display:flex;align-items:center;justify-content:space-between;gap:24px 48px;flex-wrap:wrap}
-.nrf-by{display:flex;align-items:center;gap:18px;color:inherit!important;text-decoration:none!important}
-.nrf-logo{font-family:'Inter',system-ui,sans-serif;font-weight:800;font-size:17px;letter-spacing:.04em;line-height:1;border:2px solid var(--nrf-ink);border-radius:10px;padding:11px 15px;background:var(--nrf-box);transition:transform .25s cubic-bezier(.2,.8,.2,1),border-color .25s,color .25s}
-.nrf-by:hover .nrf-logo{transform:translateY(-2px);border-color:var(--nrf-acc);color:var(--nrf-acc)}
-.nrf-tag{display:grid;gap:5px}
-.nrf-pw{font-family:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--nrf-mute);display:flex;align-items:center;gap:8px}
-.nrf-pw:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--nrf-acc)}
-.nrf-ag{font-weight:600;font-size:15px;line-height:1.2}
-.nrf-cl{text-align:right;display:grid;gap:5px;font-family:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;line-height:1.45;letter-spacing:.04em;text-transform:uppercase;color:var(--nrf-mute)}
+.nrf-in{max-width:1320px;margin:0 auto;padding:14px 32px;display:flex;align-items:center;gap:8px 24px;flex-wrap:wrap}
+.nrf-cl{display:flex;flex-wrap:wrap;gap:4px 20px}
 .nrf-cl b{font-weight:500;color:var(--nrf-ink)}
-.nrf-cl a{color:var(--nrf-mute)!important;text-decoration:none!important;border-bottom:1px solid currentColor}
+.nrf-cl a{color:inherit!important;text-decoration:underline!important;text-underline-offset:2px}
 .nrf-cl a:hover{color:var(--nrf-ink)!important}
-.nrf--compact .nrf-in{padding:20px 0}.nrf--compact .nrf-logo{font-size:14px;padding:8px 11px}.nrf--compact .nrf-ag{font-size:13.5px}
-@media(max-width:760px){.nrf-in{flex-direction:column;align-items:flex-start;padding:24px 18px 28px}.nrf-by{gap:14px}.nrf-logo{font-size:14px;padding:9px 12px}.nrf-ag{font-size:14px}.nrf-cl{font-size:11px;text-align:left;padding-top:18px;border-top:1px solid var(--nrf-line);width:100%}}
-@media(max-width:767px){.nrf:not(.nrf--light) .nrf-in{padding-bottom:calc(28px + 84px + env(safe-area-inset-bottom))}}
-.nrf-cl .ft-cc{background:none;border:0;padding:0;margin-left:14px;font:inherit;letter-spacing:inherit;text-transform:inherit;color:var(--nrf-mute);border-bottom:1px solid currentColor;cursor:pointer}.nrf-cl .ft-cc:hover{color:var(--nrf-ink)}
+.nrf-by{margin-left:auto;font-size:12px;color:var(--nrf-mute)!important;text-decoration:none!important;white-space:nowrap}
+.nrf-by b{font-weight:600;color:var(--nrf-ink)}
+.nrf-by:hover{text-decoration:underline!important}
+.nrf--compact .nrf-in{padding:14px 0}
+.nrf-cl .ft-cc{background:none;border:0;padding:0;margin-left:14px;font:inherit;color:inherit;text-decoration:underline;text-underline-offset:2px;cursor:pointer}.nrf-cl .ft-cc:hover{color:var(--nrf-ink)}
+@media(max-width:767px){.nrf-in{padding:14px 18px}.nrf-by{margin-left:0}.nrf:not(.nrf--light) .nrf-in{padding-bottom:calc(14px + 84px + env(safe-area-inset-bottom))}}

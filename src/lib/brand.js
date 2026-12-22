@@ -1,7 +1,7 @@
 // White-label: everything that makes the site and the CMS look like one agency (Settings → Brand).
 // Logos, icon, colours and names live in settings, so the same code can be sold to another agency:
 // they upload their logo, pick colours and type their name, nothing in the templates mentions Goodwin.
-// The "Powered by Netrunners" strip stays on every page by design (views/partials/nrf.ejs).
+// The small "Powered by Netrunners" line (views/partials/nrf.ejs) can be switched off there too.
 const fs = require('fs');
 const path = require('path');
 const { db, getSettings, setSetting } = require('../db');
@@ -17,6 +17,7 @@ const DEF = {
   brand_ink: '#0F1D24',                    // dark backgrounds and text
   brand_short: 'Goodwin',                  // menu label "About <short>"
   cms_name: 'Goodwin CMS',
+  brand_nrf: '1',                          // "Powered by Netrunners" in the footers: 1 = show, 0 = hide
 };
 for (const k of ['about_lead_en', 'about_lead_ru', 'about_body_en', 'about_body_ru']) db.prepare("INSERT OR IGNORE INTO settings (key, value) VALUES (?, '')").run(k);
 for (const [k, v] of Object.entries(DEF)) db.prepare('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)').run(k, v);

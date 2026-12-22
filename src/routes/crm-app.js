@@ -8,6 +8,7 @@ const crm = require('../lib/crm');
 const T = require('../lib/crm-tasks');
 const A = require('../lib/crm-app');
 const Tags = require('../lib/crm-tags');
+const Deals = require('../lib/deals');
 const perms = require('../lib/perms');
 const security = require('./admin-security');
 const { toInt } = require('../lib/util');
@@ -187,6 +188,7 @@ router.get('/leads/:id', (req, res) => {
     title: full.name || 'Lead #' + full.id, section: 'pipeline', l: full, feed: A.feed(l.id), tasks: T.forLead(l.id).filter(t => !t.done_at),
     objects: A.objects(l.id), matches: A.matches(full), same: A.sameContact(full), chat: A.chatOf(l.id), agents: agents(),
     tz: require('../lib/integrations'), canAssign: !!req.perms.leads_manage, vw: require('../lib/integrations').viewingInfo(l.id), selText: popSel(req), tags: Tags.forLead(l.id), allTags: Tags.all(),
+    DEAL_STAGES: Deals.STAGES, dealCommission: Deals.commission(full), dealPct: Deals.defaultPct(), aiReady: require('../lib/ai').enabled(), canAi: !!req.perms.ai,
   });
 });
 router.post('/leads/:id', (req, res) => {
@@ -248,7 +250,23 @@ router.post('/leads/:id/viewing', (req, res) => {
   const b = req.body || {};
   require('../lib/integrations').setViewing(l.id, b.clear ? null : (b.at || null), b.clear ? null : b.note, actor(req));
   flash(req, b.clear ? 'Viewing cancelled' : 'Viewing booked');
-  res.redirect('/crm/leads/' + l.id);
+  res.redirect('/crm/leads/' + l.id + '#viewing');
+});
+
+// ---------- deal: reservation → deposit → contract → transfer → commission (same data as Admin → CRM → Deals) ----------
+router.post('/leads/:id/deal', (req, res) => {
+  const l = lead(req, res); if (!l) return;
+  Deals.save(l.id, req.body || {}, actor(req));
+  flash(req, 'Deal saved');
+  res.redirect('/crm/leads/' + l.id + '#deal');
+});
+
+// ---------- AI reply draft (Claude key: Admin → AI) ----------
+router.post('/leads/:id/ai-reply', (req, res) => {
+  const l = crm.getLead(Number(req.params.id));
+  if (!l || !perms.canSeeLead(req.perms, req.me, l)) return res.status(404).json({ ok: false, error: 'Lead not found' });
+  req.body = { lead_id: l.id, channel: (req.body || {}).channel, tone: (req.body || {}).tone };
+  return require('./admin-ai').leadReplyJson(req, res);
 });
 
 // ---------- send a selection of listings to the client (chat, WhatsApp, e-mail or copy) ----------

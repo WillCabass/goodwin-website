@@ -1,8 +1,10 @@
-<%# One setup guide (from src/content/setup-guide.js) in both languages. Locals: g, open %>
+<%# One setup guide (from src/content/setup-guide.js) in both languages. Locals: g, it (true = steps folded for the IT specialist) %>
 <% const steps = (list) => '<ol>' + list.map(x => '<li>' + G.render(x, gv) + '</li>').join('') + '</ol>'; %>
 <% for (const L of ['en', 'ru']) { %>
 <div class="guide hl-<%= L %>">
   <p class="why"><%- G.render(g.why[L], gv) %></p>
+  <% if (typeof it !== 'undefined' && it) { %><details class="it-how"><summary><%= L === 'ru' ? 'Инструкция для IT-специалиста' : 'Instructions for your IT specialist' %></summary><div class="it-b"><% } %>
   <% if (g.parts) { for (const p of g.parts) { %><h4><%= p.title[L] %></h4><%- steps(p.steps[L]) %><% } } else { %><%- steps(g.steps[L]) %><% } %>
+  <% if (typeof it !== 'undefined' && it) { %></div></details><% } %>
 </div>
 <% } %>
