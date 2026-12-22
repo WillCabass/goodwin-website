@@ -85,7 +85,7 @@ function patternsOf(m) {
   }
   return p;
 }
-function lookup(m, raw) {
+function lookup(m, raw, depth = 0) {
   const k = norm(raw);
   if (!k || !/\p{L}/u.test(k)) return null;
   const exact = m.get(k);
@@ -101,7 +101,7 @@ function lookup(m, raw) {
     p.kinds.forEach((x, i) => (x === '#' ? n : txt).push(r[i + 1]));
     let j = 0;
     // numbers first: the inserted text may itself contain "#"
-    return putNumbers(p.dst, n).replace(/\{(\d?)\}/g, (a, idx) => { const v = txt[idx ? idx - 1 : j++] ?? ''; return m.get(v) || v; });
+    return putNumbers(p.dst, n).replace(/\{(\d?)\}/g, (a, idx) => { const v = txt[idx ? idx - 1 : j++] ?? ''; return (depth < 3 && lookup(m, v, depth + 1)) || v; });
   }
   return null;
 }
