@@ -430,3 +430,7 @@ code.cp{display:block;padding:6px 8px;border-radius:6px;background:var(--line2);
 .tag.auto::before{content:'';width:9px;height:9px;margin-right:3px;background:currentColor;opacity:.55;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 10l9-7 9 7v11H3z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 10l9-7 9 7v11H3z'/%3E%3C/svg%3E") center/contain no-repeat}
 .tag.more{background:var(--line2);color:var(--txt);font-weight:500}
 .lt-auto{margin-top:-6px}
+/* tabs of the CRM settings pages (Tags, Channels), same list as in the site admin */
+.ctabs{display:flex;gap:22px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line);margin-bottom:18px}
+.ctabs a{padding:8px 0 12px;color:var(--muted);font-weight:500;white-space:nowrap;border-bottom:2px solid transparent;margin-bottom:-1px}
+.ctabs a:hover,.ctabs a.on{color:var(--ink)}.ctabs a.on{border-color:var(--acc)}

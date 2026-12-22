@@ -27,5 +27,5 @@
     </tbody></table>
   </section>
 </div>
-<p class="muted small hint">Full reports by campaign and ad spend are in the site admin: <a class="lnk" href="/admin/crm/report">CRM → Report</a>.</p>
+<p class="muted small hint">More reports: <% for (const [, href, lbl] of adminNav.crmTabs(perms, 'deals')) { %><a class="lnk" href="<%= href %>"><%= lbl %></a> <% } %></p>
 <%- include('_bottom') %>

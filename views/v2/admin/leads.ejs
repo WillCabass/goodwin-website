@@ -6,7 +6,7 @@
    const qs = o => { const u = new URLSearchParams(Object.entries({ ...f, ...o }).filter(([, v]) => v)); return u.toString() ? '?' + u : ''; };
    const pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '—'; %>
 <div class="phd">
-  <div><h1>CRM <span class="cnt"><%= rows.length %></span></h1><p>Every request from the site, calls and other CRMs in one place: where it came from, who handles it and whether it was a real client.</p></div>
+  <div><h1>All leads <span class="cnt"><%= rows.length %></span></h1><p>Table of every request with filters by ad campaign, source and quality, and export to CSV. Daily work with clients is in the CRM pipeline.</p></div>
   <div class="acts"><a class="btn ghost" href="/admin/leads.csv<%= qs({}) %>"><%- icon('download') %> CSV</a><a class="btn acc" href="/admin/leads/new"><%- icon('plus') %> Add lead</a></div>
 </div>
 <%- include('_crm-tabs', { tab: 'leads' }) %>

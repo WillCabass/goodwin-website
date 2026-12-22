@@ -37,10 +37,10 @@
   </div>
   <% } else if (w.key === 'kpis') { %>
   <div class="kpis dk">
-    <a href="/admin/leads?status=new" class="<%= K.fresh ? 'hl' : '' %>"><b><%= K.fresh || 0 %></b><span>New leads</span></a>
-    <a href="/admin/leads"><b><%= K.yesterday || 0 %></b><span>Leads yesterday</span></a>
-    <a href="/admin/leads"><b><%= K.d7 || 0 %></b><span>Leads · 7 days</span></a>
-    <a href="/admin/leads?status=won"><b><%= K.won30 || 0 %></b><span>Deals · 30 days</span></a>
+    <a href="/crm?view=list&status=new" class="<%= K.fresh ? 'hl' : '' %>"><b><%= K.fresh || 0 %></b><span>New leads</span></a>
+    <a href="/crm"><b><%= K.yesterday || 0 %></b><span>Leads yesterday</span></a>
+    <a href="/crm"><b><%= K.d7 || 0 %></b><span>Leads · 7 days</span></a>
+    <a href="/crm?view=list&status=won"><b><%= K.won30 || 0 %></b><span>Deals · 30 days</span></a>
     <a href="/admin/listings?status=published"><b><%= K.published || 0 %></b><span>Published</span></a>
     <a href="/admin/listings?status=draft"><b><%= K.drafts || 0 %></b><span>Drafts</span></a>
   </div>
@@ -55,7 +55,7 @@
   <% } else if (w.key === 'hot') { %>
   <div class="dw-b">
     <% if (!D.hot.length) { %><div class="empty">No hot leads right now. The score grows when a client looks at listings again, saves favourites, clicks WhatsApp or books a viewing.</div><% } %>
-    <div class="hot"><% for (const l of D.hot) { %><a class="hot-r" href="/admin/leads/<%= l.id %>">
+    <div class="hot"><% for (const l of D.hot) { %><a class="hot-r" href="/crm/leads/<%= l.id %>">
       <span class="score s<%= l.score >= 70 ? 3 : l.score >= 45 ? 2 : 1 %>" title="Chance of a deal, estimated from behaviour"><%= l.score %>%</span>
       <span class="hot-t"><b><%= l.name || l.phone || 'Lead #' + l.id %></b><small><%= l.why.length ? l.why.join(' · ') : (l.tracked ? 'little activity yet' : 'no site activity linked (lead came before tracking or from another channel)') %></small></span>
       <span class="muted small nowrap"><%= l.ref || '' %><%= D.sc.leads === 'all' && l.agent ? ' · ' + l.agent.split(' ')[0] : '' %></span>
@@ -78,7 +78,7 @@
   <div class="dw-b">
     <div class="dstats"><div><b><%= H(R.median) %></b><span>Median first reply</span></div><div><b><%= pctTxt(R.within1h) %></b><span>Answered within 1 hour</span></div><div><b><%= R.waiting.length %></b><span>Waiting now</span></div></div>
     <% if (R.team != null) { %><p class="muted small">Team average: <%= H(R.team) %>.</p><% } %>
-    <% if (R.waiting.length) { %><div class="rows small"><% for (const l of R.waiting) { %><a class="drow-l" href="/admin/leads/<%= l.id %>"><span><%= l.name || l.phone || 'Lead #' + l.id %></span><span class="<%= l.m > 60 ? 'bad' : '' %>">waits <%= H(l.m) %></span></a><% } %></div><% } %>
+    <% if (R.waiting.length) { %><div class="rows small"><% for (const l of R.waiting) { %><a class="drow-l" href="/crm/leads/<%= l.id %>"><span><%= l.name || l.phone || 'Lead #' + l.id %></span><span class="<%= l.m > 60 ? 'bad' : '' %>">waits <%= H(l.m) %></span></a><% } %></div><% } %>
     <p class="muted small dnote">Time from the request to the first status change (Contacted). Last <%= R.days %> days, <%= R.n %> leads.</p>
   </div>
   <% } else if (w.key === 'agents') { const A = D.agents; %>
@@ -87,7 +87,7 @@
     <table class="dt"><thead><tr><th>#</th><th>Agent</th><th title="Leads">Leads</th><th title="Average first reply">Reply</th><th title="Answered within an hour">≤1 h</th><th title="Reached Qualified">Qual.</th><th>Deals</th></tr></thead><tbody>
     <% A.rows.forEach((r, i) => { %><tr><td><%= i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : i + 1 %></td><td><%= r.name %><% if (r.fresh) { %> <span class="pill bad"><%= r.fresh %> new</span><% } %></td><td><%= r.n %></td><td><%= H(r.reply) %></td><td><%= pctTxt(r.fastPct) %></td><td><%= pctTxt(r.qconv) %></td><td><b><%= r.won %></b></td></tr><% }) %>
     </tbody></table><% } %>
-    <% if (A.unassigned) { %><p class="small"><a class="lnk" href="/admin/leads">⚠ <%= A.unassigned %> open leads have no agent</a></p><% } %>
+    <% if (A.unassigned) { %><p class="small"><a class="lnk" href="/crm">⚠ <%= A.unassigned %> open leads have no agent</a></p><% } %>
     <p class="muted small dnote">Rating: deals first, then share of qualified leads and reply speed. Last <%= A.days %> days.</p>
   </div>
   <% } else if (w.key === 'spend') { const S = D.spend; %>
@@ -114,7 +114,7 @@
   </div>
   <% } else if (w.key === 'latest') { %>
   <div class="dw-b"><div class="rows">
-    <% for (const l of D.latest) { %><a class="row" href="/admin/leads/<%= l.id %>">
+    <% for (const l of D.latest) { %><a class="row" href="/crm/leads/<%= l.id %>">
       <span class="ava"><%= (l.name || '?').slice(0,1).toUpperCase() %></span>
       <div class="tt"><h3><%= l.name || 'No name' %></h3>
         <div class="meta"><span class="st st-<%= l.status %>"><%= l.status.replace('_',' ') %></span><span><%= l.phone %></span><span><%= l.ref || l.kind %></span></div></div>
