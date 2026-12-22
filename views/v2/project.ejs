@@ -34,5 +34,6 @@
     </div></aside>
   </div>
 </div>
-<% if (units.length) { %><section class="sec soft"><div class="w"><div class="sec-h r"><div><p class="kicker"><%= R ? 'Объекты в проекте' : 'Units' %></p><h2 class="h2"><%= R?'Объекты в этом проекте':'Units for sale & rent in ' + p.name %> <span class="muted">(<%= units.length %>)</span></h2></div></div><div class="grid"><%- include('partials/cards', { rows: units }) %></div></div></section><% } %>
+<% if (units.length) { %><section class="sec soft"><div class="w"><div class="sec-h r"><div><p class="kicker"><%= R ? 'Объекты в проекте' : 'Units' %></p><h2 class="h2"><%= R?'Объекты в этом проекте':'Units for sale & rent in ' + p.name %> <span class="muted">(<%= units.length %>)</span></h2></div></div><div class="grid clip clip-m" id="units"><%- include('partials/cards', { rows: units }) %></div>
+<% if (units.length > 8) { %><p class="clip-b m"><button type="button" class="btn btn-s" data-more="units"><%= tr(`Show all ${units.length} units`, `Показать все ${nUnits('ru', units.length)}`, `แสดงทั้งหมด ${units.length} ยูนิต`) %></button></p><% } %></div></section><% } %>
 <%- include('partials/foot', { footExtra, ctaBg: 'var(--bg)' }) %>

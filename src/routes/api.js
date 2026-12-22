@@ -1,11 +1,12 @@
 const express = require('express');
 const { db } = require('../db');
-const { T, d, loc, LANGS } = require('../i18n');
+const { T, d, tr, loc, LANGS } = require('../i18n');
 const { search, BASE, COLS } = require('../lib/search');
 const { forwardLead } = require('../lib/notify');
 const { toInt } = require('../lib/util');
 const analytics = require('../lib/analytics');
 const crm = require('../lib/crm');
+const { cardTitle } = require('../lib/names');
 
 const router = express.Router();
 const str = v => (v == null || v === '' || typeof v === 'object' ? null : String(v).slice(0, 500));
@@ -13,7 +14,7 @@ const str = v => (v == null || v === '' || typeof v === 'object' ? null : String
 function setLang(req, res) {
   const lang = LANGS.includes(req.query.lang) ? req.query.lang : 'en';
   const prefix = lang === 'en' ? '' : '/' + lang;
-  Object.assign(res.locals, { lang, t: T[lang], d: (g, k, p) => d(g, k, lang, p), loc: (o, f) => loc(o, f, lang), u: (p = '/') => (prefix + p).replace(/\/+$/, '') || '/' });
+  Object.assign(res.locals, { lang, uiLang: lang, t: T[lang], tr: (en, ru, th) => tr(lang, en, ru, th), d: (g, k, p) => d(g, k, lang, p), loc: (o, f) => loc(o, f, lang), u: (p = '/') => (prefix + p).replace(/\/+$/, '') || '/' });
 }
 
 // CRM data exchange API (tokens; see src/routes/crm-api.js)
@@ -120,7 +121,7 @@ router.get('/map', (req, res) => {
   const lang = LANGS.includes(req.query.lang) ? req.query.lang : 'en';
   res.json(r.rows.filter(x => x.lat && x.lng).map(x => ({
     id: x.id, lat: x.lat, lng: x.lng, slug: x.slug, ref: x.ref,
-    title: loc(x, 'title', lang), price_sale: x.price_sale, price_rent: x.price_rent, deal: x.deal,
+    title: cardTitle(x, lang), price_sale: x.price_sale, price_rent: x.price_rent, deal: x.deal,
     beds: x.bedrooms, size: x.area_sqm, cover: x.cover, project: x.project_name,
   })));
 });
@@ -142,6 +143,7 @@ router.get('/cards', (req, res) => {
   const ids = String(req.query.ids || '').split(',').map(Number).filter(Boolean).slice(0, 50);
   if (!ids.length) return res.send('');
   const rows = db.prepare(`SELECT ${COLS} ${BASE} WHERE l.id IN (${ids.map(() => '?').join(',')}) AND l.status != 'draft'`).all(...ids);
+  rows.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)); // newest saved first
   if (req.query.mode === 'compare') return res.render('partials/compare-table', { rows });
   res.render('partials/cards', { rows });
 });

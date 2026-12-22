@@ -3,7 +3,7 @@
    const title = loc(l, 'title'); const descr = loc(l, 'description');
    const areaName = (l['area_name_' + lang] || l.area_name_en);
    const pageUrl = baseUrl + u('/property/' + l.slug);
-   const waText = encodeURIComponent(tr('Hi! I am interested in ', 'Здравствуйте! Интересует объект ', 'สวัสดีครับ/ค่ะ สนใจทรัพย์รหัส ') + l.ref + ' ' + pageUrl);
+   const waText = encodeURIComponent((gone ? tr('Hi! I am looking for something similar to ', 'Здравствуйте! Ищу похожий объект на ', 'สวัสดีครับ/ค่ะ กำลังหาทรัพย์ที่คล้ายกับรหัส ') : tr('Hi! I am interested in ', 'Здравствуйте! Интересует объект ', 'สวัสดีครับ/ค่ะ สนใจทรัพย์รหัส ')) + l.ref + ' ' + pageUrl);
    const ld = { '@context': 'https://schema.org', '@type': 'RealEstateListing', name: title, url: pageUrl, datePosted: l.published_at, image: photos.slice(0,5).map(p => baseUrl + img(p.file,'lg')),
      offers: { '@type': 'Offer', price: l.price_sale || l.price_rent, priceCurrency: 'THB', availability: l.status === 'published' ? 'https://schema.org/InStock' : 'https://schema.org/SoldOut' },
      about: { '@type': l.type === 'condo' ? 'Apartment' : (l.type === 'land' ? 'Landform' : 'SingleFamilyResidence'), numberOfRooms: l.bedrooms, floorSize: l.area_sqm ? { '@type': 'QuantitativeValue', value: l.area_sqm, unitCode: 'MTK' } : undefined,
@@ -13,6 +13,8 @@
    const dealPath = l.deal === 'rent' ? '/rent' : '/buy';
    const dt = v => { const x = new Date(String(v).replace(' ', 'T') + (/[zZ]|[+-]\d\d:?\d\d$/.test(v) ? '' : 'Z')); return isNaN(x) ? '' : x.toLocaleDateString(R ? 'ru-RU' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); };
    const gp = fair && lx.goodPrice(l);
+   // price against the market: only a clear advantage is highlighted, a usual spread is "in the market range", a higher price gets no label
+   const fairTxt = !fair || gone || fair.pct > 15 ? '' : fair.pct <= -3 ? tr(`${-fair.pct}% below average`, `на ${-fair.pct}% ниже среднего`, `ต่ำกว่าค่าเฉลี่ย ${-fair.pct}%`) : tr('within the market range', 'в диапазоне рынка', 'อยู่ในช่วงราคาตลาด');
    const CAT = { beach: R ? 'Пляж' : 'Beach', mall: R ? 'Торговый центр' : 'Shopping mall', hospital: R ? 'Больница' : 'Hospital', school: R ? 'Школа' : 'School', airport: R ? 'Аэропорт' : 'Airport', nightlife: R ? 'Развлечения' : 'Nightlife', market: R ? 'Рынок' : 'Market', transport: R ? 'Транспорт' : 'Transport', other: R ? 'Рядом' : 'Nearby' };
 %>
 <%- include('partials/head', { headExtra }) %>
@@ -21,13 +23,13 @@
   <div class="w">
     <div class="crumbs"><a href="<%= u('/') %>"><%= t.home %></a><%- icon('right') %><a href="<%= u(dealPath) %>"><%= l.deal==='rent'?t.rent:t.buy %></a><%- icon('right') %><a href="<%= u(dealPath + '/' + l.type) %>"><%= d('type', l.type, true) %></a><% if (l.area_slug) { %><%- icon('right') %><a href="<%= u(dealPath + '/' + l.type + '/' + l.area_slug) %>"><%= areaName %></a><% } %><%- icon('right') %><%= l.ref %></div>
     <div class="l-badges">
-      <span class="bdg"><%= l.deal==='rent' ? t.for_rent : (l.deal==='both' ? t.for_sale + ' / ' + t.for_rent : t.for_sale) %></span>
+      <% if (!gone) { %><span class="bdg"><%= l.deal==='rent' ? t.for_rent : (l.deal==='both' ? t.for_sale + ' / ' + t.for_rent : t.for_sale) %></span><% } %>
       <% if (l.status !== 'published') { %><span class="bdg dim"><%= t[l.status] || l.status %></span><% } %>
-      <% if (l.hot) { %><span class="bdg hot"><%- icon('flame') %><%= t.hot %></span><% } %>
-      <% if (l.exclusive) { %><span class="bdg ex"><%= t.exclusive %></span><% } %>
-      <% if (drop) { %><span class="bdg drop"><%= t.price_drop %> −<%= Math.round((1 - l.price_sale/l.price_old)*100) %>%</span><% } %>
-      <% if (verifiedInfo) { %><span class="bdg ok" title="<%= R ? 'Агент проверил, что объект доступен и цена актуальна' : 'An agent checked that the property is available and the price is current' %>"><%- icon('shield') %><%= R ? 'Проверено' : 'Verified' %> <%= dt(verifiedInfo.at) %></span><% } %>
-      <% if (gp) { %><span class="bdg good"><%- icon('check') %><%= R ? 'Хорошая цена' : 'Good price' %></span><% } %>
+      <% if (l.hot && !gone) { %><span class="bdg hot"><%- icon('flame') %><%= t.hot %></span><% } %>
+      <% if (l.exclusive && !gone) { %><span class="bdg ex"><%= t.exclusive %></span><% } %>
+      <% if (drop && !gone) { %><span class="bdg drop"><%= t.price_drop %> −<%= Math.round((1 - l.price_sale/l.price_old)*100) %>%</span><% } %>
+      <% if (verifiedInfo && !gone) { %><span class="bdg ok" title="<%= R ? 'Агент проверил, что объект доступен и цена актуальна' : 'An agent checked that the property is available and the price is current' %>"><%- icon('shield') %><%= R ? 'Проверено' : 'Verified' %> <%= dt(verifiedInfo.at) %></span><% } %>
+      <% if (gp && !gone) { %><span class="bdg good"><%- icon('check') %><%= R ? 'Хорошая цена' : 'Good price' %></span><% } %>
     </div>
     <div class="l-top">
       <div>
@@ -35,7 +37,7 @@
         <p class="l-loc"><%- icon('pin') %><% if (l.project_slug) { %><a href="<%= u('/projects/' + l.project_slug) %>"><%= l.project_name %></a> · <% } %><%= areaName || 'Pattaya' %>, Pattaya <span style="opacity:.5">·</span> <%= t.ref %> <%= l.ref %></p>
       </div>
       <div class="l-price">
-        <% if (l.deal !== 'rent' && l.price_sale) { %><div class="big"><% if (drop) { %><s><%= money(l.price_old, {short:true}) %></s><% } %><%= money(l.price_sale) %></div><% if (l.area_sqm && l.type !== 'land') { %><div class="sub"><%= money(Math.round(l.price_sale/l.area_sqm)) %> <%= t.price_per_sqm %><% if (fair) { %> · <span class="fair <%= fair.pct <= -3 ? 'lo' : fair.pct >= 3 ? 'hi' : '' %>"><%= Math.abs(fair.pct) < 3 ? (R ? 'на уровне рынка' : 'at market level') : (R ? `на ${Math.abs(fair.pct)}% ${fair.pct < 0 ? 'ниже' : 'выше'} среднего` : `${Math.abs(fair.pct)}% ${fair.pct < 0 ? 'below' : 'above'} average`) %></span><% } %></div><% } %><% } %>
+        <% if (l.deal !== 'rent' && l.price_sale) { %><div class="big"><% if (drop) { %><s><%= money(l.price_old, {short:true}) %></s><% } %><%= money(l.price_sale) %></div><% if (l.area_sqm && l.type !== 'land') { %><div class="sub"><%= money(Math.round(l.price_sale/l.area_sqm)) %> <%= t.price_per_sqm %><% if (fairTxt) { %> · <span class="fair <%= fair.pct <= -3 ? 'lo' : '' %>"><%= fairTxt %></span><% } %></div><% } %><% } %>
         <% if (l.deal !== 'sale' && l.price_rent) { %><div class="<%= l.deal==='both' ? 'rent' : 'big' %>"><%= money(l.price_rent) %><span style="font-size:.55em;opacity:.7"><%= t.per_month %></span></div><% } %>
         <% const fxMain = l.deal === 'rent' ? l.price_rent : l.price_sale; if (fxMain) { %><div class="l-fx">≈ <%= ['THB', 'USD', 'EUR', 'RUB'].filter(c => c !== cur).slice(0, 3).map(c => moneyIn(fxMain, c)).join(' · ') %></div><% } %>
       </div>
@@ -83,16 +85,16 @@
       <% if (project) { %><section class="blk"><div class="proj-mini spot"><span class="sp"></span>
         <img src="<%= img(project.cover) %>" alt="<%= project.name %>" loading="lazy">
         <div><p class="kicker" style="margin:0"><%= t.in_project %></p><h3><a href="<%= u('/projects/' + project.slug) %>"><%= project.name %></a></h3>
-          <p class="small muted"><%= project.developer || '' %><%= project.completion_year ? ' · ' + t.completion + ' ' + project.completion_year : '' %><%= project.floors ? ' · ' + project.floors + (R?' этажей':' floors') : '' %></p>
+          <p class="small muted"><%= [project.developer, project.completion_year && t.completion + ' ' + project.completion_year, project.floors && project.floors + tr(' floors', ' этажей', ' ชั้น')].filter(Boolean).join(' · ') %></p>
           <% if (projectUnits > 1) { %><a class="link" style="margin-top:10px" href="<%= u('/projects/' + project.slug) %>"><%= t.all_units %> (<%= projectUnits %>) <%- icon('arrow','arrow') %></a><% } %></div>
       </div></section><% } %>
 
-      <% if (fair || history.length > 1) { %><section class="blk px-blk"><h2><%= R ? 'Цена и рынок' : 'Price & market' %></h2>
+      <% if (!gone && (fair || history.length > 1)) { %><section class="blk px-blk"><h2><%= R ? 'Цена и рынок' : 'Price & market' %></h2>
         <% if (fair) { const where = fair.basis === 'project' ? (R ? `в проекте ${l.project_name}` : `in ${l.project_name}`) : (R ? `для «${d('type', l.type, true).toLowerCase()}» в районе ${l.area_name_ru || l.area_name_en}` : `for ${d('type', l.type, true).toLowerCase()} in ${l.area_name_en}`); const pos = Math.max(4, Math.min(96, 50 + fair.pct * 1.5)); %>
         <div class="fairbar">
           <div class="fb-row"><div><small><%= R ? 'Этот объект' : 'This property' %></small><b><%= money(fair.ppsqm) %> <%= t.price_per_sqm %></b></div><div class="fb-r"><small><%= R ? 'Средняя цена' : 'Average' %> <%= where %></small><b><%= money(fair.median) %> <%= t.price_per_sqm %></b></div></div>
-          <div class="fb-scale"><span class="fb-mid"></span><span class="fb-dot <%= fair.pct <= -3 ? 'lo' : fair.pct >= 3 ? 'hi' : '' %>" style="left:<%= pos %>%"></span></div>
-          <p class="small muted"><%= Math.abs(fair.pct) < 3 ? (R ? 'Цена за м² на уровне рынка.' : 'Price per m² is at market level.') : (R ? `Цена за м² на ${Math.abs(fair.pct)}% ${fair.pct < 0 ? 'ниже' : 'выше'} средней.` : `Price per m² is ${Math.abs(fair.pct)}% ${fair.pct < 0 ? 'below' : 'above'} the average.`) %> <%= R ? `Считаем по ${fair.n} объектам на нашем сайте, это ориентир, а не оценка.` : `Based on ${fair.n} listings on our site; a guide, not a valuation.` %></p>
+          <div class="fb-scale"><span class="fb-mid"></span><span class="fb-dot <%= fair.pct <= -3 ? 'lo' : '' %>" style="left:<%= pos %>%"></span></div>
+          <p class="small muted"><%= fair.pct <= -3 ? tr(`Price per m² is ${-fair.pct}% below the average.`, `Цена за м² на ${-fair.pct}% ниже средней.`, `ราคาต่อ ตร.ม. ต่ำกว่าค่าเฉลี่ย ${-fair.pct}%`) : fair.pct <= 15 ? tr('Price per m² is within the market range.', 'Цена за м² в диапазоне рынка.', 'ราคาต่อ ตร.ม. อยู่ในช่วงราคาตลาด') : tr('Price per m² also depends on the floor, view and condition.', 'Цена за м² зависит и от этажа, вида и ремонта.', 'ราคาต่อ ตร.ม. ขึ้นอยู่กับชั้น วิว และสภาพห้องด้วย') %> <%= R ? `Считаем по ${fair.n} объектам на нашем сайте, это ориентир, а не оценка.` : `Based on ${fair.n} listings on our site; a guide, not a valuation.` %></p>
         </div><% } %>
         <% if (history.length > 1) { %><h3 class="px-h"><%= R ? 'История цены' : 'Price history' %></h3>
         <table class="px-hist"><tbody><% for (const h of history.slice().reverse()) { %><tr><td><%= dt(h.at) %></td><td><b><%= money(h.price) %></b><%= l.deal === 'rent' ? t.per_month : '' %></td><td><% if (h.pct == null) { %><span class="muted"><%= R ? 'Начальная цена' : 'Listed' %></span><% } else { %><span class="<%= h.pct < 0 ? 'dn' : 'up' %>"><%= h.pct < 0 ? '↓' : '↑' %> <%= Math.abs(h.pct) %>%</span><% } %></td></tr><% } %></tbody></table><% } %>
@@ -104,7 +106,7 @@
         <p class="small muted"><%= R ? 'Расстояние по прямой, время в пути примерное.' : 'Straight-line distance; travel times are approximate.' %></p><% } %>
       </section><% } %>
 
-      <% if (l.deal !== 'rent' && l.price_sale) { %>
+      <% if (l.deal !== 'rent' && l.price_sale && !gone) { %>
       <section class="blk" data-calc>
         <h2><%= t.roi_calc %></h2>
         <div class="calc-g">
@@ -119,7 +121,7 @@
 
       <section class="blk"><h2><%= R ? 'Инструменты покупателя' : 'Buyer tools' %></h2>
         <div class="l-tools">
-          <% if (l.deal !== 'rent' && l.price_sale) { %><a href="<%= u('/tools') %>?ref=<%= encodeURIComponent(l.ref) %>#mortgage"><%- icon('key') %><span><b><%= R ? 'Ипотека и рассрочка' : 'Mortgage & instalments' %></b><small><%= R ? 'Платёж в месяц и в вашей валюте' : 'Monthly payment in your currency' %></small></span></a><% } %>
+          <% if (l.deal !== 'rent' && l.price_sale && !gone) { %><a href="<%= u('/tools') %>?ref=<%= encodeURIComponent(l.ref) %>#mortgage"><%- icon('key') %><span><b><%= R ? 'Ипотека и рассрочка' : 'Mortgage & instalments' %></b><small><%= R ? 'Платёж в месяц и в вашей валюте' : 'Monthly payment in your currency' %></small></span></a><% } %>
           <a href="<%= u('/property/' + l.slug + '/pdf') %>?download=1" rel="nofollow" data-track="pdf"><%- icon('download') %><span><b><%= R ? 'PDF-презентация' : 'PDF brochure' %></b><small><%= R ? 'Фото, параметры, QR-код — отправить родным' : 'Photos, facts, QR code to share' %></small></span></a>
           <% if ((alertChannels.email || alertChannels.telegram || alertChannels.line) && l.status === 'published') { %><button type="button" data-alert-open data-path="<%= '/property/' + l.slug %>" data-search="watch=1"><%- icon('trend') %><span><b><%= R ? 'Сообщить о снижении цены' : 'Price drop alert' %></b><small><%= R ? 'Напишем, если цена станет ниже' : 'We tell you if the price goes down' %></small></span></button><% } %>
           <% if (alertChannels.email || alertChannels.telegram || alertChannels.line) { %><button type="button" data-alert-open data-path="<%= '/property/' + l.slug %>" data-search=""><%- icon('bell') %><span><b><%= R ? 'Похожие новые объекты' : 'New similar listings' %></b><small><%= R ? 'Пришлём, как только появятся' : 'We send them as soon as they appear' %></small></span></button><% }
@@ -136,9 +138,18 @@
           <a class="btn btn-l" href="https://line.me/R/ti/p/<%= encodeURIComponent((agent && agent.line_id) || settings.line_id) %>" target="_blank" rel="noopener" data-track="line">LINE</a>
           <a class="btn btn-s full2" href="tel:<%= ((agent && agent.phone) || settings.phone).replace(/\s/g,'') %>" data-track="call"><%- icon('phone') %> <%= (agent && agent.phone) || settings.phone %></a>
         </div>
+        <% if (gone) { const isSold = l.status === 'sold'; %>
+        <% if (inProject.length) { %><a class="btn btn-s full in-prj" href="<%= u('/projects/' + l.project_slug) %>#units"><%= tr('Available in this project', 'Свободные в этом ЖК', 'ยูนิตว่างในโครงการนี้') %></a><% } %>
+        <%- include('partials/lead-form', { leadOpts: { kind: 'request', listingId: l.id, email: false,
+          title: isSold ? tr('This property is already sold', 'Этот объект уже продан', 'ทรัพย์นี้ขายแล้ว') : tr('This property is already rented', 'Этот объект уже сдан', 'ทรัพย์นี้มีผู้เช่าแล้ว'),
+          sub: l.project_name ? tr('Shall we find a similar one in the same project?', 'Подобрать похожий в этом же ЖК?', 'ให้เราหายูนิตที่คล้ายกันในโครงการเดียวกันไหม?') : tr('Shall we find a similar one in the same area?', 'Подобрать похожий в этом же районе?', 'ให้เราหาทรัพย์ที่คล้ายกันในย่านเดียวกันไหม?'),
+          button: tr('Find a similar one', 'Подобрать похожий', 'ช่วยหาทรัพย์ที่คล้ายกัน'),
+          message: tr(`${l.ref} is ${isSold ? 'sold' : 'rented'}. Please find me something similar: ${cardTitle(l, 'en')}`, `${l.ref} уже ${isSold ? 'продан' : 'сдан'}. Подберите похожий: ${cardTitle(l, 'ru')}`, `${l.ref} ไม่ว่างแล้ว ช่วยหาทรัพย์ที่คล้ายกัน: ${cardTitle(l, 'th')}`) } }) %>
+        <% } else { %>
         <%- include('partials/lead-form', { leadOpts: { kind: 'viewing', listingId: l.id, title: t.book_viewing, email: false, message: tr('I would like to view ', 'Хочу посмотреть объект ', 'ต้องการนัดชมทรัพย์รหัส ') + l.ref } }) %>
-        <% if (intl.video) { %><button type="button" class="btn btn-s full ix-video" data-video-open>▶ <%= R ? 'Видеопоказ онлайн' : 'Live video viewing' %> <small style="opacity:.7;font-weight:400"><%= intl.video_channels.slice(0, 3).map(x => x.replace(' video', '')).join(', ') %></small></button><% } %>
-        <p class="side-note"><%- icon('shield') %><%= R ? 'Проверка документов и сопровождение сделки — бесплатно для покупателя.' : 'Title check and transaction support are free for buyers.' %></p>
+        <% } %>
+        <% if (intl.video && !gone) { %><button type="button" class="btn btn-s full ix-video" data-video-open>▶ <%= R ? 'Видеопоказ онлайн' : 'Live video viewing' %> <small style="opacity:.7;font-weight:400"><%= intl.video_channels.slice(0, 3).map(x => x.replace(' video', '')).join(', ') %></small></button><% } %>
+        <p class="side-note"><%- icon('shield') %><%= l.deal === 'rent' ? tr('Lease agreement check and deposit protection.', 'Проверка договора аренды и защита депозита.', 'ตรวจสอบสัญญาเช่าและคุ้มครองเงินประกัน') : tr('Title check and transaction support are free for buyers.', 'Проверка документов и сопровождение сделки — бесплатно для покупателя.', 'ตรวจสอบโฉนดและดูแลการซื้อขาย ฟรีสำหรับผู้ซื้อ') %></p>
       </div>
     </aside>
   </div>
@@ -146,7 +157,7 @@
 
 <%- include('partials/alert-modal') %>
 <% if (similar.length) { %>
-<section class="sec soft"><div class="w"><div class="sec-h r"><div><p class="kicker"><%= R ? 'Похожие' : 'You may also like' %></p><h2 class="h2"><%= t.similar %></h2></div><a class="link" href="<%= u(dealPath + '/' + l.type + (l.area_slug ? '/' + l.area_slug : '')) %>"><%= t.view_all %> <%- icon('arrow','arrow') %></a></div><div class="grid"><%- include('partials/cards', { rows: similar }) %></div></div></section>
+<section class="sec soft"><div class="w"><div class="sec-h r"><div><p class="kicker"><%= R ? 'Похожие' : 'You may also like' %></p><h2 class="h2"><%= gone ? tr('Available now', 'Доступно сейчас', 'ว่างอยู่ตอนนี้') : t.similar %></h2></div><a class="link" href="<%= u(dealPath + '/' + l.type + (l.area_slug ? '/' + l.area_slug : '')) %>"><%= t.view_all %> <%- icon('arrow','arrow') %></a></div><div class="grid"><%- include('partials/cards', { rows: similar }) %></div></div></section>
 <% } %>
 <div class="lightbox" hidden><button type="button" class="lb-x" aria-label="Close"><%- icon('x') %></button><button type="button" class="lb-p" aria-label="Previous"><%- icon('left') %></button><img alt=""><button type="button" class="lb-n" aria-label="Next"><%- icon('right') %></button><span class="lb-c"></span></div>
 <%- include('partials/foot', { footExtra, ctaBg: 'var(--bg)' }) %>
