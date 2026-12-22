@@ -549,27 +549,6 @@ label.chk input{width:auto!important;margin-top:3px;flex:none}label.chk>span{fle
 /* ---- App page ---- */
 .soon{display:inline-block;font-style:normal;font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:2px 7px;border-radius:10px;background:var(--acc);color:#fff;vertical-align:middle}
 .me-menu .soon{margin-left:auto}
-.app-hero{display:grid;grid-template-columns:1.2fr .8fr;gap:48px;align-items:center;margin:8px 0 56px}
-.app-txt h1{font-size:clamp(34px,4.4vw,56px);line-height:1.02;margin:10px 0 16px}
-.app-txt>p{font-size:17px;line-height:1.55;color:var(--muted);max-width:520px;margin:0 0 28px}
-.stores{display:flex;flex-wrap:wrap;gap:14px;margin-bottom:14px}
-.store{position:relative;display:inline-flex;align-items:center;gap:12px;height:58px;padding:0 22px 0 16px;border-radius:12px;background:#000;color:#fff;border:1px solid #000}
-html[data-theme=dark] .store{border-color:#444}
-.store span{display:flex;flex-direction:column;line-height:1.1}.store small{font-size:10.5px;letter-spacing:.04em;opacity:.85}.store b{font-size:20px;font-weight:600;letter-spacing:-.01em}
-.store.off{cursor:default}.store.off svg,.store.off span{opacity:.55}
-.store .soon{position:absolute;top:-9px;right:-9px;box-shadow:0 0 0 3px var(--bg)}
-.app-phone{justify-self:center;width:250px;height:500px;border-radius:40px;background:#111;padding:12px;box-shadow:0 30px 60px -20px rgba(0,0,0,.35)}
-.ph-scr{height:100%;border-radius:30px;background:var(--bg);padding:42px 14px 14px;display:flex;flex-direction:column;gap:10px;overflow:hidden}
-.ph-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}.ph-top b{font-size:22px;color:var(--ink)}
-.ph-b{font-size:11px;font-weight:700;background:var(--acc);color:#fff;border-radius:10px;padding:3px 8px}
-.ph-card{background:var(--card);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:3px;font-size:12px;border:1px solid var(--line)}
-.ph-card b{font-size:12.5px;color:var(--ink)}.ph-card span{color:var(--muted)}.ph-card em{font-style:normal;color:var(--acc);font-weight:600;margin-top:4px}
-.ph-card.hot{border-color:var(--acc)}
-.app-feat{display:grid;grid-template-columns:repeat(4,1fr);gap:24px}
-.app-feat div{display:flex;flex-direction:column;gap:6px}.app-feat svg{width:24px;height:24px;color:var(--acc);margin-bottom:6px}
-.app-feat b{color:var(--ink);font-size:15px}.app-feat span{color:var(--muted);font-size:14px;line-height:1.5}
-@media(max-width:900px){.app-hero{grid-template-columns:1fr}.app-phone{display:none}.app-feat{grid-template-columns:1fr 1fr}}
-@media(max-width:520px){.app-feat{grid-template-columns:1fr}}
 
 /* ---- Left icon sidebar (Kommo-style) ---- */
 :root{--sbw:84px;--sb-bg:#14191c;--sb-fg:#8d979b;--sb-hov:#1f272b}
@@ -676,3 +655,38 @@ details.howto>ol{margin:0;padding:4px 16px 14px 36px}
 .crm-app-big small{opacity:.85;font-size:13px}
 .crm-app-big .cab-go{font-weight:700;font-size:16px;padding:10px 18px;border-radius:10px;background:#fff;color:var(--acc);white-space:nowrap}
 @media (max-width:640px){.crm-app-big{padding:14px}.crm-app-big small{display:none}.crm-app-big b{font-size:19px}}
+
+/* plain status + technical part folded for the IT specialist */
+.cx{display:inline-flex;align-items:center;gap:6px;margin-left:8px;padding:3px 10px;border-radius:12px;background:var(--line);color:var(--muted);font-size:12px;font-weight:500;vertical-align:middle;white-space:nowrap}
+.cx:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.cx.on{background:#dcf5e8;color:#0b6b3f}
+html[data-theme=dark] .cx.on{background:#12382a;color:#7fe0b3}
+.cx-p{color:var(--muted);font-size:14px;margin:0 0 14px}
+details.it-how{border:1px solid var(--line);border-radius:10px;background:var(--card);margin:0 0 12px}
+details.it-how>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:12px 14px;font-size:13.5px;font-weight:500;color:var(--muted)}
+details.it-how>summary::-webkit-details-marker{display:none}
+details.it-how>summary:before{content:"";flex:none;width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform .15s}
+details.it-how[open]>summary:before{transform:rotate(45deg)}
+details.it-how>.it-b{padding:4px 16px 16px;min-width:0}
+details.it-how.nt>summary{color:var(--ink)}details.it-how.nt .cx{margin-left:auto}
+.it-b>ol{padding-left:20px;line-height:1.6;font-size:14px}
+.nt-h{font-size:22px;margin:8px 0 16px}
+/* install on the phone */
+.pwa{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px}
+.pwa-c{display:flex;gap:20px;align-items:center}.pwa-c img{border-radius:10px;border:1px solid var(--line);flex:none}.pwa-c h2{margin:0 0 4px}.pwa-c p{margin:0 0 8px}.pwa-c .lnk{word-break:break-all}
+.pwa-how{display:grid;grid-template-columns:1fr 1fr;gap:28px}.pwa-how ol{padding-left:20px;line-height:1.7}.pwa-how h3{font-size:16px}
+@media(max-width:700px){.pwa-how{grid-template-columns:1fr}.pwa-c{align-items:flex-start}.pwa-c img{width:104px;height:104px}}
+.set-sec,details.it-how{scroll-margin-top:84px}
+details.setup-step .st:before{display:none}
+.pg>.nrf{margin-top:28px}
+/* interface language in the top bar */
+.tb-lang{position:relative}
+.tb-lang summary{list-style:none;display:flex;align-items:center;gap:5px;height:38px;padding:0 9px;border-radius:19px;color:var(--muted);cursor:pointer;font-size:13px}
+.tb-lang summary::-webkit-details-marker{display:none}
+.tb-lang summary b{font-weight:600}.tb-lang summary svg{width:18px;height:18px}
+.tb-lang summary:hover,.tb-lang[open] summary{background:var(--bg);color:var(--ink)}
+.tb-lang form{position:absolute;right:0;top:44px;z-index:70;min-width:160px;padding:6px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 34px rgba(0,0,0,.14)}
+.tb-lang form button{display:flex;gap:10px;width:100%;padding:10px 12px;border:0;border-radius:8px;background:none;color:var(--ink);font:14px var(--f);text-align:left;cursor:pointer}
+.tb-lang form button b{width:24px;font-weight:600;color:var(--muted)}
+.tb-lang form button:hover,.tb-lang form button.on{background:var(--bg)}.tb-lang form button.on b{color:var(--acc)}
+@media(max-width:700px){.tb-lang summary{padding:0 7px}.tb-lang summary svg,.tb .tb-crm .t{display:none}.tb .tb-crm{padding:0 10px}}

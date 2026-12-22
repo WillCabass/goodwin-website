@@ -1,6 +1,6 @@
 <%- include('_head', { section: 'settings' }) %>
 <%
-  const KNOWN = ['company_name','tagline_en','tagline_ru','founded','years','google_rating','google_reviews','phone','whatsapp','line_id','telegram','email','address','facebook','instagram','youtube','kommo_webhook','telegram_bot_token','telegram_chat_id','tg_notify','gtm_id','meta_pixel_id','head_code','rate_USD','rate_EUR','rate_RUB','rate_CNY','timezone','date_format','time_format','default_currency','session_hours','admin_per_page','listing_default_status','listing_default_deal','listing_default_type','verify_days','fair_price_on','fair_badge_pct','fair_min_count','price_drop_auto','nearby_on','poi_json','buyer_accounts','brand_logo','brand_logo_dark','brand_icon','brand_favicon','brand_color','brand_color2','brand_ink','brand_short','cms_name','about_lead_en','about_lead_ru','about_body_en','about_body_ru','market_on','sold_show_price','newsletter_on','wm_on','wm_opacity','wm_size','privacy_body_en','privacy_body_ru','privacy_body_th'];
+  const KNOWN = ['company_name','tagline_en','tagline_ru','founded','years','google_rating','google_reviews','phone','whatsapp','line_id','telegram','email','address','facebook','instagram','youtube','kommo_webhook','telegram_bot_token','telegram_chat_id','tg_notify','gtm_id','meta_pixel_id','head_code','rate_USD','rate_EUR','rate_RUB','rate_CNY','timezone','date_format','time_format','default_currency','session_hours','admin_per_page','listing_default_status','listing_default_deal','listing_default_type','verify_days','fair_price_on','fair_badge_pct','fair_min_count','price_drop_auto','nearby_on','poi_json','buyer_accounts','brand_logo','brand_logo_dark','brand_icon','brand_favicon','brand_color','brand_color2','brand_ink','brand_short','cms_name','brand_nrf','about_lead_en','about_lead_ru','about_body_en','about_body_ru','market_on','sold_show_price','newsletter_on','wm_on','wm_opacity','wm_size','privacy_body_en','privacy_body_ru','privacy_body_th'];
   const sel = (name, label, opts, o = {}) => `<label><span class="lb">${label}</span><select name="${name}">${opts.map(([v, t]) => `<option value="${esc(v)}"${String(s[name]) === String(v) ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>${o.help ? `<span class="help">${o.help}</span>` : ''}</label>`;
   const extra = Object.keys(s).filter(k => !KNOWN.includes(k) && !/^crm_|token|secret|api_key|_config$|_cache$|_v\d+$/.test(k));
   const on = v => v && String(v).trim() !== '';
@@ -80,14 +80,14 @@
       <h2>Forms & leads</h2><p class="sub">Where leads from all site forms go. Every lead is always saved in Leads; the services below get a copy instantly.</p>
       <div class="svc-list">
         <a class="svc" href="/admin/crm/integrations"><span class="lg" style="background:#4C8BF5">K</span><span><b>Kommo / webhook</b><small class="off"><%= 'CRM → Integrations' %></small></span></a>
-        <a class="svc" href="/admin/crm/telegram"><span class="lg" style="background:#2AABEE">T</span><span><b>Telegram bot</b><small class="<%= on(s.telegram_bot_token) ? 'on' : 'off' %>"><%= on(s.telegram_bot_token) ? '● Connected' : 'CRM → Telegram' %></small></span></a>
+        <a class="svc" href="/admin/crm/notifications"><span class="lg" style="background:#2AABEE">T</span><span><b>Telegram bot</b><small class="<%= on(s.telegram_bot_token) ? 'on' : 'off' %>"><%= on(s.telegram_bot_token) ? '● Connected' : 'CRM → Notifications' %></small></span></a>
         <a class="svc" href="/admin/leads"><span class="lg" style="background:#111">G</span><span><b>Goodwin CMS</b><small class="on">● Always on</small></span></a>
       </div>
       <div class="set-sec" id="kommo"><h3>Kommo, Bitrix24, webhooks and API</h3><p>CRM connections moved to their own page with step-by-step guides: Kommo in both directions, webhooks for Make / Zapier / n8n / Bitrix24, an API for any CRM and Google Ads offline conversions.</p>
         <a class="btn ghost" href="/admin/crm/integrations">Open CRM → Integrations</a>
       </div>
       <div class="set-sec" id="tg"><h3>Telegram notifications</h3><p>The Telegram bot moved to its own page: several chats (office group, each agent, a channel), choose which notifications go where, reminders about unanswered leads and a daily summary. A step-by-step guide shows how to create the bot.</p>
-        <a class="btn ghost" href="/admin/crm/telegram">Open CRM → Telegram</a>
+        <a class="btn ghost" href="/admin/crm/notifications">Open CRM → Notifications</a>
       </div>
     </section>
 
@@ -156,6 +156,9 @@
       </div>
       <div class="set-sec"><h3>Names</h3><p>The full company name is in the Company tab.</p>
         <div class="g2"><%- fld('brand_short', 'Short name', { hint: 'menu “About …”, footer' }) %><%- fld('cms_name', 'CMS name', { hint: 'browser tab and sign-in page' }) %></div>
+      </div>
+      <div class="set-sec"><h3>Developer credit</h3><p>A small “Powered by Netrunners” line at the bottom of the site, the CMS and the sign-in page.</p>
+        <div class="g2"><%- sel('brand_nrf', 'Show the line', [['1', 'Show'], ['0', 'Hide']]) %></div>
       </div>
       <div class="set-sec"><h3>About page</h3><p>Your own text for the About page. Leave empty to keep the built-in text. Simple HTML is allowed: &lt;p&gt;, &lt;b&gt;, &lt;a&gt;.</p>
         <div class="g2"><%- fld('about_lead_en', 'Lead, English') %><%- fld('about_lead_ru', 'Lead, Russian') %></div>

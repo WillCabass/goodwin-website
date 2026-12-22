@@ -20,11 +20,13 @@
       <% if (closedStage) { %><form method="post" action="/crm/leads/<%= l.id %>/stage"><input type="hidden" name="status" value="in_progress"><button class="b sm">Reopen</button></form><% } %>
     </div>
 
-    <div class="vw <%= vw && vw.at ? 'on' : '' %>">
+    <div class="vw <%= vw && vw.at ? 'on' : '' %>" id="viewing">
       <% if (vw && vw.at) { %>
         <div class="vw-h"><%- icon('calendar') %><b><span>Viewing</span>: <%= fmtDate(vw.at) %></b><% if (vw.past) { %><span class="chip">Past</span><% } %></div>
         <% if (vw.note) { %><div class="muted small"><%= vw.note %></div><% } %>
         <div class="vw-a"><% if (vw.gcal) { %><a class="lnk small" href="<%= vw.gcal %>" target="_blank" rel="noopener">Add to Google Calendar</a><% } %><form method="post" action="/crm/leads/<%= l.id %>/viewing"><input type="hidden" name="clear" value="1"><button class="lnk small btn-l">Cancel viewing</button></form></div>
+        <details class="vw-ed"><summary class="lnk small">Change time or note</summary>
+          <form method="post" action="/crm/leads/<%= l.id %>/viewing" class="vw-f"><input type="datetime-local" name="at" value="<%= vw.local %>" required aria-label="Date and time"><input name="note" value="<%= vw.note %>" maxlength="300" placeholder="Where to meet, which units" aria-label="Note"><button class="b sm b-acc">Save</button></form></details>
       <% } else { %>
       <details><summary class="b sm"><%- icon('calendar') %><span>Book a viewing</span></summary>
         <form method="post" action="/crm/leads/<%= l.id %>/viewing" class="vw-f"><input type="datetime-local" name="at" required aria-label="Date and time"><input name="note" placeholder="Where to meet, which units" aria-label="Note"><button class="b sm b-acc">Book</button></form>
@@ -52,12 +54,29 @@
       <label class="fr"><span>Bedrooms</span><select name="beds"><option value="">—</option><% for (const n of [0,1,2,3,4,5]) { %><option value="<%= n %>" <%= l.beds === n ? 'selected' : '' %>><%= n === 0 ? 'Studio' : n + (n === 5 ? '+' : '') %></option><% } %></select></label>
       <label class="fr"><span>Area</span><input name="area_pref" value="<%= l.area_pref || '' %>" placeholder="Jomtien, Pratumnak"></label>
       <label class="fr"><span>When</span><select name="timeframe"><option value="">—</option><% for (const w of A.TIMEFRAMES) { %><option value="<%= w.key %>" <%= l.timeframe === w.key ? 'selected' : '' %>><%= w.label %></option><% } %></select></label>
-      <h3>Deal</h3>
+      <h3>Agent and source</h3>
       <label class="fr"><span>Agent</span><% if (canAssign) { %><select name="assigned_to"><option value="">Not assigned</option><% for (const a of agents) { %><option value="<%= a.id %>" <%= l.assigned_to === a.id ? 'selected' : '' %>><%= a.name %></option><% } %></select><% } else { %><b><%= l.agent || 'Not assigned' %></b><% } %></label>
       <div class="fr"><span>Source</span><b><%= l.source_label || CHANNELS[l.channel] || '—' %></b></div>
       <% if (l.utm_campaign) { %><div class="fr"><span>Campaign</span><b translate="no"><%= l.utm_campaign %></b></div><% } %>
       <div class="save-row" data-save-row><button class="b b-acc">Save</button></div>
     </form>
+
+    <details class="deal" id="deal" <%= l.deal_stage || ['viewing', 'won'].includes(l.status) ? 'open' : '' %>>
+      <summary><h3>Deal</h3><% if (l.deal_stage) { %><span class="chip"><%= (DEAL_STAGES.find(s => s.key === l.deal_stage) || {}).label %></span><% } else { %><span class="muted small">Deposit, contract, commission</span><% } %></summary>
+      <form method="post" action="/crm/leads/<%= l.id %>/deal">
+        <div class="deal-st"><% for (const s of DEAL_STAGES) { %><label title="<%= s.hint %>"><input type="radio" name="deal_stage" value="<%= s.key %>" <%= l.deal_stage === s.key ? 'checked' : '' %>><span><%= s.label %></span></label><% } %></div>
+        <label class="fr"><span>Deal value, ฿</span><input name="deal_value" inputmode="numeric" value="<%= l.deal_value ? Number(l.deal_value).toLocaleString('en-US') : '' %>"></label>
+        <label class="fr"><span>Deposit, ฿</span><input name="deal_deposit" inputmode="numeric" value="<%= l.deal_deposit ? Number(l.deal_deposit).toLocaleString('en-US') : '' %>"></label>
+        <label class="fr"><span>Commission, %</span><input name="deal_commission_pct" inputmode="decimal" value="<%= l.deal_commission_pct || '' %>" placeholder="<%= dealPct %>"></label>
+        <label class="fr"><span>Commission, ฿</span><input name="deal_commission" inputmode="numeric" value="<%= l.deal_commission ? Number(l.deal_commission).toLocaleString('en-US') : '' %>" placeholder="<%= dealCommission ? dealCommission.toLocaleString('en-US') : '' %>"></label>
+        <label class="fr"><span>Contract signed</span><input type="date" name="deal_contract_at" value="<%= l.deal_contract_at || '' %>"></label>
+        <label class="fr"><span>Transfer / move-in</span><input type="date" name="deal_transfer_at" value="<%= l.deal_transfer_at || '' %>"></label>
+        <label class="fr"><span>Commission received</span><input type="date" name="deal_paid_at" value="<%= l.deal_paid_at || '' %>"></label>
+        <label class="fr"><span>Notes</span><input name="deal_note" value="<%= l.deal_note || '' %>" maxlength="1000" placeholder="Unit, owner, lawyer, payment plan"></label>
+        <button class="b sm b-acc">Save deal</button>
+        <p class="muted small">Contract signed moves the lead to Won; Fell through moves it to Lost.</p>
+      </form>
+    </details>
 
     <section class="objs" id="objects">
       <h3>Listings</h3>
@@ -102,7 +121,7 @@
     <% if (same.length) { %><section class="objs"><h3>Other requests from this client</h3>
       <% for (const s of same) { %><a class="same" href="/crm/leads/<%= s.id %>"><span class="stg" style="--sc:<%= A.STAGE_COLOR[s.status] %>"><%= SL(s.status) %></span><span><%= fmtDate(s.created_at, 'date') %></span><%= s.deal_value ? ' · ' + baht(s.deal_value) : '' %></a><% } %>
     </section><% } %>
-    <a class="lnk small open-admin" href="<%= locals.adminBase || "" %>/admin/leads/<%= l.id %>"><%- icon('external') %><span>Deal paperwork, viewing, AI reply and sync — open in the site admin</span></a>
+    <a class="lnk small open-admin" href="<%= locals.adminBase || "" %>/admin/leads/<%= l.id %>"><%- icon('external') %><span>Ad tags and sync log in the site admin</span></a>
   </section>
 
   <section class="lc-feed">
@@ -132,6 +151,7 @@
         <button type="button" class="on" data-tab="note">Note</button>
         <button type="button" data-tab="task">Task</button>
         <% if (chat) { %><button type="button" data-tab="chat"><%= chat.channel === 'line' ? 'LINE' : 'Telegram' %></button><% } %>
+        <button type="button" data-tab="ai"><%- icon('sparkle') %> <span>AI reply</span></button>
       </div>
       <form method="post" action="/crm/leads/<%= l.id %>/note" data-pane="note"><textarea name="text" rows="2" placeholder="Write a note: what you discussed, what to do next" required></textarea><button class="b b-acc">Add note</button></form>
       <form method="post" action="/crm/leads/<%= l.id %>/task" data-pane="task" hidden>
@@ -144,6 +164,25 @@
         </div>
       </form>
       <% if (chat) { %><form method="post" action="/crm/leads/<%= l.id %>/reply" data-pane="chat" hidden><textarea name="text" rows="2" placeholder="Message to the client" required></textarea><button class="b b-acc">Send</button></form><% } %>
+      <div data-pane="ai" class="cmp-ai" data-ai data-url="/crm/leads/<%= l.id %>/ai-reply" data-phone="<%= wa %>" data-email="<%= l.email || '' %>" hidden>
+        <% if (aiReady) { const m = l.messenger || ''; const dc = chat ? chat.channel : /line/i.test(m) ? 'line' : /telegram|^@/i.test(m) ? 'telegram' : !ph && l.email ? 'email' : 'whatsapp'; %>
+        <div class="cmp-row">
+          <select data-ai-channel aria-label="Where to send"><% for (const [k, v] of [['whatsapp', 'WhatsApp'], ['line', 'LINE'], ['telegram', 'Telegram'], ['email', 'E-mail']]) { %><option value="<%= k %>" <%= dc === k ? 'selected' : '' %>><%= v %></option><% } %></select>
+          <select data-ai-tone aria-label="Tone"><option value="friendly">Friendly</option><option value="formal">Formal</option><option value="short">Short</option></select>
+          <button type="button" class="b b-acc" data-ai-go><%- icon('sparkle') %><span>Write a reply</span></button>
+          <span class="muted small" data-ai-wait hidden>Writing…</span>
+        </div>
+        <textarea rows="6" data-ai-text hidden aria-label="AI reply"></textarea>
+        <p class="muted small" data-ai-refs hidden><span>Listings in the reply:</span> <b translate="no"></b></p>
+        <p class="err small" data-ai-err hidden></p>
+        <div class="cmp-row" data-ai-acts hidden>
+          <% if (chat) { %><button type="button" class="b sm b-acc" data-ai-chat>Put into the chat</button><% } %>
+          <button type="button" class="b sm" data-ai-copy><%- icon('copy') %><span>Copy</span></button>
+          <a class="b sm" data-ai-open target="_blank" rel="noopener">Open in messenger</a>
+          <span class="muted small">Check the text before sending.</span>
+        </div>
+        <% } else { %><p class="muted small">AI replies are not switched on yet: the Claude key is missing.<% if (canAi) { %> <a class="lnk" href="<%= locals.adminBase || '' %>/admin/ai">Add the key</a><% } else { %> <span>Ask your administrator to add it.</span><% } %></p><% } %>
+      </div>
     </div>
   </section>
 </div>

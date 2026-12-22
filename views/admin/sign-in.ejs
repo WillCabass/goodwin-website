@@ -12,7 +12,7 @@ const info = {
 <div class="card">
   <h2>Let your team sign in with the accounts they already have</h2>
   <p>Instead of remembering a password, a team member clicks <b>“Continue with Google / LINE / Microsoft”</b> on the login page. Turn on only what your team uses: one, two or all three. Password login always keeps working.</p>
-  <p class="muted small">Each option is set up once by the person who manages your company accounts. Follow the numbered steps in a card below: open the link, copy our address into their form, then paste their two keys here and press <b>Save</b>. When a card shows <b style="color:#166534">● On</b>, open the login page in a private browser window and try the button.</p>
+  <p class="muted small">Setting up a button is a one-time job for the person who manages your company accounts.</p>
 </div>
 <form method="post" class="lform">
 <div class="cols wide2">
@@ -21,9 +21,10 @@ const info = {
      const idField = `<input name="${f.client_id[0]}" value="${esc(p.raw[f.client_id[0]])}" ${ro(p, f.client_id[0])}>`;
      const secretField = `<input name="${f.client_secret[0]}" type="password" autocomplete="off" placeholder="${p.raw[f.client_secret[0]] ? '•••••••• saved — leave empty to keep' : ''}" ${ro(p, f.client_secret[0])}>`; %>
     <div class="card signin-card">
-      <h2><%= p.label %> <span class="state <%= p.enabled ? 'on' : '' %>"><%= p.enabled ? '● On' : '○ Off' %></span></h2>
-      <p class="muted small" style="margin-top:-6px">For <%= i.who %>. Setup: <%= i.time %> in <%= i.where %>.</p>
-      <details <%= p.enabled ? '' : 'open' %>><summary><%= p.enabled ? 'Show setup steps' : 'Setup steps' %></summary>
+      <h2><%= p.label %> <span class="cx <%= p.enabled ? 'on' : '' %>"><%= p.enabled ? 'Connected' : 'Not connected' %></span></h2>
+      <p class="cx-p"><%= i.who %></p>
+      <details class="it-how" id="si-<%= p.id %>"><summary>Instructions and settings for your IT specialist</summary><div class="it-b">
+      <p class="muted small">Setup: <%= i.time %> in <%= i.where %>.</p>
       <ol class="steps">
       <% if (p.id === 'google') { %>
         <li>Open <a href="https://console.cloud.google.com/auth/overview" target="_blank" rel="noopener">Google Cloud Console → Google Auth Platform ↗</a> and sign in with your company Google account. If asked, create a project (any name, e.g. “Website”).
@@ -53,15 +54,14 @@ const info = {
           <label>Client secret<%- secretField %></label>
           <div class="muted small">Microsoft secrets expire: put a reminder in your calendar to create a new one before that date.</div></li>
       <% } %>
-        <li>Press <b>💾 Save</b> at the bottom of this page. The card switches to <b style="color:#166534">● On</b>.</li>
+        <li>Press <b>💾 Save</b> at the bottom of this page. The card shows <b style="color:#166534">Connected</b>. Then open the login page in a private browser window and try the button.</li>
       </ol>
-      </details>
+      </div></details>
       <% if (savedSecret) { %><label class="ck small"><input type="checkbox" name="clear_secret" value="<%= f.client_secret[0] %>"> Turn <%= p.label %> sign-in off (removes the saved secret)</label><% } %>
     </div>
   <% } %>
     <label>Buttons on the login page<select name="auth_login_buttons" <%= pol.fromEnv.auth_login_buttons ? 'disabled' : '' %>><option value="all" <%= pol.loginButtons==='all'?'selected':'' %>>Show all methods (ones not set up yet are greyed out)</option><option value="set" <%= pol.loginButtons==='set'?'selected':'' %>>Only methods that are switched on</option></select></label>
     <p class="muted small" style="margin-top:-6px">Pick “Only methods that are switched on” once you know which ones your team uses.</p>
-    <p class="muted small">If you open the CMS on another address too (for example a test copy), add that address's links in the same places. Fields that are greyed out are set by the server administrator.</p>
   </section>
   <section class="card"><h2>Who can sign in</h2>
     <p class="small">These rules work the same for Google, LINE and Microsoft.</p>
