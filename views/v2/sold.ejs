@@ -14,7 +14,7 @@
     </div>
     <div class="tabs-row">
       <a class="<%= !f.area ? 'on' : '' %>" href="<%= qs({ area: '', page: '' }) %>"><%= R ? 'Вся Паттайя' : 'All Pattaya' %></a>
-      <% for (const a of areas) { %><a class="<%= f.area === a.slug ? 'on' : '' %>" href="<%= qs({ area: a.slug, page: '' }) %>"><%= R ? (a.name_ru || a.name_en) : a.name_en %></a><% } %>
+      <% for (const a of areas) { %><a class="<%= f.area === a.slug ? 'on' : '' %>" href="<%= qs({ area: a.slug, page: '' }) %>"><%= loc(a, 'name') %></a><% } %>
     </div>
   </div>
 </section>

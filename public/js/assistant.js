@@ -3,7 +3,10 @@
   const C = window.GW_AI;
   if (!C || document.querySelector('.gwai')) return;
   const RU = (C.lang || document.documentElement.lang || '').startsWith('ru');
-  const T = RU
+  const TH = C.lang === 'th' && C.mode !== 'admin';
+  const T = TH
+    ? { open: 'ถาม AI', ph: 'พิมพ์คำถาม…', send: 'ส่ง', online: 'ผู้ช่วย AI · ตอบทันที', reset: 'เริ่มแชตใหม่', close: 'ปิด', note: 'AI อาจตอบผิดพลาดได้ โปรดตรวจสอบราคาและสถานะกับเอเจนต์', agent: 'คุยกับเอเจนต์', err: 'ตอบไม่ได้ในขณะนี้ กรุณาลองใหม่', more: 'ดู', mo: '/เดือน', sent: 'ส่งคำขอถึงเอเจนต์แล้ว ✓', beds: 'นอน', studio: 'สตูดิโอ' }
+    : RU
     ? { open: 'Спросить AI', ph: 'Напишите вопрос…', send: 'Отправить', online: 'AI-помощник · отвечает сразу', reset: 'Новый диалог', close: 'Закрыть', note: 'AI может ошибаться. Цены и наличие уточняйте у агента.', agent: 'Написать агенту', err: 'Не получилось ответить. Попробуйте ещё раз.', more: 'Подробнее', mo: '/мес', sent: 'Заявка отправлена агенту ✓', beds: 'сп.', studio: 'студия' }
     : { open: 'Ask AI', ph: 'Type your question…', send: 'Send', online: 'AI assistant · replies instantly', reset: 'New chat', close: 'Close', note: 'AI can make mistakes. Check prices and availability with an agent.', agent: 'Talk to an agent', err: 'Could not answer. Please try again.', more: 'View', mo: '/mo', sent: 'Request sent to an agent ✓', beds: 'bd', studio: 'studio' };
   if (C.mode === 'admin') Object.assign(T, { online: 'CMS assistant', note: 'Changes are made only after your confirmation and are logged.', open: 'AI' });

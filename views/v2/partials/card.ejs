@@ -24,7 +24,7 @@
     </div>
     <% if (l.deal !== 'rent' && l.price_sale && l.area_sqm && l.type !== 'land') { %><div class="lc-ppsqm"><%= money(Math.round(l.price_sale / l.area_sqm)) %> <%= t.price_per_sqm %></div><% } %>
     <h3><a href="<%= u('/property/' + l.slug) %>"><%= title %></a></h3>
-    <div class="lc-loc"><%- icon('pin') %> <%= l.project_name ? l.project_name + ' · ' : '' %><%= areaName || 'Pattaya' %></div>
+    <div class="lc-loc"><%- icon('pin') %> <%= l.project_name ? l.project_name + ' · ' : '' %><%= areaName || tr('Pattaya', 'Паттайя', 'พัทยา') %></div>
     <ul class="lc-specs">
       <% if (l.type !== 'land') { %><li title="<%= t.beds %>"><%- icon('bed') %><%= l.bedrooms === 0 ? t.studio : l.bedrooms %></li><li title="<%= t.baths %>"><%- icon('bath') %><%= l.bathrooms %></li><% } %>
       <% if (l.area_sqm) { %><li><%- icon('size') %><%= l.area_sqm %> <%= t.sqm %></li><% } %>

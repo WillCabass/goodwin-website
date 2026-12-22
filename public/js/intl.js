@@ -62,7 +62,7 @@
     const when = vf.elements.when, th = $('[data-th-time]', vf);
     const pad = n => String(n).padStart(2, '0');
     const t0 = new Date(); when.min = `${t0.getFullYear()}-${pad(t0.getMonth() + 1)}-${pad(t0.getDate())}T00:00`; // step 900 counts from min, so keep it on a full hour
-    const bkk = d => { try { return d.toLocaleString(I.lang === 'ru' ? 'ru-RU' : 'en-GB', { timeZone: I.tz, weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } };
+    const bkk = d => { try { return d.toLocaleString(({ ru: 'ru-RU', th: 'th-TH-u-ca-gregory' })[I.lang] || 'en-GB', { timeZone: I.tz, weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } };
     when.addEventListener('input', () => { const d = new Date(when.value); th.textContent = isNaN(d) || (tz === I.tz) ? '' : (I.th || 'In Pattaya') + ': ' + bkk(d); });
     vf.addEventListener('submit', async e => {
       e.preventDefault();
@@ -83,7 +83,7 @@
         if (!j.ok) throw new Error(j.error);
         const ok = $('.form-ok', vf); ok.textContent = I.sent; ok.hidden = false;
         track('generate_lead', { lead_source: 'viewing', listing: I.ref, video: f.video_channel, event_id: data.event_id });
-      } catch (x) { alert(I.lang === 'ru' ? 'Не удалось отправить. Напишите нам в WhatsApp.' : 'Could not send. Please message us on WhatsApp.'); }
+      } catch (x) { alert(({ ru: 'Не удалось отправить. Напишите нам в WhatsApp.', th: 'ส่งไม่สำเร็จ กรุณาทักเราทาง WhatsApp' })[I.lang] || 'Could not send. Please message us on WhatsApp.'); }
       finally { btn.disabled = false; }
     });
   }

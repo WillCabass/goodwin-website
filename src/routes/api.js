@@ -13,7 +13,7 @@ const str = v => (v == null || v === '' || typeof v === 'object' ? null : String
 function setLang(req, res) {
   const lang = LANGS.includes(req.query.lang) ? req.query.lang : 'en';
   const prefix = lang === 'en' ? '' : '/' + lang;
-  Object.assign(res.locals, { lang, t: T[lang], d: (g, k, p) => d(g, k, lang, p), loc: (o, f) => loc(o, f, lang), u: (p = '/') => (prefix + p).replace(/\/+$/, '') || '/' });
+  Object.assign(res.locals, { lang, uiLang: lang, t: T[lang], d: (g, k, p) => d(g, k, lang, p), loc: (o, f) => loc(o, f, lang), u: (p = '/') => (prefix + p).replace(/\/+$/, '') || '/' });
 }
 
 // CRM data exchange API (tokens; see src/routes/crm-api.js)

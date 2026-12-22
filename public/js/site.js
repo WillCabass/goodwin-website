@@ -3,6 +3,7 @@
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const LANG = document.body.dataset.lang;
+  const L3 = (en, ru, th) => ({ ru, th })[LANG] || en;
   const dl = (window.dataLayer = window.dataLayer || []);
   // conversions go through public/js/analytics.js (GA4, Google Ads, Metrika, Meta Pixel, dataLayer)
   // own first-party beacon for the CMS dashboard (hot leads): favourites and messenger clicks
@@ -50,14 +51,14 @@
     try {
       const r = await fetch('/api/leads', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
       const j = await r.json().catch(() => ({}));
-      if (r.status === 429) { alert(LANG === 'ru' ? 'Слишком много заявок подряд. Попробуйте позже или напишите нам в WhatsApp.' : 'Too many requests. Please try again later or message us on WhatsApp.'); return; }
+      if (r.status === 429) { alert(L3('Too many requests. Please try again later or message us on WhatsApp.', 'Слишком много заявок подряд. Попробуйте позже или напишите нам в WhatsApp.', 'ส่งคำขอบ่อยเกินไป กรุณาลองใหม่ภายหลังหรือทักเราทาง WhatsApp')); return; }
       if (!j.ok) throw new Error(j.error);
       const ok = f.querySelector('.form-ok');
       ok.textContent = window.I18N.sent_ok; ok.hidden = false;
       $$('input:not([type=hidden]):not([type=radio]),textarea', f).forEach(i => i.value = '');
       track('generate_lead', { lead_source: data.kind, listing: f.dataset.ref || null, listing_id: data.listing_id || null, event_id: data.event_id });
     } catch (err) {
-      alert(LANG === 'ru' ? 'Не удалось отправить. Напишите нам в WhatsApp.' : 'Could not send. Please message us on WhatsApp.');
+      alert(L3('Could not send. Please message us on WhatsApp.', 'Не удалось отправить. Напишите нам в WhatsApp.', 'ส่งไม่สำเร็จ กรุณาทักเราทาง WhatsApp'));
     } finally { btn.disabled = false; }
   }));
 
@@ -106,7 +107,7 @@
   document.addEventListener('change', e => {
     const c = e.target.closest('[data-compare]'); if (!c) return;
     let ids = cmp.get(); const id = +c.dataset.compare;
-    if (c.checked) { if (ids.length >= 4) { c.checked = false; alert(LANG === 'ru' ? 'Можно сравнить до 4 объектов' : 'You can compare up to 4 properties'); return; } ids.push(id); track('add_to_compare', { id: refOf(c, id), listing_id: id }); }
+    if (c.checked) { if (ids.length >= 4) { c.checked = false; alert(L3('You can compare up to 4 properties', 'Можно сравнить до 4 объектов', 'เปรียบเทียบได้สูงสุด 4 รายการ')); return; } ids.push(id); track('add_to_compare', { id: refOf(c, id), listing_id: id }); }
     else ids = ids.filter(x => x !== id);
     cmp.set(ids); paintCmp();
   });
@@ -130,7 +131,7 @@
       f.action = prefix + (deal === 'rent' ? '/rent' : '/buy');
       const list = (deal === 'rent' ? sel.dataset.rentPrices : sel.dataset.salePrices).split(',').map(Number);
       const first = sel.options[0].outerHTML;
-      sel.innerHTML = first + list.map(p => `<option value="${p}">≤ ${fmt(p)}${deal === 'rent' ? (LANG === 'ru' ? '/мес' : '/mo') : ''}</option>`).join('');
+      sel.innerHTML = first + list.map(p => `<option value="${p}">≤ ${fmt(p)}${deal === 'rent' ? L3('/mo', '/мес', '/เดือน') : ''}</option>`).join('');
     };
     f.addEventListener('change', e => { if (e.target.name === '_deal') sync(); });
     f.addEventListener('submit', () => { $$('select,input', f).forEach(i => { if (!i.value || i.name === '_deal') i.disabled = true; }); });
@@ -248,7 +249,7 @@
   // ---- share ----
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-share]'); if (!b) return;
-    const copied = () => { b.textContent = LANG === 'ru' ? '✓ Ссылка скопирована' : '✓ Link copied'; };
+    const copied = () => { b.textContent = L3('✓ Link copied', '✓ Ссылка скопирована', '✓ คัดลอกลิงก์แล้ว'); };
     const fallback = () => { const i = document.createElement('input'); i.value = b.dataset.url; document.body.appendChild(i); i.select(); try { document.execCommand('copy'); copied(); } catch { prompt('URL', b.dataset.url); } i.remove(); };
     if (navigator.share) navigator.share({ title: b.dataset.title, url: b.dataset.url }).catch(() => {});
     else if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(b.dataset.url).then(copied, fallback);

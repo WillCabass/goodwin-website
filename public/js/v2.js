@@ -57,7 +57,7 @@
     if (d.scrollHeight < 380) return;
     d.classList.add('clamp');
     const b = document.createElement('button'); b.type = 'button'; b.className = 'link'; b.style.marginTop = '12px';
-    b.textContent = document.body.dataset.lang === 'ru' ? 'Читать полностью' : 'Read more';
+    b.textContent = ({ ru: 'Читать полностью', th: 'อ่านเพิ่มเติม' })[document.body.dataset.lang] || 'Read more';
     b.onclick = () => { d.classList.remove('clamp'); b.remove(); };
     d.after(b);
   });

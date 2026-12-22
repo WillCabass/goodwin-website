@@ -51,5 +51,5 @@
     </form>
   </div>
 </div><% } %>
-<script>window.GW_INTL = <%- JSON.stringify({ lang, tz: settings.timezone || 'Asia/Bangkok', ref: L ? L.ref : null, sent: R ? 'Спасибо! Мы свяжемся с вами, чтобы подтвердить время.' : 'Thank you! We will contact you to confirm the time.', th: R ? 'В Паттайе это будет' : 'In Pattaya this is', yours: R ? 'ваше время' : 'your time' }).replace(/</g, '\\u003c') %>;</script>
+<script>window.GW_INTL = <%- JSON.stringify({ lang, tz: settings.timezone || 'Asia/Bangkok', ref: L ? L.ref : null, sent: tr('Thank you! We will contact you to confirm the time.', 'Спасибо! Мы свяжемся с вами, чтобы подтвердить время.', 'ขอบคุณ! เราจะติดต่อกลับเพื่อยืนยันเวลา'), th: tr('In Pattaya this is', 'В Паттайе это будет', 'ตรงกับเวลาในพัทยา'), yours: tr('your time', 'ваше время', 'เวลาของคุณ') }).replace(/</g, '\\u003c') %>;</script>
 <script src="<%= asset('/js/intl.js') %>" defer></script>

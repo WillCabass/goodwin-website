@@ -57,7 +57,7 @@ function clear(lang, source) {
 
 // ---------- HTML translation ----------
 const SKIP = new Set(['script', 'style', 'textarea', 'pre', 'code', 'svg']);
-const ATTRS = /\s(placeholder|title|aria-label|data-tip|alt|data-confirm)="([^"]*)"/g;
+const ATTRS = /\s(placeholder|title|aria-label|data-tip|alt|data-confirm|data-l-\w+|data-ok)="([^"]*)"/g;
 const NUM = /\d+(?:[.,\u00a0]\d+)*/g;
 const plural = (n, f) => { // Russian forms: 1 лид, 2 лида, 5 лидов
   const v = Number(String(n).replace(/[,\u00a0]/g, ''));
@@ -79,7 +79,7 @@ function patternsOf(m) {
   if (!p) {
     p = [...m].filter(([k]) => k.includes('{}')).sort((a, b) => b[0].length - a[0].length).map(([k, v]) => {
       const parts = k.split('{}');
-      return { start: parts[0], end: parts[parts.length - 1], re: new RegExp('^' + parts.map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/#/g, '(\\d+(?:[.,]\\d+)*)')).join('(.+?)') + '$', 'u'), kinds: k.match(/\{\}|#/g), dst: v };
+      return { start: parts[0].split('#')[0], end: parts[parts.length - 1].split('#').pop(), re: new RegExp('^' + parts.map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/#/g, '(\\d+(?:[.,]\\d+)*)')).join('(.+?)') + '$', 'u'), kinds: k.match(/\{\}|#/g), dst: v };
     });
     patterns.set(m, p);
   }
@@ -109,6 +109,10 @@ function translateHtml(html, lang) {
   if (!lang || lang === 'en' || typeof html !== 'string') return html;
   const m = dict(lang);
   if (!m.size) return html;
+  const attrs = tag => tag.replace(ATTRS, (a, attr, val) => {
+    const tr = lookup(m, val);
+    return tr ? ` ${attr}="${encAttr(tr)}"` : a;
+  });
   let skip = null, skipDepth = 0, no = null, noDepth = 0, lastTag = '';
   const out = html.replace(/<!--[\s\S]*?-->|<\/?([a-zA-Z][\w-]*)[^>]*>|[^<]+/g, (tok, name) => {
     if (tok.startsWith('<!--')) return tok;
@@ -116,15 +120,12 @@ function translateHtml(html, lang) {
       const n = (name || '').toLowerCase(), closing = tok[1] === '/', selfClose = /\/>$/.test(tok);
       if (skip) { if (n === skip) { if (closing) { if (--skipDepth === 0) skip = null; } else if (!selfClose) skipDepth++; } return tok; }
       if (no) { if (n === no) { if (closing) { if (--noDepth === 0) no = null; } else if (!selfClose) noDepth++; } return tok; }
-      if (!closing && SKIP.has(n) && !selfClose) { skip = n; skipDepth = 1; return tok; }
+      if (!closing && SKIP.has(n) && !selfClose) { skip = n; skipDepth = 1; return n === 'textarea' ? attrs(tok) : tok; } // a textarea keeps its text, its placeholder is interface
       if (!closing && /\stranslate="no"/.test(tok) && !selfClose && !/^(input|img|br|hr|meta|link)$/.test(n)) { no = n; noDepth = 1; return tok; }
       lastTag = closing ? '' : tok;
       if (closing || !tok.includes('="')) return tok;
       if (n === 'html') tok = tok.replace(/\slang="[^"]*"/, ` lang="${lang}"`);
-      return tok.replace(ATTRS, (a, attr, val) => {
-        const tr = lookup(m, val);
-        return tr ? ` ${attr}="${encAttr(tr)}"` : a;
-      });
+      return attrs(tok);
     }
     if (skip || no) return tok;
     if (/^<option\b/i.test(lastTag) && !/\svalue=/.test(lastTag)) return tok; // option text is its value
