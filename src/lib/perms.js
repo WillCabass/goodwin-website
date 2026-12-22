@@ -20,7 +20,7 @@ const FLAGS = {
   seo: ['SEO', 'Page titles, redirects, Google Search Console.'],
   analytics: ['Analytics', 'Google Analytics, Meta Pixel, Yandex and other counters.'],
   ai: ['AI settings', 'Claude key, chat bots, MCP, bulk AI texts. AI buttons in forms work for everyone.'],
-  marketing: ['Marketing', 'Autoposting to Telegram, Facebook, Instagram, LINE; ad and portal feeds.'],
+  marketing: ['Auto posting', 'Autoposting to Telegram, Facebook, Instagram, LINE; ad and portal feeds.'],
   crm: ['CRM integrations', 'Kommo, webhooks, API tokens, agent links and lead distribution.'],
   team: ['Users & roles', 'Invite people, change roles and rights, sign-in options.'],
   settings: ['Site settings', 'Company details, contacts, lead routing, general settings, setup checklist.'],

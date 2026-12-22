@@ -1,4 +1,4 @@
-<% if (typeof design !== 'undefined' && design === 'v2') { %><%- include('../v2/admin/_head', { section: { SEO: 'seo', Analytics: 'analytics', AI: 'ai', Setup: 'setup', Buyers: 'buyers', Marketing: 'marketing' }[title], legacy: true }) %><% } else { %><!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<% if (typeof design !== 'undefined' && design === 'v2') { %><%- include('../v2/admin/_head', { section: { SEO: 'seo', Analytics: 'analytics', AI: 'ai', Setup: 'setup', Buyers: 'buyers', 'Auto posting': 'marketing' }[title], legacy: true }) %><% } else { %><!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title><%= title %> · Goodwin CMS</title><meta name="robots" content="noindex">
 <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/css/admin.css"><link rel="stylesheet" href="/css/nrf.css">
@@ -19,7 +19,7 @@
     <% if (typeof perms === 'undefined' || perms.leads === 'all') { %><a href="/admin/buyers" class="<%= title==='Buyers'?'on':'' %>">🔔 Buyers</a><% } %>
     <% if (CAN('team')) { %><a href="/admin/users" class="<%= title==='Users'?'on':'' %>">👥 Users</a><% } %>
     <% if (CAN('ai')) { %><a href="/admin/ai" class="<%= title==='AI'?'on':'' %>">✨ AI</a><% } %>
-    <% if (CAN('marketing')) { %><a href="/admin/marketing" class="<%= title==='Marketing'?'on':'' %>">📣 Marketing</a><% } %>
+    <% if (CAN('marketing')) { %><a href="/admin/marketing" class="<%= title==='Auto posting'?'on':'' %>">📣 Auto posting</a><% } %>
     <% if (CAN('settings')) { %><a href="/admin/settings" class="<%= title==='Settings'?'on':'' %>">⚙️ Settings</a><% } %>
     <% if (CAN('analytics')) { %><a href="/admin/analytics" class="<%= title==='Analytics'?'on':'' %>">📈 Analytics</a><% } %>
   </nav>

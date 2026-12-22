@@ -32,7 +32,7 @@ router.get('/', (req, res) => {
   const counts = Object.fromEntries(db.prepare('SELECT status, COUNT(*) n FROM social_posts GROUP BY status').all().map(r => [r.status, r.n]));
   const an = require('../lib/analytics').secrets();
   res.render('admin/marketing-autopost', {
-    title: 'Marketing', tab: 'autopost', c, posts, counts, status,
+    title: 'Auto posting', tab: 'autopost', c, posts, counts, status,
     sec: { telegram: !!s.telegram_token, telegramLeadBot: !s.telegram_token && !!S.telegram_bot_token, fb: !!s.fb_page_token, line: !!s.line_token, tgMask: M.masked(s.telegram_token), lineMask: M.masked(s.line_token) },
     metaApp: !!(an.meta_app_id && an.meta_app_secret), pages: req.session.mkPages || null,
     aiOn: require('../lib/ai').enabled(), https: /^https:\/\//.test(res.locals.base),
@@ -173,7 +173,7 @@ router.post('/posts-approve-all', async (req, res) => {
 // ---------- Ad feeds ----------
 router.get('/feeds', (req, res) => {
   help(res, 'marketing-feeds');
-  res.render('admin/marketing-feeds', { title: 'Marketing', tab: 'feeds', key: M.feedKey(), n: FEEDS.counts(), c: M.config() });
+  res.render('admin/marketing-feeds', { title: 'Auto posting', tab: 'feeds', key: M.feedKey(), n: FEEDS.counts(), c: M.config() });
 });
 router.post('/feeds', (req, res) => {
   if (req.body.action === 'newkey') { M.newFeedKey(); flash(req, 'New feed links created. Update them in Meta, Google and portals — the old links stop working now.'); }
@@ -184,7 +184,7 @@ router.post('/feeds', (req, res) => {
 // ---------- Portals ----------
 router.get('/portals', (req, res) => {
   help(res, 'marketing-portals');
-  res.render('admin/marketing-portals', { title: 'Marketing', tab: 'portals', key: M.feedKey(), n: FEEDS.counts(), c: M.config() });
+  res.render('admin/marketing-portals', { title: 'Auto posting', tab: 'portals', key: M.feedKey(), n: FEEDS.counts(), c: M.config() });
 });
 router.post('/portals/:name', (req, res) => {
   const n = req.params.name, b = req.body;
@@ -198,7 +198,7 @@ router.get('/share', (req, res) => {
   help(res, 'marketing-share');
   const sample = db.prepare(`SELECT id, ref, slug, title_en FROM listings WHERE status='published' ORDER BY featured DESC, id DESC LIMIT 1`).get();
   const project = db.prepare(`SELECT id, slug, name FROM projects ORDER BY featured DESC, id DESC LIMIT 1`).get();
-  res.render('admin/marketing-share', { title: 'Marketing', tab: 'share', sample, project });
+  res.render('admin/marketing-share', { title: 'Auto posting', tab: 'share', sample, project });
 });
 
 module.exports = router;

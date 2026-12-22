@@ -189,7 +189,7 @@ function autopost(post, ok) {
   const l = db.prepare('SELECT ref, title_en FROM listings WHERE id=?').get(post.listing_id) || {};
   const ch = { telegram: 'Telegram', facebook: 'Facebook', instagram: 'Instagram', line: 'LINE' }[post.channel] || post.channel;
   if (ok) emit('autopost.sent', { text: `📣 Posted to <b>${h(ch)}</b>: ${h(l.ref || '')} ${h(l.title_en || '')}`, buttons: post.external_url ? [{ text: 'Open post', url: post.external_url }] : [] }).catch(() => {});
-  else emit('autopost.failed', { text: `⚠️ <b>${h(ch)} post failed</b>: ${h(l.ref || '')} ${h(l.title_en || '')}\n${h(String(post.error || '').slice(0, 300))}\n\nMarketing → Autoposting shows the details.` }).catch(() => {});
+  else emit('autopost.failed', { text: `⚠️ <b>${h(ch)} post failed</b>: ${h(l.ref || '')} ${h(l.title_en || '')}\n${h(String(post.error || '').slice(0, 300))}\n\nAuto posting → Autoposting shows the details.` }).catch(() => {});
 }
 function teamSignup(name, email, provider) {
   const base = baseUrl();
