@@ -4,7 +4,7 @@
    const row = (k, v) => v ? `<dt>${k}</dt><dd>${String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])}</dd>` : '';
    const EVI = { task: 'check', back: 'flame', created: 'plus', status: 'board', quality: 'star', note: 'chat', assign: 'users', value: 'gem', sync: 'share', api: 'share' }; %>
 <div class="phd">
-  <div><div class="eyebrow"><a class="lnk" href="/crm">← CRM</a> · Lead #<%= l.id %> · <%= fmtDate(l.created_at) %></div>
+  <div><div class="eyebrow"><a class="lnk" href="/admin/leads">← CRM</a> · Lead #<%= l.id %> · <%= fmtDate(l.created_at) %></div>
     <h1><%= l.name || 'No name' %> <span class="st st-<%= l.status %>" style="font-size:14px;vertical-align:middle"><%= st.label %></span></h1>
     <p><b><%= chLabel(l.channel) %></b><%= l.source_label && l.source_label !== chLabel(l.channel) ? ' · ' + l.source_label : '' %><%= l.utm_campaign ? ' · ' + l.utm_campaign : '' %> · form “<%= l.kind %>”<%= l.agent ? ' · agent ' + l.agent : '' %></p></div>
   <div class="acts">
@@ -12,7 +12,7 @@
     <% if (l.email) { %><a class="btn ghost" href="mailto:<%= l.email %>">Email</a><% } %>
   </div>
 </div>
-<link rel="stylesheet" href="<%= asset('/css/crm.css') %>">
+<%- include('_crm-tabs', { tab: 'leads' }) %>
 <div class="cols crm-cols">
   <div>
     <section class="blk"><div class="blk-h"><h2>Client</h2></div>

@@ -240,7 +240,7 @@ async function checkDigest() {
   c.last_digest = day; save(c);
   const base = baseUrl();
   for (const ch of c.chats.filter(x => x.on && x.events.includes('digest.daily'))) {
-    await sendTo(ch, { text: digestText(ch.agent_id), buttons: /^https:/.test(base) ? [{ text: 'Open CRM', url: base + '/crm' }] : [] });
+    await sendTo(ch, { text: digestText(ch.agent_id), buttons: /^https:/.test(base) ? [{ text: 'Open CRM', url: base + '/admin/leads' }] : [] });
   }
 }
 
@@ -306,7 +306,7 @@ async function test(id) {
   const ch = conf().chats.find(x => x.id === id);
   if (!ch) throw new TgError('Chat not found');
   const base = baseUrl();
-  const ok = await sendTo(ch, { text: `✅ <b>Test from ${h(getSettings().company_name || 'the website')}</b>\nThis chat gets: ${ch.events.map(k => EVENTS.find(e => e.key === k)?.label).filter(Boolean).join(', ') || 'nothing yet'}.`, buttons: /^https:/.test(base) ? [{ text: 'Open CRM', url: base + '/crm' }] : [] });
+  const ok = await sendTo(ch, { text: `✅ <b>Test from ${h(getSettings().company_name || 'the website')}</b>\nThis chat gets: ${ch.events.map(k => EVENTS.find(e => e.key === k)?.label).filter(Boolean).join(', ') || 'nothing yet'}.`, buttons: /^https:/.test(base) ? [{ text: 'Open CRM', url: base + '/admin/leads' }] : [] });
   if (!ok) throw new TgError(conf().chats.find(x => x.id === id)?.last_error || 'Not sent');
   return ch;
 }

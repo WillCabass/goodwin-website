@@ -290,7 +290,7 @@ function anomalies(sc) {
     const quiet = one(`SELECT SUM(created_at >= datetime('now','-3 days')) cur, SUM(created_at < datetime('now','-3 days')) prev FROM leads ld WHERE ${lw} AND created_at >= datetime('now','-10 days')`);
     if (sc.leads === 'all' && !quiet.cur && quiet.prev >= 3) out.push({ level: 'bad', key: 'quiet', text: 'No leads for 3 days, though there were some before. Send a test request from the site to check the forms.', link: '/' });
     const late = one(`SELECT COUNT(*) n FROM leads ld WHERE ${lw} AND status='new' AND first_reply_at IS NULL AND created_at < datetime('now','-1 hour')`).n;
-    if (late) out.push({ level: 'bad', key: 'late', text: `${late} ${late === 1 ? 'lead waits' : 'leads wait'} for an answer more than an hour`, link: '/crm?view=list&status=new' });
+    if (late) out.push({ level: 'bad', key: 'late', text: `${late} ${late === 1 ? 'lead waits' : 'leads wait'} for an answer more than an hour`, link: '/admin/leads?status=new' });
     const spam = one(`SELECT SUM(status='spam' OR quality='spam') s, COUNT(*) n FROM leads ld WHERE ${lw} AND created_at >= datetime('now','-7 days')`);
     if (sc.leads === 'all' && spam.n >= 6 && spam.s / spam.n > 0.3) out.push({ level: 'warn', key: 'spam', text: `${Math.round(spam.s / spam.n * 100)}% of this week's leads are spam. Check which form or campaign sends them.`, link: '/admin/crm/report?days=7&group=form' });
   }
@@ -335,17 +335,17 @@ function tasks(sc) {
   if (sc.leads !== 'none') {
     const late = all(`SELECT ld.id, ld.name, ld.phone, (julianday('now')-julianday(ld.created_at))*1440 m FROM leads ld WHERE ${lw} AND ld.status='new' AND ld.first_reply_at IS NULL ORDER BY ld.created_at LIMIT 50`);
     t({ id: 'reply', prio: 1, icon: 'inbox', n: late.length, title: `Answer ${late.length} new ${late.length === 1 ? 'lead' : 'leads'}`,
-      why: late[0] ? `The oldest one waits ${human(late[0].m)}. After an hour the chance of a deal drops several times.` : '', link: '/crm?view=list&status=new',
-      items: late.slice(0, 3).map(l => ({ text: `${l.name || l.phone || 'Lead #' + l.id} · ${human(l.m)}`, link: `/crm/leads/${l.id}` })) });
+      why: late[0] ? `The oldest one waits ${human(late[0].m)}. After an hour the chance of a deal drops several times.` : '', link: '/admin/leads?status=new',
+      items: late.slice(0, 3).map(l => ({ text: `${l.name || l.phone || 'Lead #' + l.id} · ${human(l.m)}`, link: `/admin/leads/${l.id}` })) });
     const due = all(`SELECT t.id, t.title, t.lead_id, ld.name FROM lead_tasks t JOIN leads ld ON ld.id=t.lead_id WHERE ${lw} AND t.kind='task' AND t.done_at IS NULL AND t.due_at <= datetime('now','+12 hours') ORDER BY t.due_at LIMIT 50`);
     t({ id: 'crmtasks', prio: 1.5, icon: 'check', n: due.length, title: `Do ${due.length} CRM ${due.length === 1 ? 'task' : 'tasks'} due now`,
-      why: 'Next steps you or the follow-up plans set for clients.', link: '/crm/tasks',
-      items: due.slice(0, 3).map(x => ({ text: `${x.title} · ${x.name || 'Lead #' + x.lead_id}`, link: `/crm/leads/${x.lead_id}#tasks` })) });
+      why: 'Next steps you or the follow-up plans set for clients.', link: '/admin/crm/tasks',
+      items: due.slice(0, 3).map(x => ({ text: `${x.title} · ${x.name || 'Lead #' + x.lead_id}`, link: `/admin/leads/${x.lead_id}#tasks` })) });
     const stuck = all(`SELECT ld.id, ld.name, ld.status FROM leads ld WHERE ${lw} AND ld.status IN ('in_progress','qualified') AND COALESCE(ld.status_at, ld.created_at) < datetime('now','-3 days') ORDER BY ld.status_at LIMIT 50`);
     t({ id: 'follow', prio: 2, icon: 'chat', n: stuck.length, title: `Follow up ${stuck.length} ${stuck.length === 1 ? 'client' : 'clients'} with no progress for 3+ days`,
-      why: 'Send new options or ask about a viewing date.', link: '/crm', items: stuck.slice(0, 3).map(l => ({ text: `${l.name || 'Lead #' + l.id} · ${crm.statusLabel(l.status)}`, link: `/crm/leads/${l.id}` })) });
+      why: 'Send new options or ask about a viewing date.', link: '/admin/leads', items: stuck.slice(0, 3).map(l => ({ text: `${l.name || 'Lead #' + l.id} · ${crm.statusLabel(l.status)}`, link: `/admin/leads/${l.id}` })) });
     const views = one(`SELECT COUNT(*) n FROM leads ld WHERE ${lw} AND ld.status='viewing' AND COALESCE(ld.status_at, ld.created_at) < datetime('now','-5 days')`).n;
-    t({ id: 'viewing', prio: 3, icon: 'eye', n: views, title: `Mark the result of ${views} ${views === 1 ? 'viewing' : 'viewings'}`, why: 'Won, lost or one more viewing: the funnel and ad reports depend on it.', link: '/crm?view=list&status=viewing' });
+    t({ id: 'viewing', prio: 3, icon: 'eye', n: views, title: `Mark the result of ${views} ${views === 1 ? 'viewing' : 'viewings'}`, why: 'Won, lost or one more viewing: the funnel and ad reports depend on it.', link: '/admin/leads?status=viewing' });
   }
   if (sc.listings !== 'none') {
     const w = `l.status IN ('published','reserved') AND ${lsw}`;

@@ -129,7 +129,7 @@
   const box = $('[data-pal-box]');
   if (box) {
     const inp = $('[data-pal-input]', box), list = $('[data-pal-list]', box);
-    const PAGES = [...JSON.parse(box.dataset.pages || '[]'), ['Add listing', '/admin/listings/new'], ['Security', '/admin/security'], ['Mobile app', '/admin/app'], ['Support', '/admin/support'], ['Open website', '/']];
+    const PAGES = [['Dashboard', '/admin'], ['Listings', '/admin/listings'], ['Add listing', '/admin/listings/new'], ['Drafts', '/admin/listings?status=draft'], ['Projects', '/admin/projects'], ['Add project', '/admin/projects/new'], ['Areas & SEO', '/admin/areas'], ['Leads', '/admin/leads'], ['New leads', '/admin/leads?status=new'], ['Team', '/admin/users'], ['Settings', '/admin/settings'], ['Settings · Forms & leads', '/admin/settings#forms'], ['Settings · Analytics', '/admin/settings#analytics'], ['Settings · SEO', '/admin/settings#seo'], ['Mobile app', '/admin/app'], ['Support', '/admin/support'], ['Open website', '/']];
     let items = [], sel = 0, timer;
     const draw = () => {
       list.innerHTML = '';
