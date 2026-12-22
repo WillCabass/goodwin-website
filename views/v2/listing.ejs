@@ -85,7 +85,7 @@
       <% if (project) { %><section class="blk"><div class="proj-mini spot"><span class="sp"></span>
         <img src="<%= img(project.cover) %>" alt="<%= project.name %>" loading="lazy">
         <div><p class="kicker" style="margin:0"><%= t.in_project %></p><h3><a href="<%= u('/projects/' + project.slug) %>"><%= project.name %></a></h3>
-          <p class="small muted"><%= project.developer || '' %><%= project.completion_year ? ' · ' + t.completion + ' ' + project.completion_year : '' %><%= project.floors ? ' · ' + project.floors + (R?' этажей':' floors') : '' %></p>
+          <p class="small muted"><%= [project.developer, project.completion_year && t.completion + ' ' + project.completion_year, project.floors && project.floors + tr(' floors', ' этажей', ' ชั้น')].filter(Boolean).join(' · ') %></p>
           <% if (projectUnits > 1) { %><a class="link" style="margin-top:10px" href="<%= u('/projects/' + project.slug) %>"><%= t.all_units %> (<%= projectUnits %>) <%- icon('arrow','arrow') %></a><% } %></div>
       </div></section><% } %>
 
@@ -139,7 +139,7 @@
           <a class="btn btn-s full2" href="tel:<%= ((agent && agent.phone) || settings.phone).replace(/\s/g,'') %>" data-track="call"><%- icon('phone') %> <%= (agent && agent.phone) || settings.phone %></a>
         </div>
         <% if (gone) { const isSold = l.status === 'sold'; %>
-        <% if (inProject.length) { %><a class="btn btn-s full" href="<%= u('/projects/' + l.project_slug) %>#units"><%= tr('See what is available in ', 'Что сейчас есть в ', 'ดูยูนิตที่ว่างใน ') + l.project_name %></a><% } %>
+        <% if (inProject.length) { %><a class="btn btn-s full in-prj" href="<%= u('/projects/' + l.project_slug) %>#units"><%= tr('Available in this project', 'Свободные в этом ЖК', 'ยูนิตว่างในโครงการนี้') %></a><% } %>
         <%- include('partials/lead-form', { leadOpts: { kind: 'request', listingId: l.id, email: false,
           title: isSold ? tr('This property is already sold', 'Этот объект уже продан', 'ทรัพย์นี้ขายแล้ว') : tr('This property is already rented', 'Этот объект уже сдан', 'ทรัพย์นี้มีผู้เช่าแล้ว'),
           sub: l.project_name ? tr('Shall we find a similar one in the same project?', 'Подобрать похожий в этом же ЖК?', 'ให้เราหายูนิตที่คล้ายกันในโครงการเดียวกันไหม?') : tr('Shall we find a similar one in the same area?', 'Подобрать похожий в этом же районе?', 'ให้เราหาทรัพย์ที่คล้ายกันในย่านเดียวกันไหม?'),

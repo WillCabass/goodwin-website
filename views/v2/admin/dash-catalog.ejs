@@ -1,7 +1,7 @@
 <%- include('_head', { section: 'dash' }) %>
 <link rel="stylesheet" href="<%= asset('/css/dash.css') %>">
 <div class="phd">
-  <div><div class="eyebrow"><a href="/admin">Dashboard</a> /</div><h1>Catalogue quality</h1><p>Listings on the site (published and reserved) that lose leads because something is missing. Open a listing, fix it, press Save: it disappears from this list.</p></div>
+  <div><div class="eyebrow"><a href="/admin">Dashboard</a> /</div><h1>Catalogue quality</h1><p>Listings on the site (published and reserved) that lose leads because something is missing or contradicts the text. Open a listing, fix it, press Save: it disappears from this list.</p></div>
   <% if (aiOk && ['text', 'seo'].includes(issue)) { %><div class="acts"><a class="btn acc" href="/admin/ai/bulk"><%- icon('sparkle') %> Fill with AI in bulk</a></div><% } %>
 </div>
 <div class="seg" style="margin-bottom:24px;flex-wrap:wrap"><% for (const [k, i] of Object.entries(ISSUES)) { %><a href="?issue=<%= k %>" class="<%= issue === k ? 'on' : '' %>"><%= i.label %> · <%= counts.issues[k] %></a><% } %></div>
