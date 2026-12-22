@@ -9,12 +9,12 @@
   <span class="lb">Lead quality <small>· set automatically from the stage, change it if needed</small></span>
   <div class="segr crm-ql">
     <label><input type="radio" name="quality" value="auto" <%= !l.quality_manual ? 'checked' : '' %>><span>Auto<%= !l.quality_manual && l.quality ? ': ' + (QUALITY.find(q => q.key === l.quality) || {}).label : '' %></span></label>
-    <% for (const q of QUALITY) { %><label title="<%= q.hint %>"><input type="radio" name="quality" value="<%= q.key %>" <%= l.quality_manual && l.quality === q.key ? 'checked' : '' %>><span class="q-<%= q.key %>"><%= q.key === 'good' ? '👍' : q.key === 'bad' ? '👎' : '🚫' %> <%= q.label %></span></label><% } %>
+    <% for (const q of QUALITY) { %><label title="<%= q.hint %>"><input type="radio" name="quality" value="<%= q.key %>" <%= l.quality_manual && l.quality === q.key ? 'checked' : '' %>><span class="q-<%= q.key %>"><%= q.label %></span></label><% } %>
   </div>
   <div class="g2" style="margin-top:18px">
     <label data-value><span class="lb">Deal value, THB <small>· for Won: sent to Google & Meta</small></span><input name="deal_value" inputmode="numeric" value="<%= l.deal_value || '' %>" placeholder="e.g. 4 500 000"></label>
     <label><span class="lb">Agent</span><select name="assigned_to"><option value="">— nobody —</option><% for (const a of agents) { %><option value="<%= a.id %>" <%= l.assigned_to === a.id ? 'selected' : '' %>><%= a.name %></option><% } %></select></label>
   </div>
   <label><span class="lb">Note <small>· only your team sees it</small></span><textarea name="note" rows="3" placeholder="Budget, dates, what the client wants…"><%= l.note || '' %></textarea></label>
-  <button class="btn acc full"><%- icon('save') %> Save</button>
+  <button class="btn acc full">Save</button>
 </form>

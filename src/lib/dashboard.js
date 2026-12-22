@@ -16,6 +16,7 @@ function scope(req) {
   const p = req.perms, me = req.me;
   return {
     uid: me.id, role: me.role, name: (me.name || '').split(' ')[0],
+    uiLang: req.res && req.res.locals.uiLang,        // the AI brief speaks the language of the interface
     leads: p.leads,                                   // all | own | none
     listingsAll: p.listings === 'all',
     listings: p.listings,
@@ -62,7 +63,7 @@ function layout(sc) {
   const src = saved && Array.isArray(saved.order) ? saved : base;
   const order = [...src.order.filter(k => allowed.includes(k)), ...allowed.filter(k => !src.order.includes(k))];
   const hidden = (src.hidden || []).filter(k => allowed.includes(k));
-  return { order, hidden, lang: saved && saved.lang || 'ru', custom: !!saved };
+  return { order, hidden, lang: saved && saved.lang || (sc.uiLang === 'en' ? 'en' : 'ru'), custom: !!saved };
 }
 function saveLayout(sc, { order, hidden, lang, reset }) {
   const key = 'dash_layout_' + sc.uid;

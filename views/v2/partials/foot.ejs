@@ -12,7 +12,7 @@
       </div>
       <div class="btns">
         <a class="btn btn-w sheen" href="https://wa.me/<%= settings.whatsapp %>" target="_blank" rel="noopener" data-track="whatsapp"><%- icon('chat') %> WhatsApp</a>
-        <a class="btn btn-l" href="https://line.me/R/ti/p/<%= encodeURIComponent(settings.line_id) %>" target="_blank" rel="noopener" data-track="line">LINE</a>
+        <a class="btn btn-l" href="https://line.me/R/ti/p/<%= encodeURIComponent(settings.line_id) %>" target="_blank" rel="noopener" data-track="line"><%- icon('chat') %> LINE</a>
         <a class="btn btn-g" href="tel:<%= settings.phone.replace(/\s/g,'') %>" data-track="call"><%- icon('phone') %> <%= settings.phone %></a>
       </div>
     </div>

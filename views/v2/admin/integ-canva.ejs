@@ -40,14 +40,14 @@
         <li>Open <a class="lnk" href="https://www.canva.com/developers/integrations" target="_blank" rel="noopener">canva.com/developers/integrations</a> → <b>Create an integration</b>. Choose <b>Public</b> (or <b>Private</b> if you have Canva Enterprise), name it “Website”.</li>
         <li>Tab <b>Configuration</b>: copy the <b>Client ID</b>, press <b>Generate secret</b> and copy the <b>Client secret</b>. Paste both below and press Save.</li>
         <li>Tab <b>Scopes</b>: tick <b>asset</b> read and write, <b>design:content</b> read and write, <b>design:meta</b> read, <b>profile</b> read.</li>
-        <li>Tab <b>Authentication</b>: add this redirect URL and save:<div class="in-copy"><input id="cv-r" readonly value="<%= redirect %>"><button type="button" class="btn sm" data-copy-from="#cv-r">Copy</button></div></li>
+        <li>Tab <b>Authentication</b>: add this redirect URL and save:<div class="in-copy"><input id="cv-r" readonly value="<%= redirect %>"><button type="button" class="btn ghost sm" data-copy-from="#cv-r">Copy</button></div></li>
         <li>Press <b>Connect my Canva</b> above. If colleagues get an error when they connect, press <b>Submit for review</b> in Canva: after approval every agent can connect.</li>
       </ol></details>
       <form method="post" action="/admin/integrations/canva" class="f">
         <label><span class="lb">Client ID</span><input name="canva_client_id" value="<%= app.id %>" <%= app.env ? 'disabled' : '' %> autocomplete="off" placeholder="OC-AZ…"></label>
         <label><span class="lb">Client secret <small>· stored on the server, never shown</small></span><input name="canva_client_secret" type="password" value="<%= app.hasSecret ? '••••••••' : '' %>" <%= app.env ? 'disabled' : '' %> autocomplete="off"></label>
         <% if (app.env) { %><p class="muted small">Set by the server (CANVA_CLIENT_ID / CANVA_CLIENT_SECRET).</p><% } else { %>
-        <div class="in-inline"><button class="btn sm">Save</button><% if (app.id) { %><button class="btn sm ghost" name="action" value="clear" onclick="return confirm('Remove the Canva app keys? One-click mode stops working for everyone.')">Remove keys</button><% } %></div><% } %>
+        <div class="in-inline"><button class="btn sm">Save</button><% if (app.id) { %><button class="btn sm ghost" name="action" value="clear" data-confirm="Remove the Canva app keys? One-click mode stops working for everyone.">Remove keys</button><% } %></div><% } %>
       </form>
     </section><% } %>
   </div>

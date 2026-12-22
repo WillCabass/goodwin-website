@@ -12,15 +12,6 @@
     $('[data-me-btn]', me).addEventListener('click', e => { e.stopPropagation(); m.hidden = !m.hidden; });
     document.addEventListener('click', e => { if (!me.contains(e.target)) m.hidden = true; });
   }
-  const seg = $('[data-theme-seg]');
-  if (seg) {
-    const cur = localStorage.getItem('gw_theme') || 'light';
-    $$('button', seg).forEach(b => {
-      b.classList.toggle('on', b.dataset.v === cur);
-      b.addEventListener('click', () => { localStorage.setItem('gw_theme', b.dataset.v); document.documentElement.dataset.theme = b.dataset.v; $$('button', seg).forEach(x => x.classList.toggle('on', x === b)); });
-    });
-  }
-
   // ---------- dialogs ----------
   $$('[data-open]').forEach(b => b.addEventListener('click', () => { const d = document.getElementById(b.dataset.open); if (d) { d.showModal(); const i = $('input', d); if (i) i.focus(); } }));
   $$('dialog [data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
@@ -91,7 +82,7 @@
         const to = $(`[data-col="${s.value}"] [data-list]`, board);
         if (to) to.prepend(card); else card.remove();
         recount();
-      } catch { s.value = from; alert(fail); }
+      } catch { s.value = from; uiToast(fail, true); }
     });
     const askLost = () => new Promise(res => {
       if (!lostDlg) return res('other');
@@ -141,7 +132,7 @@
         if (z.matches('[data-drop]')) card.remove();
         else { const mv = $('[data-move]', card); if (mv) mv.value = status; }
         recount();
-      } catch { alert(fail); location.reload(); }
+      } catch { uiToast(fail, true); setTimeout(() => location.reload(), 1500); }
     });
   }
 
@@ -214,7 +205,7 @@
   document.querySelectorAll('[data-copy-prev]').forEach(b => b.addEventListener('click', () => { const t = b.previousElementSibling; t.select(); navigator.clipboard.writeText(t.value).then(() => done(b)); }));
 })();
 
-// bulk actions in the list view + confirm before destructive forms
+// bulk actions in the list view
 (() => {
   const f = document.querySelector('[data-bulk]');
   if (f) {
@@ -223,5 +214,4 @@
     const sync = () => { const k = boxes().filter(b => b.checked).length; n.textContent = k; bar.hidden = !k; };
     f.addEventListener('change', e => { if (e.target === all) boxes().forEach(b => { b.checked = all.checked; }); sync(); });
   }
-  document.querySelectorAll('form[data-confirm]').forEach(x => x.addEventListener('submit', e => { if (!confirm(x.dataset.confirm)) e.preventDefault(); }));
 })();

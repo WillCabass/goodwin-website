@@ -5,7 +5,7 @@
 <script>(function(){var t=localStorage.getItem('gw_theme')||'auto';if(t==='auto')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;})();</script>
 <script><%- uiClient() %></script>
 <%- fontsHead('en') %><link rel="preload" as="image" href="/img/hero-pattaya.webp">
-<link rel="stylesheet" href="<%= asset('/css/auth.css') %>"><link rel="stylesheet" href="<%= asset('/css/nrf.css') %>"><%- brandCss('admin') %>
+<link rel="stylesheet" href="<%= asset('/css/tokens.css') %>"><link rel="stylesheet" href="<%= asset('/css/ui.css') %>"><link rel="stylesheet" href="<%= asset('/css/auth.css') %>"><link rel="stylesheet" href="<%= asset('/css/nrf.css') %>"><%- brandCss('admin') %>
 <link rel="icon" href="<%= brand.favicon %>" type="image/png"><link rel="manifest" href="/app.webmanifest?for=admin"><link rel="apple-touch-icon" href="/app-icon-180.png"><meta name="apple-mobile-web-app-title" content="<%= brand.short %>"></head>
 <body><div class="au">
   <aside class="au-art" aria-hidden="true">

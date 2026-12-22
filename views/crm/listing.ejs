@@ -4,7 +4,7 @@
   <section class="lp-main">
     <div class="lp-gal"><% photos.slice(0, 5).forEach((p, i) => { %><img src="<%= img(p, i === 0 ? 'lg' : 'sm') %>" alt="" loading="lazy" class="<%= i === 0 ? 'big' : '' %>"><% }) %><% if (!photos.length) { %><img src="<%= img(null) %>" alt="" class="big"><% } %></div>
     <div class="card lp-facts">
-      <div class="lp-price"><b><%= l.price_sale ? baht(l.price_sale) : '' %></b><% if (l.price_rent) { %><span><%= baht(l.price_rent) %>/mo</span><% } %><span class="stg" style="--sc:<%= l.status === 'published' ? '#87f2c0' : '#d5d8db' %>"><%= l.status %></span></div>
+      <div class="lp-price"><b><%= l.price_sale ? baht(l.price_sale) : '' %></b><% if (l.price_rent) { %><span><%= baht(l.price_rent) %>/mo</span><% } %><span class="stg" style="--sc:<%= l.status === 'published' ? 'var(--s-won)' : 'var(--s-lost)' %>"><%= l.status[0].toUpperCase() + l.status.slice(1) %></span></div>
       <div class="facts"><span><b><%= A.labelOf(A.PROP_TYPES, l.type) || l.type %></b></span><span><b><%= l.bedrooms || 'Studio' %></b> <span>bedrooms</span></span><span><b><%= l.bathrooms || '—' %></b> <span>bathrooms</span></span><% if (l.area_sqm) { %><span><b><%= Math.round(l.area_sqm) %></b> m²</span><% } %><% if (l.area) { %><span><b><%= l.area %></b></span><% } %><% if (l.floor) { %><span><span>Floor</span> <b><%= l.floor %></b></span><% } %></div>
       <div class="lp-acts">
         <a class="b sm" href="/property/<%= l.slug %>" target="_blank" rel="noopener"><%- icon('external') %><span>Open on the site</span></a>

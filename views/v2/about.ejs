@@ -26,7 +26,7 @@
     <p class="muted" style="margin-bottom:16px"><%- icon('pin') %> <%= settings.address %></p>
     <div class="c-btns">
       <a class="btn btn-w" href="https://wa.me/<%= settings.whatsapp %>" target="_blank" rel="noopener" data-track="whatsapp"><%- icon('chat') %> WhatsApp</a>
-      <a class="btn btn-l" href="https://line.me/R/ti/p/<%= encodeURIComponent(settings.line_id) %>" target="_blank" rel="noopener" data-track="line">LINE</a>
+      <a class="btn btn-l" href="https://line.me/R/ti/p/<%= encodeURIComponent(settings.line_id) %>" target="_blank" rel="noopener" data-track="line"><%- icon('chat') %> LINE</a>
       <a class="btn btn-s full2" href="tel:<%= settings.phone.replace(/\s/g,'') %>" data-track="call"><%- icon('phone') %> <%= settings.phone %></a>
     </div>
     <%- include('partials/lead-form', { leadOpts: { kind: 'callback', title: R?'Задайте вопрос':'Ask us anything', email: false } }) %>

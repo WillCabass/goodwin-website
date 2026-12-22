@@ -1,10 +1,10 @@
 <%- include('_head') %>
 <style>
-.an-note{background:#f8fafc;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:12px}.an-note ol{margin:6px 0 0;padding-left:18px}
+.an-note{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:12px}.an-note ol{margin:6px 0 0;padding-left:18px}
 .an-acc{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}.an-acc form{margin:0}.an-acc b{margin-right:auto}
 .an-pick{display:flex;gap:8px;align-items:flex-end}.an-pick label{flex:1}.an-pick .btn{margin-bottom:10px}
-.an-guide{border:1px solid var(--line);border-radius:10px;margin:0 0 12px;background:#f8fafc}.an-guide summary{cursor:pointer;padding:10px 12px;font-weight:600}.an-guide[open] summary{border-bottom:1px solid var(--line)}.an-guide ol{margin:10px 0;padding:0 14px 0 32px;font-size:13px}.an-guide li{margin:5px 0}.an-guide p{margin:8px 14px;font-size:12.5px}.an-copy{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}
-.an-sw{align-self:end;margin-bottom:18px!important}.an-warn{background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:8px 10px}
+.an-guide{border:1px solid var(--line);border-radius:10px;margin:0 0 12px;background:var(--bg)}.an-guide summary{cursor:pointer;padding:10px 12px;font-weight:600}.an-guide[open] summary{border-bottom:1px solid var(--line)}.an-guide ol{margin:10px 0;padding:0 14px 0 32px;font-size:13px}.an-guide li{margin:5px 0}.an-guide p{margin:8px 14px;font-size:12.5px}.an-copy{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}
+.an-sw{align-self:end;margin-bottom:18px!important}.an-warn{background:color-mix(in srgb,var(--warn) 10%,var(--card));border:1px solid color-mix(in srgb,var(--warn) 35%,transparent);border-radius:8px;padding:8px 10px}
 .an-save{position:sticky;bottom:0;padding:10px 0 14px;background:linear-gradient(transparent,var(--bg) 30%);z-index:2}
 .an-ev{overflow-x:auto}main:not(:has(.cols .it-how[open])) .an-save{display:none}
 </style>
@@ -20,13 +20,13 @@
   <p class="cx-p">Visits to the site, where people came from and what they looked at.</p>
   <details class="it-how" id="an-google"><summary>Instructions and settings for your IT specialist</summary><div class="it-b">
   <% if (!gclient.id || !gclient.secret) { %>
-    <details class="an-guide"><summary>📘 Step-by-step: connect with a Google account (one-time, ~10 min)</summary>
+    <details class="an-guide"><summary>Step-by-step: connect with a Google account (one-time, ~10 min)</summary>
       <ol>
         <li>Open <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">Google Cloud Console</a> with the Google account that has access to GA4 / GTM and create a project (any name, e.g. “Website”).</li>
         <li>Enable two APIs: <a href="https://console.cloud.google.com/apis/library/analyticsadmin.googleapis.com" target="_blank" rel="noopener">Google Analytics Admin API</a> → <b>Enable</b>, and <a href="https://console.cloud.google.com/apis/library/tagmanager.googleapis.com" target="_blank" rel="noopener">Tag Manager API</a> → <b>Enable</b>.</li>
         <li><a href="https://console.cloud.google.com/auth/branding" target="_blank" rel="noopener">OAuth consent screen</a>: app name = your company, User type <b>External</b>, then in <b>Audience → Test users</b> add the emails that will connect (yours).</li>
         <li><a href="https://console.cloud.google.com/auth/clients/create" target="_blank" rel="noopener">Create OAuth client</a>: type <b>Web application</b>. In <b>Authorized redirect URIs</b> add:<br><span class="an-copy"><code><%= redirect.google %></code><button type="button" class="btn sm sec" data-copy="<%= redirect.google %>">Copy</button></span></li>
-        <li>Copy <b>Client ID</b> and <b>Client secret</b> into the fields below → <b>Save client</b> → <b>🔗 Connect Google account</b>.</li>
+        <li>Copy <b>Client ID</b> and <b>Client secret</b> into the fields below → <b>Save client</b> → <b>Connect Google account</b>.</li>
       </ol>
       <p class="muted">If “Sign in with Google” is already set up in Team, the same client works — just add the redirect URI above to it. Google may show “app isn't verified” while the app is in Testing — click <b>Continue</b>.</p>
     </details>
@@ -36,7 +36,7 @@
     </form>
   <% } else if (!has.google_refresh_token) { %>
     <p class="small">Make sure this redirect URI is added to your Google OAuth client: <span class="an-copy"><code><%= redirect.google %></code><button type="button" class="btn sm sec" data-copy="<%= redirect.google %>">Copy</button></span></p>
-    <a class="btn" href="/admin/analytics/google/connect">🔗 Connect Google account</a>
+    <a class="btn" href="/admin/analytics/google/connect">Connect Google account</a>
     <p class="muted small">Access asked: GA4 (edit — to mark key events and create a Measurement Protocol secret) and Tag Manager (read).</p>
   <% } else { %>
     <div class="an-acc">✅ Connected as <b><%= s.google_email || 'Google account' %></b>
@@ -57,7 +57,7 @@
   <% if (c.ga4_property_name) { %><p class="small muted">📌 <%= c.ga4_property_name %></p><% } %>
   <label class="ck"><input form="anform" type="checkbox" name="mp_on" <%= c.mp_on ? 'checked' : '' %>> <span>Server-side lead stages via Measurement Protocol: <code>working_lead</code>, <code>qualify_lead</code>, <code>close_convert_lead</code> (with the deal value), <code>disqualify_lead</code>, <code>close_unconvert_lead</code> — sent when you move a lead in <a class="lnk" href="/admin/leads">CRM</a> — <%- has.ga4_api_secret ? '<span class="st st-won">secret ready</span>' : '<span class="st">needs “Set up conversions”</span>' %></span></label>
   <% if (has.google_refresh_token && c.ga4_property) { %>
-    <form method="post" action="/admin/analytics/google/setup"><button class="btn sm">⚡ Set up conversions in GA4</button> <span class="muted small">marks <%= events.filter(e => e.key_event).map(e => e.ga).join(', ') %> as key events and creates the Measurement Protocol secret</span></form>
+    <form method="post" action="/admin/analytics/google/setup"><button class="btn sm">Set up conversions in GA4</button> <span class="muted small">marks <%= events.filter(e => e.key_event).map(e => e.ga).join(', ') %> as key events and creates the Measurement Protocol secret</span></form>
   <% } %>
 
   <h3>Google Tag Manager</h3>
@@ -76,7 +76,7 @@
   <h2>Google Ads <span class="cx <%= (c.ads_on && c.ads_id) ? 'on' : '' %>"><%= (c.ads_on && c.ads_id) ? 'Connected' : 'Not connected' %></span></h2>
   <p class="cx-p">Tells Google which ad clicks turned into requests, so it brings more of them. If Google Analytics is linked to Google Ads, this can stay off.</p>
   <details class="it-how" id="an-ads"><summary>Instructions and settings for your IT specialist</summary><div class="it-b">
-  <details class="an-guide"><summary>📘 Which way to choose?</summary>
+  <details class="an-guide"><summary>Which way to choose?</summary>
     <p><b>Recommended (no fields to fill):</b> set up GA4 above, then in Google Ads → <b>Tools → Data manager → Google Analytics (GA4)</b> link the property, and in <b>Goals → Conversions → New conversion action → Import → Google Analytics 4</b> pick <code>generate_lead</code> and <code>contact</code>.</p>
     <p><b>Direct from the site:</b> Google Ads → <b>Goals → Conversions → + New conversion action → Website</b> → create “Lead form” → <b>Use Google Tag Manager</b> → copy <b>Conversion ID</b> (put it below as <code>AW-</code> + number) and <b>Conversion label</b>. Repeat for “Contact click” if you want it as a separate conversion.</p>
   </details>
@@ -102,12 +102,12 @@
   <p class="cx-p">Visits and recordings of what visitors do on the site. Useful for Russian-speaking buyers.</p>
   <details class="it-how" id="an-yandex"><summary>Instructions and settings for your IT specialist</summary><div class="it-b">
   <% if (!has.yandex_client_id || !has.yandex_client_secret) { %>
-    <details class="an-guide"><summary>📘 Step-by-step: connect with a Yandex account (one-time, ~5 min)</summary>
+    <details class="an-guide"><summary>Step-by-step: connect with a Yandex account (one-time, ~5 min)</summary>
       <ol>
         <li>Sign in to Yandex with the account that owns the Metrika counter and open <a href="https://oauth.yandex.ru/client/new" target="_blank" rel="noopener">oauth.yandex.ru → Create app</a>.</li>
         <li>Name: your company. Platform: <b>Web services</b>. Redirect URI:<br><span class="an-copy"><code><%= redirect.yandex %></code><button type="button" class="btn sm sec" data-copy="<%= redirect.yandex %>">Copy</button></span></li>
         <li>Data access: tick <b>Yandex.Metrica → Read statistics</b> (metrika:read), <b>Create and edit counters</b> (metrika:write) and <b>Yandex ID → Login</b> (login:info). Save.</li>
-        <li>Copy <b>ClientID</b> and <b>Client secret</b> into the fields below → <b>Save app</b> → <b>🔗 Connect Yandex account</b>.</li>
+        <li>Copy <b>ClientID</b> and <b>Client secret</b> into the fields below → <b>Save app</b> → <b>Connect Yandex account</b>.</li>
       </ol>
     </details>
   <% } %>
@@ -115,7 +115,7 @@
     <form method="post" action="/admin/analytics/yandex/app">
       <div class="g2"><label>ClientID<input name="yandex_client_id" value="<%= s.yandex_client_id || '' %>"></label><label>Client secret <%= has.yandex_client_secret ? '(saved)' : '' %><input name="yandex_client_secret" type="password" autocomplete="off"></label></div>
       <button class="btn sm sec">Save app</button>
-      <% if (has.yandex_client_id && has.yandex_client_secret) { %><a class="btn sm" href="/admin/analytics/yandex/connect">🔗 Connect Yandex account</a><% } %>
+      <% if (has.yandex_client_id && has.yandex_client_secret) { %><a class="btn sm" href="/admin/analytics/yandex/connect">Connect Yandex account</a><% } %>
     </form>
   <% } else { %>
     <div class="an-acc">✅ Connected as <b><%= s.yandex_login || 'Yandex account' %></b>
@@ -132,7 +132,7 @@
   <% if (c.ym_name) { %><p class="small muted">📌 <%= c.ym_name %></p><% } %>
   <label class="ck"><input form="anform" type="checkbox" name="ym_webvisor" <%= c.ym_webvisor ? 'checked' : '' %>> Webvisor (session recordings)</label>
   <% if (has.yandex_token && c.ym_id) { %>
-    <form method="post" action="/admin/analytics/yandex/goals"><button class="btn sm">⚡ Create goals in Metrika</button> <span class="muted small">JavaScript-event goals for every conversion below; existing ones are skipped</span></form>
+    <form method="post" action="/admin/analytics/yandex/goals"><button class="btn sm">Create goals in Metrika</button> <span class="muted small">JavaScript-event goals for every conversion below; existing ones are skipped</span></form>
   <% } else { %><p class="muted small">Without OAuth create goals of type “JavaScript event” by hand with the identifiers from the Metrika column below.</p><% } %>
 </div></details>
 </section>
@@ -143,11 +143,11 @@
   <p class="cx-p">Tells Facebook and Instagram ads who left a request, so they find similar people.</p>
   <details class="it-how" id="an-meta"><summary>Instructions and settings for your IT specialist</summary><div class="it-b">
   <% if (!has.meta_user_token) { %>
-    <details class="an-guide"><summary>📘 Step-by-step: connect with a Facebook account (optional, ~10 min)</summary>
+    <details class="an-guide"><summary>Step-by-step: connect with a Facebook account (optional, ~10 min)</summary>
       <ol>
         <li>Open <a href="https://developers.facebook.com/apps/creation/" target="_blank" rel="noopener">developers.facebook.com → Create app</a> with the Facebook account that manages your ads. Use case: <b>Other</b> → type <b>Business</b>, connect your Business portfolio.</li>
         <li>In the app add the product <b>Facebook Login for Business</b> → Settings → <b>Valid OAuth Redirect URIs</b>:<br><span class="an-copy"><code><%= redirect.meta %></code><button type="button" class="btn sm sec" data-copy="<%= redirect.meta %>">Copy</button></span></li>
-        <li>App settings → Basic: copy <b>App ID</b> and <b>App secret</b> into the fields below → <b>Save Meta app</b> → <b>🔗 Connect Facebook account</b>. While the app is in Development mode, only its admins can connect — that's enough.</li>
+        <li>App settings → Basic: copy <b>App ID</b> and <b>App secret</b> into the fields below → <b>Save Meta app</b> → <b>Connect Facebook account</b>. While the app is in Development mode, only its admins can connect — that's enough.</li>
       </ol>
       <p class="muted">You can skip this whole step: paste the Pixel ID and a Conversions API token below — that is all the site needs.</p>
     </details>
@@ -167,7 +167,7 @@
     </div>
     <% if (has.meta_capi_token) { %><label class="ck"><input type="checkbox" name="meta_capi_token_clear"> Remove saved CAPI token</label><% } %>
     <button class="btn sm sec">Save Meta app</button>
-    <% if (has.meta_app_id && has.meta_app_secret && !has.meta_user_token) { %><a class="btn sm" href="/admin/analytics/meta/connect">🔗 Connect Facebook account</a><% } %>
+    <% if (has.meta_app_id && has.meta_app_secret && !has.meta_user_token) { %><a class="btn sm" href="/admin/analytics/meta/connect">Connect Facebook account</a><% } %>
   </form>
   <details class="an-guide" style="margin-top:12px"><summary>Where do I find the Pixel ID and the Conversions API token?</summary><p><a href="https://business.facebook.com/events_manager2" target="_blank" rel="noopener">Events Manager</a> → <b>Data sources</b> → your pixel (dataset). The <b>ID</b> (15–16 digits) is under its name. Token: open the pixel → <b>Settings</b> → <b>Conversions API → Generate access token</b>, paste it into “Conversions API token” above. To check events live, open <b>Test events</b>, copy the code (<code>TEST…</code>) into “Test event code”, and remove it when done.</p></details>
   <div class="g2">
@@ -182,7 +182,7 @@
 </section>
 </div>
 
-<div class="an-save"><button class="btn big" form="anform">💾 Save IDs & switches</button></div>
+<div class="an-save"><button class="btn big" form="anform">Save IDs & switches</button></div>
 
 <!-- ================= Events ================= -->
 <section class="card">

@@ -54,7 +54,7 @@ const info = {
           <label>Client secret<%- secretField %></label>
           <div class="muted small">Microsoft secrets expire: put a reminder in your calendar to create a new one before that date.</div></li>
       <% } %>
-        <li>Press <b>💾 Save</b> at the bottom of this page. The card shows <b style="color:#166534">Connected</b>. Then open the login page in a private browser window and try the button.</li>
+        <li>Press <b>Save</b> at the bottom of this page. The card shows <b style="color:var(--ok-t)">Connected</b>. Then open the login page in a private browser window and try the button.</li>
       </ol>
       </div></details>
       <% if (savedSecret) { %><label class="ck small"><input type="checkbox" name="clear_secret" value="<%= f.client_secret[0] %>"> Turn <%= p.label %> sign-in off (removes the saved secret)</label><% } %>
@@ -77,7 +77,7 @@ const info = {
     <p class="muted small">A person already in Users can always sign in with an account that has the same email. To block someone, untick “Active” in Users.</p>
   </section>
 </div>
-<button class="btn big">💾 Save</button>
+<button class="btn big">Save</button>
 </form>
 <script>
 document.addEventListener('click', e => {

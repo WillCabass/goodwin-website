@@ -124,7 +124,7 @@
       <div><p class="kicker"><%= tr('Free property search', 'Бесплатный подбор', 'ช่วยหาทรัพย์ฟรี') %></p><h3 class="h2" style="font-size:clamp(26px,3vw,38px)"><%= t.lead_magnet %></h3><p class="lead"><%= tr('Including options that are not on the site yet. Leave your phone or write to us:', 'В том числе варианты, которых ещё нет на сайте. Оставьте телефон или напишите нам:', 'รวมถึงทรัพย์ที่ยังไม่ได้ลงเว็บไซต์ ฝากเบอร์ไว้หรือทักหาเราได้เลย') %></p>
         <div class="req-b">
           <a class="btn btn-w sm" href="https://wa.me/<%= settings.whatsapp %>" target="_blank" rel="noopener" data-track="whatsapp"><%- icon('chat') %> WhatsApp</a>
-          <a class="btn btn-l sm" href="https://line.me/R/ti/p/<%= encodeURIComponent(settings.line_id) %>" target="_blank" rel="noopener" data-track="line">LINE</a>
+          <a class="btn btn-l sm" href="https://line.me/R/ti/p/<%= encodeURIComponent(settings.line_id) %>" target="_blank" rel="noopener" data-track="line"><%- icon('chat') %> LINE</a>
           <a class="btn btn-g sm" href="tel:<%= settings.phone.replace(/ /g, '') %>" data-track="call"><%- icon('phone') %> <%= settings.phone %></a>
         </div></div>
       <%- include('partials/lead-form', { leadOpts: { kind: 'request', email: false, promise: tr('We send a shortlist within 24 hours.', 'Пришлём подборку в течение 24 часов.', 'เราส่งรายการคัดสรรให้ภายใน 24 ชั่วโมง'), message: h1 + (query.pmax ? ' ≤ ' + query.pmax : '') } }) %>

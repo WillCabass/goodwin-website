@@ -14,7 +14,7 @@
     <p class="small"><b><%= n.portals[k] %></b> listing(s) will be sent.</p>
     <label class="ck"><input type="checkbox" name="on" <%= p.on ? 'checked' : '' %>> On</label>
     <% if (p.on) { %><div class="copyrow"><div class="muted small">Feed link — send it to the portal</div><%- G.render('[[copy:' + url + ']]', gv) %> <a class="small" href="<%= url %>" target="_blank" rel="noopener">open ↗</a></div><% } %>
-    <button class="btn sm">💾 Save</button>
+    <button class="btn sm">Save</button>
   </form>
   <% } %>
 </section>

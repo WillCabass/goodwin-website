@@ -12,8 +12,8 @@
       <div class="copyrow"><div class="muted small">Server URL</div><%- G.render('[[copy:{mcp}]]', gv) %></div>
       <div class="copyrow"><div class="muted small">Token</div><%- G.render('[[copy:' + tok + ']]', gv) %></div>
       <div style="display:flex;gap:8px;margin-top:10px">
-        <form method="post" onsubmit="return confirm('Create a new token? The old one stops working, connected apps must be updated.')"><input type="hidden" name="action" value="generate"><button class="btn sec">Regenerate token</button></form>
-        <form method="post" onsubmit="return confirm('Disable MCP access?')"><input type="hidden" name="action" value="disable"><button class="btn danger">Disable</button></form>
+        <form method="post" data-confirm="Create a new token? The old one stops working, connected apps must be updated."><input type="hidden" name="action" value="generate"><button class="btn sec">Regenerate token</button></form>
+        <form method="post" data-confirm="Disable MCP access?"><input type="hidden" name="action" value="disable"><button class="btn danger">Disable</button></form>
       </div>
     <% } %>
     <form method="post" style="margin-top:12px"><input type="hidden" name="action" value="mode">

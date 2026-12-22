@@ -47,7 +47,7 @@
   </div>
   <% } else if (w.key === 'todo') { %>
   <div class="dw-b">
-    <% if (!D.tasks.length) { %><div class="empty">Nothing urgent. 🎉 All leads answered and the catalogue is in order.</div><% } %>
+    <% if (!D.tasks.length) { %><div class="empty">Nothing urgent. All leads answered and the catalogue is in order.</div><% } %>
     <ul class="todo"><% for (const t of D.tasks.slice(0, 9)) { %><li>
       <a href="<%= t.link %>" class="todo-m"><span class="todo-i"><%- icon(t.icon) %></span><span><b><%= t.title %></b><% if (t.why) { %><small><%= t.why %></small><% } %></span></a>
       <% if (t.items && t.items.length) { %><div class="todo-s"><% for (const it of t.items) { %><a href="<%= it.link %>"><%= it.text %></a><% } %></div><% } %>
@@ -109,7 +109,7 @@
   </div>
   <% } else if (w.key === 'viewed') { const V = D.viewed; %>
   <div class="dw-b">
-    <% if (!V.rows.length) { %><div class="empty"><%= V.tracking ? 'Every listing that people look at gets requests. 👍' : 'Collecting data: the site now counts who looks at which listing. Suggestions appear after a few days of traffic.' %></div><% } %>
+    <% if (!V.rows.length) { %><div class="empty"><%= V.tracking ? 'Every listing that people look at gets requests.' : 'Collecting data: the site now counts who looks at which listing. Suggestions appear after a few days of traffic.' %></div><% } %>
     <div class="rows"><% for (const v of V.rows) { %><a class="drow-l tall" href="/admin/listings/<%= v.id %>"><span><b><%= v.ref %></b> <%= v.title_en %><small><%= v.tip %></small></span><span class="nowrap small"><%- icon('eye') %> <%= v.people %><% if (v.favs) { %> · ♥ <%= v.favs %><% } %></span></a><% } %></div>
     <p class="muted small dnote">Listings that 8+ people opened in the last <%= V.days %> days, without a single request in 30 days.</p>
   </div>

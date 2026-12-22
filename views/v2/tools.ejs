@@ -95,7 +95,7 @@
   <div class="panel bt-card bt-cta">
     <div><h2><%= R ? 'Нужен точный расчёт по объекту?' : 'Need exact numbers for a property?' %></h2>
       <p class="muted"><%= R ? 'Агент пришлёт реальные расходы здания, историю аренды и условия рассрочки.' : 'An agent sends the real building fees, rental history and payment plan options.' %></p></div>
-    <a class="btn btn-c sheen" href="https://wa.me/<%= settings.whatsapp %>?text=<%= encodeURIComponent(R ? 'Здравствуйте! Хочу расчёт доходности / рассрочки по объекту' : 'Hi! I would like the numbers (yield / payment plan) for a property') %>" target="_blank" rel="noopener" data-track="whatsapp"><%- icon('chat') %> WhatsApp</a>
+    <a class="btn btn-w" href="https://wa.me/<%= settings.whatsapp %>?text=<%= encodeURIComponent(R ? 'Здравствуйте! Хочу расчёт доходности / рассрочки по объекту' : 'Hi! I would like the numbers (yield / payment plan) for a property') %>" target="_blank" rel="noopener" data-track="whatsapp"><%- icon('chat') %> WhatsApp</a>
   </div>
 </div></section>
 <%- include('partials/foot', { footExtra: '<script src="' + asset('/js/buyers.js') + '" defer></script>' }) %>

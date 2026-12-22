@@ -6,7 +6,7 @@
   <div class="acts"><a class="btn acc" href="?edit=new"><%- icon('plus') %> New role</a></div>
 </div>
 
-<div class="cols" style="grid-template-columns:1.4fr 1fr">
+<div class="cols">
   <div style="overflow-x:auto">
     <table class="rmx">
       <thead><tr><th>What they can do</th><% for (const r of roles) { %><th><a href="?edit=<%= r.slug %>" style="color:inherit"><%= r.name %></a><br><span style="font-weight:400;text-transform:none;letter-spacing:0"><%= counts[r.slug] || 0 %> people</span></th><% } %></tr></thead>
@@ -44,10 +44,10 @@
         <% for (const [k, [label, help]] of Object.entries(FLAGS)) { %><label class="sw"><input type="checkbox" name="p_<%= k %>" value="1" <%= P[k] ? 'checked' : '' %>><i></i><span><%= label %><small><%= help %></small></span></label><% } %>
       </div>
       <% } %>
-      <p style="margin-top:20px"><button class="btn acc"><%- icon('save') %> Save role</button></p>
+      <p style="margin-top:20px"><button class="btn acc">Save role</button></p>
     </form>
     <% if (edit.slug && !edit.builtin) { %>
-      <form method="post" action="/admin/users/roles/<%= edit.slug %>/delete" style="margin-top:14px" onsubmit="return confirm('Delete this role?')"><button class="btn ghost sm"><%- icon('trash') %> Delete role</button> <span class="muted small">Only when nobody has it.</span></form>
+      <form method="post" action="/admin/users/roles/<%= edit.slug %>/delete" style="margin-top:14px" data-confirm="Delete this role?"><button class="btn ghost sm"><%- icon('trash') %> Delete role</button> <span class="muted small">Only when nobody has it.</span></form>
     <% } %>
   <% } else { %>
     <div class="box"><h3 style="margin:0 0 8px">How to change what people can do</h3>

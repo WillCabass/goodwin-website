@@ -3,13 +3,6 @@
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const fmt = n => '฿' + Number(n).toLocaleString('en-US');
 
-  // ---- light / dark theme ----
-  const root = document.documentElement;
-  $$('[data-theme-toggle]').forEach(b => b.addEventListener('click', () => {
-    const t = root.dataset.theme === 'dark' ? 'light' : 'dark';
-    root.dataset.theme = t; localStorage.setItem('gw_theme', t);
-  }));
-
   // ---- filter selects submit on change ----
   $$('form[data-autosubmit]').forEach(f => f.addEventListener('change', e => { if (e.target.matches('select')) f.submit(); }));
 
@@ -59,7 +52,7 @@
   // ---- listing editor: scroll spy, counters, live preview, SERP ----
   const spy = $('[data-spy]');
   if (spy && 'IntersectionObserver' in window) {
-    const links = $$('a', spy);
+    const links = $$('a[href^="#"]', spy); // the owner-report box in the same column has ordinary links
     const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) links.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + e.target.id)); }), { rootMargin: '-30% 0px -60% 0px' });
     links.forEach(a => { const s = $(a.getAttribute('href')); s && io.observe(s); });
   }
@@ -102,8 +95,8 @@
         if (!drag || drag.parentElement === col) return;
         const from = drag.parentElement; col.insertBefore(drag, $('.lcard', col)); recount();
         const body = new URLSearchParams({ status: col.dataset.col, assigned_to: drag.dataset.assigned || '', note: drag.dataset.note || '' });
-        try { await fetch('/admin/leads/' + drag.dataset.lead, { method: 'POST', body }); toast(UT('Moved to {}', $('.col-h b', col).textContent.trim())); }
-        catch { from.appendChild(drag); recount(); alert(UT('Could not save, check the connection')); }
+        try { await fetch('/admin/leads/' + drag.dataset.lead, { method: 'POST', body }); uiToast(UT('Moved to {}', $('.col-h b', col).textContent.trim())); }
+        catch { from.appendChild(drag); recount(); uiToast(UT('Could not save, check the connection'), true); }
       });
     });
     const recount = () => $$('.col', board).forEach(c => { $('[data-col-n]', c).textContent = $$('.lcard', c).length; });
@@ -117,12 +110,6 @@
     });
     sc.addEventListener('click', close); $('[data-drawer-close]', dr).addEventListener('click', close);
     document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
-  }
-
-  // ---- toast ----
-  function toast(msg) {
-    const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t);
-    setTimeout(() => t.remove(), 4200);
   }
 
   // ---- command palette (Ctrl/Cmd + K) ----
@@ -202,7 +189,7 @@
   });
 })();
 
-// ---- account menu (avatar): theme, tips, sign out ----
+// ---- account menu (avatar) ----
 (() => {
   const box = document.querySelector('[data-me]'); if (!box) return;
   const menu = box.querySelector('[data-me-menu]');
@@ -210,15 +197,6 @@
   menu.addEventListener('click', e => e.stopPropagation());
   document.addEventListener('click', () => { menu.hidden = true; });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') menu.hidden = true; });
-  const seg = menu.querySelector('[data-theme-seg]');
-  const mark = () => seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === (localStorage.getItem('gw_theme') || 'light')));
-  seg.addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b) return;
-    localStorage.setItem('gw_theme', b.dataset.v);
-    document.documentElement.dataset.theme = b.dataset.v === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : b.dataset.v;
-    mark();
-  });
-  mark();
 })();
 
 // "Show all tips again" (account menu + Support page) and "Copy system info" (Support page).

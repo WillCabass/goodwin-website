@@ -1,0 +1,33 @@
+/* Design code shared by the site, the CMS, the CRM and the sign-in screens. See docs/design-code.md.
+   Every colour, radius, control height and shadow lives here; the other stylesheets only use the variables.
+   Settings → Brand overrides --coral, --teal and --ink (src/lib/brand.js), the aliases below follow. */
+:root{
+  /* brand */
+  --coral:#E2643F;--coral-d:#C4502F;--coral-t:#B8441F;--coral-td:#9E3A1A; /* -t: small text and button fill (4.5:1 with white) */
+  --teal:#00A89E;--teal-l:#14B8A6;--teal-t:#007B64;
+  --ink:#0F1D24;--ink-2:#0A151B;--sea:#14343A;
+  --acc:var(--coral);--acc-d:var(--coral-d);--acc-t:var(--coral-t);--acc-b:var(--coral-t);--acc-bd:var(--coral-td);
+  /* side menus of the CMS and the CRM, dark in both themes */
+  --side:#0F1D24;--side2:#1D3038;--side-t:#A3B1B5;
+  /* surfaces and text */
+  --card:#fff;--bg:#F4F6F5;--soft:#E9EEED;--line:#D9E0DF;--line2:#E9EEED;--line-c:#87969A;--mist:#D7E3E2;
+  --txt:#26343A;--muted:#4A5A5F;--muted2:#5F6F74;
+  /* meaning */
+  --ok:#0A8F5A;--ok-t:#087A4D;--warn:#F0A500;--warn-t:#8A5A00;--bad:#D93A33;--bad-t:#B92C26;--blue:#2F6FD6;--blue-t:#2359B0;
+  /* messengers: one colour each, everywhere */
+  --wa:#25D366;--wa-d:#1DA851;--wa-b:#15803D;--wa-bd:#0F6A33;--line-g:#06C755;--line-gd:#05A648;--line-b:#05803A;--line-bd:#046C31;--tg:#229ED9;
+  /* lead stages: the same in CMS → CRM, in the CRM app and in the reports */
+  --s-new:#2F80ED;--s-in_progress:#F0A500;--s-qualified:#E2643F;--s-viewing:#7A5AF8;--s-won:#0A8F5A;--s-lost:#87969A;--s-spam:#D93A33;
+  /* type, shape, motion */
+  --f:'Roboto','Roboto Fallback',system-ui,-apple-system,'Segoe UI','Noto Sans Thai','Leelawadee UI',Thonburi,Arial,sans-serif;
+  --r:18px;--r-s:12px;--r-c:10px;--r-pill:999px;
+  --h:40px;--h-sm:34px;--h-lg:48px;
+  --ease:cubic-bezier(.22,.61,.36,1);
+  --sh:0 18px 40px rgba(15,29,36,.08);--sh-l:0 30px 70px rgba(0,0,0,.35);--sh-pop:0 16px 44px rgba(15,29,36,.16);
+}
+html[data-theme=dark]{
+  --ink:#F0F4F4;--txt:#D3DCDD;--muted:#9FAEB2;--muted2:#8A9A9E;--card:#15232A;--bg:#0D181D;--soft:#1D2D34;--line:#2B3D45;--line2:#203038;--line-c:#6E8085;
+  --side:#091216;--side2:#17262D;
+  --acc-t:#F08A69;--teal-t:#3CC9BD;--ok-t:#4CCB94;--warn-t:#F2BE4A;--bad-t:#FF8A83;--blue-t:#8AB4F8;
+  --sh-pop:0 16px 44px rgba(0,0,0,.5);
+}

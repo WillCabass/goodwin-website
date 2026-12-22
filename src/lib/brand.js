@@ -28,6 +28,14 @@ function shade(h, f) { // f < 0 darker, > 0 lighter
   return '#' + c.map(x => Math.max(0, Math.min(255, x)).toString(16).padStart(2, '0')).join('');
 }
 
+// the same hue, darkened until white text on it has a contrast of 4.5:1
+function readable(h) {
+  const lum = x => [1, 3, 5].map(i => parseInt(x.slice(i, i + 2), 16) / 255).map(c => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)).reduce((a, c, i) => a + c * [0.2126, 0.7152, 0.0722][i], 0);
+  let x = h;
+  for (let i = 0; i < 30 && 1.05 / (lum(x) + 0.05) < 4.5; i++) x = shade(x, -0.06);
+  return x;
+}
+
 function get(s = getSettings()) {
   const v = k => (s[k] && String(s[k]).trim()) || DEF[k];
   return {
@@ -36,18 +44,15 @@ function get(s = getSettings()) {
     name: s.company_name || 'Goodwin Properties', short: v('brand_short'), cms: v('cms_name'),
   };
 }
-// CSS variables that override the defaults in v2.css / v2-admin.css; empty when nothing was changed
-function css(s = getSettings(), where = 'site') {
+// CSS variables that override the defaults in tokens.css, the same for the site, the CMS and the CRM; empty when nothing was changed
+function css(s = getSettings()) {
   const b = get(s);
   const out = [];
-  if (where === 'site') {
-    if (b.color.toLowerCase() !== DEF.brand_color.toLowerCase()) out.push(`--coral:${b.color};--coral-d:${shade(b.color, -0.15)}`);
-    if (b.color2.toLowerCase() !== DEF.brand_color2.toLowerCase()) out.push(`--teal:${b.color2};--teal-l:${shade(b.color2, 0.12)}`);
-    if (b.ink.toLowerCase() !== DEF.brand_ink.toLowerCase()) out.push(`--ink:${b.ink};--ink-2:${shade(b.ink, -0.3)};--sea:${shade(b.ink, 0.12)}`);
-  } else {
-    if (b.color.toLowerCase() !== DEF.brand_color.toLowerCase()) out.push(`--acc:${b.color};--acc-d:${shade(b.color, -0.15)}`);
-    if (b.color2.toLowerCase() !== DEF.brand_color2.toLowerCase()) out.push(`--teal:${b.color2}`);
-  }
+  const same = k => (b[k] || '').toLowerCase() === DEF[{ color: 'brand_color', color2: 'brand_color2', ink: 'brand_ink' }[k]].toLowerCase();
+  // tokens.css derives everything else (--acc, --acc-b…) from these; -t shades are readable as text and under white text
+  if (!same('color')) out.push(`--coral:${b.color};--coral-d:${shade(b.color, -0.15)};--coral-t:${readable(b.color)};--coral-td:${shade(readable(b.color), -0.15)}`);
+  if (!same('color2')) out.push(`--teal:${b.color2};--teal-l:${shade(b.color2, 0.12)};--teal-t:${readable(b.color2)}`);
+  if (!same('ink')) out.push(`--ink:${b.ink};--ink-2:${shade(b.ink, -0.3)};--sea:${shade(b.ink, 0.12)};--side:${b.ink};--side2:${shade(b.ink, 0.12)}`);
   return out.length ? `<style>:root{${out.join(';')}}</style>` : '';
 }
 

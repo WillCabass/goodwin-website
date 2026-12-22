@@ -1,4 +1,4 @@
-<div class="topbar"><h1>SEO</h1><div style="display:flex;gap:8px"><a class="btn sec" href="/sitemap.xml" target="_blank">sitemap.xml ↗</a><% if ((typeof can === 'function' ? can('seo') : me.role === 'admin')) { %><a class="btn" href="/admin/seo/gsc">Send to Google</a><a class="btn" href="/admin/seo/yandex">Send to Yandex</a><% } %></div></div>
+<div class="topbar"><h1>SEO</h1><div class="acts"><a class="btn sec" href="/sitemap.xml" target="_blank">sitemap.xml ↗</a><% if ((typeof can === 'function' ? can('seo') : me.role === 'admin')) { %><a class="btn" href="/admin/seo/gsc">Send to Google</a><a class="btn sec" href="/admin/seo/yandex">Send to Yandex</a><% } %></div></div>
 <nav class="subnav">
   <% if ((typeof can === 'function' ? can('seo') : me.role === 'admin')) { %><a href="/admin/seo/overview" class="<%= tab==='overview'?'on':'' %>">Overview</a><% } %>
   <a href="/admin/seo" class="<%= tab==='pages'?'on':'' %>">Pages & landing URLs</a>

@@ -1,6 +1,6 @@
 <%- include('partials/head') %>
 <% const R = lang === 'ru'; %>
-<section class="phero pb0">
+<section class="phero<%= b ? ' pb0' : '' %>">
   <span class="glow a"></span><span class="gridbg"></span>
   <div class="w">
     <div class="crumbs"><a href="<%= u('/') %>"><%= t.home %></a><%- icon('right') %><%= R ? 'Личный кабинет' : 'My account' %></div>

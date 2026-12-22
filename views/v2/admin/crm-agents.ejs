@@ -11,7 +11,7 @@
 <table class="ltbl crm-ag">
   <tr><th>Agent</th><th>Personal link</th><th>Leads · 30 d</th><th>Via link</th><th>Waiting</th><th>Won</th><th>1st reply</th><% if (isAdmin) { %><th title="Takes part in automatic distribution">Gets leads</th><% } %></tr>
   <% for (const u of team) { const st = stats[u.id] || {}; const link = `${origin}/?agent=${u.ref_code}`; %>
-  <tr class="<%= u.id === me.id ? 'me-row' : '' %>">
+  <tr class="<%= u.id === me.id ? 'is-me' : '' %>">
     <td><b><%= u.name %></b><br><span class="muted small"><%= u.role %></span></td>
     <td><% if (isAdmin) { %><div class="crm-code"><span class="muted small"><%= origin %>/?agent=</span><input name="code_<%= u.id %>" value="<%= u.ref_code %>" size="10"></div><% } %>
       <div class="crm-link"><code data-copy-src><%= link %></code><button type="button" class="btn sm ghost" data-copy>Copy</button><a class="btn sm ghost" target="_blank" href="https://api.qrserver.com/v1/create-qr-code/?size=600x600&data=<%= encodeURIComponent(link) %>">QR</a></div></td>
@@ -25,7 +25,7 @@
   <label class="sw"><input type="checkbox" checked disabled><i></i><span>1. The agent whose personal link the visitor opened <small>Always on</small></span></label>
   <label class="sw"><input type="checkbox" name="crm_assign_listing_agent" <%= s.crm_assign_listing_agent !== '0' ? 'checked' : '' %>><i></i><span>2. The agent of the listing the request is about <small>Set the agent in the listing form</small></span></label>
   <label class="sw"><input type="checkbox" name="crm_assign_mode" value="round_robin" <%= s.crm_assign_mode === 'round_robin' ? 'checked' : '' %>><i></i><span>3. Everyone else in turn (round robin) <small>Only agents with “Gets leads” switched on. Off = the lead stays unassigned and anyone can take it</small></span></label>
-  <button class="btn acc"><%- icon('save') %> Save</button>
+  <button class="btn acc">Save</button>
 </section><% } %>
 </form>
 <script src="<%= asset('/js/crm.js') %>" defer></script>

@@ -10,7 +10,7 @@
       <% if (!live) { %><p class="warn small"><span class="hl-en">This copy of the site is hidden from search (NOINDEX) or BASE_URL is not set — nothing is sent from here. It works on the live site.</span><span class="hl-ru">Эта копия сайта скрыта от поиска (NOINDEX) или не задан BASE_URL — отсюда ничего не отправляется. На рабочем сайте всё заработает.</span></p><% } %>
       <% if (last) { %><p class="muted small"><span class="hl-en">Last send:</span><span class="hl-ru">Последняя отправка:</span> <%= last.at.replace('T', ' ').slice(0, 16) %> — <%= last.error ? 'error: ' + last.error : last.sent + ' URLs, HTTP ' + last.status %></p><% } %>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <form method="post" onsubmit="return confirm('Send all URLs from sitemap.xml to IndexNow now?')"><input type="hidden" name="action" value="all"><button class="btn" <%= live ? '' : 'disabled' %>>📤 Send all pages now</button></form>
+        <form method="post" data-confirm="Send all URLs from sitemap.xml to IndexNow now?"><input type="hidden" name="action" value="all"><button class="btn" <%= live ? '' : 'disabled' %>>Send all pages now</button></form>
         <form method="post"><input type="hidden" name="action" value="off"><button class="btn sec">Switch off</button></form>
       </div>
     <% } else { %>

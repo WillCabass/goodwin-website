@@ -10,7 +10,7 @@
   <div>
     <section class="blk"><div class="blk-h"><h2>Your personal calendar link</h2></div>
       <p class="muted small">Viewings of leads assigned to <b>you</b>. Add it once, it updates by itself.</p>
-      <div class="in-copy"><input id="cal-my" readonly value="<%= myUrl %>"><button type="button" class="btn sm" data-copy-from="#cal-my">Copy link</button></div>
+      <div class="in-copy"><input id="cal-my" readonly value="<%= myUrl %>"><button type="button" class="btn ghost sm" data-copy-from="#cal-my">Copy link</button></div>
       <div class="in-tabs">
         <details class="crm-how" open><summary>Google Calendar (computer)</summary><ol>
           <li>Press <b>Copy link</b> above.</li>
@@ -26,7 +26,7 @@
           <li>Outlook → <b>Calendar → Add calendar → Subscribe from web</b>, paste the link, name it “Viewings”, press <b>Import</b>.</li>
         </ol></details>
       </div>
-      <form method="post" class="in-inline" onsubmit="return confirm('Make a new link? The old one stops working and you need to add the new one to your calendar again.')"><input type="hidden" name="action" value="rotate"><button class="btn sm ghost">Make a new link</button><span class="muted small">if the link got to someone outside your team</span></form>
+      <form method="post" class="in-inline" data-confirm="Make a new link? The old one stops working and you need to add the new one to your calendar again."><input type="hidden" name="action" value="rotate"><button class="btn sm ghost">Make a new link</button><span class="muted small">if the link got to someone outside your team</span></form>
     </section>
 
     <section class="blk"><div class="blk-h"><h2>How to book a viewing</h2></div>
@@ -46,9 +46,9 @@
     <% if (mgr) { %>
     <section class="blk"><div class="blk-h"><h2>For the manager</h2></div>
       <p class="muted small"><b>Team calendar</b> shows the viewings of all agents. Good for an office manager or the owner.</p>
-      <% if (teamUrl) { %><div class="in-copy"><input id="cal-team" readonly value="<%= teamUrl %>"><button type="button" class="btn sm" data-copy-from="#cal-team">Copy link</button></div>
+      <% if (teamUrl) { %><div class="in-copy"><input id="cal-team" readonly value="<%= teamUrl %>"><button type="button" class="btn ghost sm" data-copy-from="#cal-team">Copy link</button></div>
         <form method="post" class="in-inline"><input type="hidden" name="action" value="team_off"><button class="btn sm ghost">Switch off</button></form>
-      <% } else { %><form method="post"><input type="hidden" name="action" value="team"><button class="btn sm">Create team calendar link</button></form><% } %>
+      <% } else { %><form method="post"><input type="hidden" name="action" value="team"><button class="btn ghost sm">Create team calendar link</button></form><% } %>
       <form method="post" class="f" style="margin-top:22px"><input type="hidden" name="action" value="save">
         <label><span class="lb">How long is a viewing, minutes</span><input name="viewing_minutes" type="number" min="15" max="240" step="15" value="<%= minutes %>"></label>
         <button class="btn sm">Save</button></form>

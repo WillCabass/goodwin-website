@@ -6,7 +6,7 @@
     <input name="q" placeholder="Old or new URL…" value="<%= f.q || '' %>">
     <select name="sort"><option value="">Newest first</option><option value="hits" <%= f.sort==='hits'?'selected':'' %>>Most used</option></select>
     <button class="btn sec">Search</button>
-    <a class="btn sec" href="/admin/seo/redirects.csv">⬇ Export CSV</a>
+    <a class="btn sec" href="/admin/seo/redirects.csv">Export CSV</a>
   </form>
   <p class="muted small"><%= total %> redirects</p>
   <div class="card p0"><table class="tbl list">
@@ -17,7 +17,7 @@
       <td><%= r.code %></td>
       <td><%= r.hits %><% if (r.last_hit) { %><br><span class="muted small"><%= r.last_hit.slice(0,10) %></span><% } %></td>
       <td class="nowrap"><a href="?edit=<%= r.id %>">Edit</a>
-        <form method="post" action="/admin/seo/redirects/<%= r.id %>/delete" style="display:inline" onsubmit="return confirm('Delete redirect?')"><button class="linkbtn">✕</button></form></td>
+        <form method="post" action="/admin/seo/redirects/<%= r.id %>/delete" style="display:inline" data-confirm="Delete redirect?"><button class="linkbtn">✕</button></form></td>
     </tr><% } %>
   </table></div>
   <% if (pages > 1) { %><nav class="pager"><% for (let i = 1; i <= pages; i++) { if (i===1||i===pages||Math.abs(i-page)<=3) { %><a class="<%= i===page?'on':'' %>" href="?q=<%= encodeURIComponent(f.q||'') %>&sort=<%= f.sort||'' %>&page=<%= i %>"><%= i %></a><% } } %></nav><% } %>
@@ -31,7 +31,7 @@
     <label>New URL<input name="to_path" required value="<%= e.to_path || '' %>" placeholder="/buy/condo/jomtien or https://…"></label>
     <div class="g2"><label>Type<select name="code"><option value="301">301 permanent</option><option value="302" <%= e.code===302?'selected':'' %>>302 temporary</option></select></label>
     <label>Note<input name="note" value="<%= e.note || '' %>"></label></div>
-    <button class="btn">💾 Save</button> <% if (edit) { %><a href="/admin/seo/redirects">Cancel</a><% } %>
+    <button class="btn">Save</button> <% if (edit) { %><a href="/admin/seo/redirects">Cancel</a><% } %>
   </form>
   <form method="post" action="/admin/seo/redirects/import" enctype="multipart/form-data" class="card lform">
     <h2>Import CSV</h2>

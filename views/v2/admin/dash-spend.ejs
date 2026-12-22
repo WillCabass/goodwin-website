@@ -60,7 +60,7 @@
   <% if (!rows.length) { %><p class="muted">Nothing yet.</p><% } else { %>
   <table class="dt"><thead><tr><th>Channel</th><th>Source</th><th>Days</th><th>Period</th><th>Amount</th><th>In THB</th><th></th></tr></thead><tbody>
   <% for (const r of rows) { %><tr><td><%= CHANNELS[r.channel] || r.channel %><% if (r.note) { %><br><small class="muted"><%= r.note %></small><% } %></td><td><%= r.source === 'api' ? 'automatic' : 'by hand' %></td><td><%= r.days %></td><td><%= fmtDate(r.d1, 'date') %> – <%= fmtDate(r.d2, 'date') %></td><td><%= Math.round(r.amount).toLocaleString('en') %> <%= r.currency %></td><td><%= M(r.thb) %></td>
-    <td><% if (r.source === 'manual') { %><form method="post" action="/admin/dashboard/spend/clear" onsubmit="return confirm('Delete this manual spend?')"><input type="hidden" name="channel" value="<%= r.channel %>"><input type="hidden" name="from" value="<%= r.d1 %>"><input type="hidden" name="to" value="<%= r.d2 %>"><button class="lnk small">Delete</button></form><% } %></td></tr><% } %>
+    <td><% if (r.source === 'manual') { %><form method="post" action="/admin/dashboard/spend/clear" data-confirm="Delete this manual spend?"><input type="hidden" name="channel" value="<%= r.channel %>"><input type="hidden" name="from" value="<%= r.d1 %>"><input type="hidden" name="to" value="<%= r.d2 %>"><button class="lnk small">Delete</button></form><% } %></td></tr><% } %>
   </tbody></table><% } %>
 </section>
 

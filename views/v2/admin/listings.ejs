@@ -6,7 +6,7 @@
 </div>
 <div class="tabs-u">
   <a href="<%= qs({ status: '', page: '' }) %>" class="<%= !f.status ? 'on' : '' %>">All</a>
-  <% for (const s of STS) { %><a href="<%= qs({ status: s, page: '' }) %>" class="<%= f.status === s && !f.check ? 'on' : '' %>"><span class="st st-<%= s %>"></span><%= s %></a><% } %>
+  <% for (const s of STS) { %><a href="<%= qs({ status: s, page: '' }) %>" class="<%= f.status === s && !f.check ? 'on' : '' %>"><span class="st st-<%= s %>"></span><%= s[0].toUpperCase() + s.slice(1) %></a><% } %>
   <a href="<%= qs({ status: '', check: 'stale', page: '' }) %>" class="<%= f.check === 'stale' ? 'on' : '' %>" title="On the site but not checked within the days set in Settings → Listing page"><%- icon('shield') %>Needs check</a>
 </div>
 <form class="toolbar" method="get" data-autosubmit>
@@ -38,7 +38,7 @@
       </div>
     </div>
     <div class="ra">
-      <form method="post" action="/admin/listings/<%= l.id %>/status"><select name="status" class="st-sel st-<%= l.status %>" onchange="this.form.submit()"><% for (const s of STS) { %><option <%= l.status===s?'selected':'' %>><%= s %></option><% } %></select></form>
+      <form method="post" action="/admin/listings/<%= l.id %>/status"><select name="status" class="st-sel st-<%= l.status %>" onchange="this.form.submit()"><% for (const s of STS) { %><option value="<%= s %>" <%= l.status===s?'selected':'' %>><%= s[0].toUpperCase() + s.slice(1) %></option><% } %></select></form>
       <a href="/admin/listings/<%= l.id %>"><%- icon('edit') %> Edit</a>
       <a href="/property/<%= l.slug %>" target="_blank"><%- icon('external') %></a>
     </div>

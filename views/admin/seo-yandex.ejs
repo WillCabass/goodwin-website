@@ -19,9 +19,9 @@
         <span class="hl-en">site quality index (ИКС):</span><span class="hl-ru">ИКС:</span> <b><%= sm.sqi ?? '—' %></b>
         <% if (sm.site_problems && Object.keys(sm.site_problems).length) { %><br><span class="warn"><span class="hl-en">Problems:</span><span class="hl-ru">Проблемы:</span> <%= Object.entries(sm.site_problems).map(([k, v]) => k + ': ' + v).join(', ') %></span><% } %></p><% } %>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <form method="post" action="/admin/seo/yandex/submit"><button class="btn">📤 Submit sitemap to Yandex</button></form>
+        <form method="post" action="/admin/seo/yandex/submit"><button class="btn">Submit sitemap to Yandex</button></form>
         <% if (V !== 'VERIFIED') { %><form method="post" action="/admin/seo/yandex/verify"><button class="btn sec">Check verification again</button></form><% } %>
-        <form method="post" action="/admin/seo/yandex/disconnect" onsubmit="return confirm('Disconnect Yandex Webmaster?')"><button class="btn danger">Disconnect</button></form>
+        <form method="post" action="/admin/seo/yandex/disconnect" data-confirm="Disconnect Yandex Webmaster?"><button class="btn danger">Disconnect</button></form>
       </div>
       <% if (s.yw_last_submit) { %><p class="muted small"><span class="hl-en">Last submit:</span><span class="hl-ru">Последняя отправка:</span> <%= s.yw_last_submit.replace('T', ' ').slice(0, 16) %></p><% } %>
     <% } %>
@@ -36,7 +36,7 @@
   </form>
 </section>
 <section>
-  <div class="card"><h2>🟡 <span class="hl-en">Set up once (~5 minutes)</span><span class="hl-ru">Настройка один раз (~5 минут)</span></h2>
+  <div class="card"><h2><span class="hl-en">Set up once (~5 minutes)</span><span class="hl-ru">Настройка один раз (~5 минут)</span></h2>
     <ol class="small hl-en">
       <li>Open <a href="https://oauth.yandex.ru/client/new" target="_blank">oauth.yandex.ru → Create app</a> (or edit the app you made for Metrika). Platform: <b>Web services</b>.</li>
       <li>Redirect URI: <%- G.render('[[copy:' + redirectUri + ']]', gv) %></li>
