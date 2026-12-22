@@ -1,6 +1,7 @@
 <% if (typeof design !== 'undefined' && design === 'v2') { %><%- include('../v2/admin/_head', { section: { SEO: 'seo', Analytics: 'analytics', AI: 'ai', Setup: 'setup', Buyers: 'buyers', 'Auto posting': 'marketing' }[title], legacy: true }) %><% } else { %><!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title><%= title %> · Goodwin CMS</title><meta name="robots" content="noindex">
 <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script><%- uiClient() %></script>
 <link rel="stylesheet" href="/css/admin.css"><link rel="stylesheet" href="/css/nrf.css">
 <script>(function(){var u='<%= typeof uiLang !== 'undefined' && uiLang || 'en' %>';document.documentElement.dataset.hl=u==='ru'?(localStorage.getItem('hl-ru')||'ru'):(localStorage.getItem('hl')||((navigator.language||'').toLowerCase().indexOf('ru')===0?'ru':'en'));})();</script><link rel="icon" href="/img/favicon-32.png" type="image/png"></head>
 <body>

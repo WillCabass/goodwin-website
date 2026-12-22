@@ -82,7 +82,7 @@
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-copy-el]'); if (!b) return;
   const t = document.getElementById(b.dataset.copyEl).textContent.replace(/ /g, b.dataset.copyEl === 'sk' ? '' : ' ');
-  navigator.clipboard.writeText(t).then(() => { const o = b.innerHTML; b.textContent = 'Copied ✓'; setTimeout(() => { b.innerHTML = o; }, 1500); });
+  navigator.clipboard.writeText(t).then(() => { const o = b.innerHTML; b.textContent = UT('Copied ✓'); setTimeout(() => { b.innerHTML = o; }, 1500); });
 });
 </script>
 <%- include('_foot') %>

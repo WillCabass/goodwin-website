@@ -14,7 +14,7 @@
     b.addEventListener('click', function () {
       var f = b.closest('.fld'), i = $('input', f), show = i.type === 'password';
       i.type = show ? 'text' : 'password'; f.classList.toggle('show', show);
-      b.setAttribute('aria-label', show ? 'Hide password' : 'Show password'); i.focus();
+      b.setAttribute('aria-label', show ? UT('Hide password') : UT('Show password')); i.focus();
     });
   });
 
@@ -38,7 +38,7 @@
     var last = store.get(LAST);
     $$('.sb', sso).forEach(function (a) {
       if (last && a.dataset.p === last && !a.hasAttribute('data-off')) {
-        var t = document.createElement('em'); t.className = 'tag'; t.textContent = 'Last used'; a.appendChild(t);
+        var t = document.createElement('em'); t.className = 'tag'; t.textContent = UT('Last used'); a.appendChild(t);
       }
       a.addEventListener('click', function (e) {
         if (a.hasAttribute('data-off')) {
@@ -91,7 +91,7 @@
       app.hidden = toBackup; bk.hidden = !toBackup;
       boxes.forEach(function (b) { b.disabled = toBackup; });
       bkIn.disabled = !toBackup;
-      tgl.textContent = toBackup ? 'Use the 6-digit code instead' : 'No phone? Use a backup code';
+      tgl.textContent = toBackup ? UT('Use the 6-digit code instead') : UT('No phone? Use a backup code');
       (toBackup ? bkIn : boxes[0]).focus();
     });
   }
@@ -99,7 +99,7 @@
   // password strength + match
   var pw = $('[data-strength]'), meter = $('[data-meter]'), mtxt = $('[data-meter-txt]');
   if (pw && meter) {
-    var WORDS = ['', 'Too easy to guess', 'Could be stronger', 'Good password', 'Strong password'];
+    var WORDS = ['', UT('Too easy to guess'), UT('Could be stronger'), UT('Good password'), UT('Strong password')];
     var EMPTY = mtxt.textContent;
     pw.addEventListener('input', function () {
       var v = pw.value, s = 0;
@@ -117,7 +117,7 @@
     var check = function () {
       var bad = !!(b.value && a.value && b.value !== a.value);
       if (msg) msg.hidden = !bad;
-      b.setCustomValidity(bad ? 'The two passwords are different' : '');
+      b.setCustomValidity(bad ? UT('The two passwords are different') : '');
     };
     b.addEventListener('input', check); a.addEventListener('input', check);
   });

@@ -50,7 +50,7 @@
   // ---- unsaved changes → save bar ----
   $$('form[data-dirty]').forEach(f => {
     const bar = $('.savebar', f), st = $('[data-save-state]', f);
-    const mark = () => { bar && bar.classList.add('show'); if (st) st.textContent = 'Unsaved changes'; };
+    const mark = () => { bar && bar.classList.add('show'); if (st) st.textContent = UT('Unsaved changes'); };
     f.addEventListener('input', mark); f.addEventListener('change', mark);
     const rs = $('[data-reset]', f); if (rs) rs.addEventListener('click', () => setTimeout(() => bar.classList.remove('show')));
     document.addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key === 's') { e.preventDefault(); f.requestSubmit ? f.requestSubmit() : f.submit(); } });
@@ -75,13 +75,13 @@
     const upd = () => {
       const v = k => (f.elements[k] && f.elements[k].value || '').trim();
       const deal = (f.querySelector('[name=deal]:checked') || {}).value;
-      $('[data-prev-title]', prev).textContent = v('title_en') || 'Title';
-      $('[data-prev-price]', prev).textContent = deal === 'rent' ? (v('price_rent') ? fmt(v('price_rent').replace(/\D/g, '')) + '/mo' : '—') : (v('price_sale') ? fmt(v('price_sale').replace(/\D/g, '')) : '—');
+      $('[data-prev-title]', prev).textContent = v('title_en') || UT('Title');
+      $('[data-prev-price]', prev).textContent = deal === 'rent' ? (v('price_rent') ? fmt(v('price_rent').replace(/\D/g, '')) + UT('/mo') : '—') : (v('price_sale') ? fmt(v('price_sale').replace(/\D/g, '')) : '—');
       const serp = $('[data-serp][data-base]');
       if (serp) {
         $('.u', serp).textContent = serp.dataset.base + (v('slug') || '…');
         $('.t', serp).textContent = (v('meta_title') || v('title_en') + (v('ref') ? ' — ' + v('ref') : '')).slice(0, 65) + ' | Goodwin Properties';
-        $('.d', serp).textContent = (v('meta_description') || v('description_en')).slice(0, 160) || 'Description of the listing…';
+        $('.d', serp).textContent = (v('meta_description') || v('description_en')).slice(0, 160) || UT('Description of the listing…');
       }
       const ac = $('[data-amen-count]'); if (ac) ac.textContent = $$('[name=amenities]:checked', f).length;
     };
@@ -102,8 +102,8 @@
         if (!drag || drag.parentElement === col) return;
         const from = drag.parentElement; col.insertBefore(drag, $('.lcard', col)); recount();
         const body = new URLSearchParams({ status: col.dataset.col, assigned_to: drag.dataset.assigned || '', note: drag.dataset.note || '' });
-        try { await fetch('/admin/leads/' + drag.dataset.lead, { method: 'POST', body }); toast('Moved to ' + $('.col-h b', col).textContent.trim()); }
-        catch { from.appendChild(drag); recount(); alert('Could not save, check the connection'); }
+        try { await fetch('/admin/leads/' + drag.dataset.lead, { method: 'POST', body }); toast(UT('Moved to {}', $('.col-h b', col).textContent.trim())); }
+        catch { from.appendChild(drag); recount(); alert(UT('Could not save, check the connection')); }
       });
     });
     const recount = () => $$('.col', board).forEach(c => { $('[data-col-n]', c).textContent = $$('.lcard', c).length; });
@@ -129,7 +129,7 @@
   const box = $('[data-pal-box]');
   if (box) {
     const inp = $('[data-pal-input]', box), list = $('[data-pal-list]', box);
-    const PAGES = [['Dashboard', '/admin'], ['Listings', '/admin/listings'], ['Add listing', '/admin/listings/new'], ['Drafts', '/admin/listings?status=draft'], ['Projects', '/admin/projects'], ['Add project', '/admin/projects/new'], ['Areas & SEO', '/admin/areas'], ['Leads', '/admin/leads'], ['New leads', '/admin/leads?status=new'], ['Team', '/admin/users'], ['Settings', '/admin/settings'], ['Settings · Forms & leads', '/admin/settings#forms'], ['Settings · Analytics', '/admin/settings#analytics'], ['Settings · SEO', '/admin/settings#seo'], ['Install on your phone', '/admin/app'], ['Support', '/admin/support'], ['Open website', '/']]
+    const PAGES = [[UT('Dashboard'), '/admin'], [UT('Listings'), '/admin/listings'], [UT('Add listing'), '/admin/listings/new'], [UT('Drafts'), '/admin/listings?status=draft'], [UT('Projects'), '/admin/projects'], [UT('Add project'), '/admin/projects/new'], [UT('Areas & SEO'), '/admin/areas'], [UT('Leads'), '/admin/leads'], [UT('New leads'), '/admin/leads?status=new'], [UT('Team'), '/admin/users'], [UT('Settings'), '/admin/settings'], [UT('Settings · Forms & leads'), '/admin/settings#forms'], [UT('Settings · Analytics'), '/admin/settings#analytics'], [UT('Settings · SEO'), '/admin/settings#seo'], [UT('Install on your phone'), '/admin/app'], [UT('Support'), '/admin/support'], [UT('Open website'), '/']]
       // Basic mode: jump only to the pages of the short menu
       .filter(([, href]) => document.body.dataset.uiMode !== 'basic' || !/^\/admin\/(projects|areas|users|settings)/.test(href));
     let items = [], sel = 0, timer;
@@ -145,7 +145,7 @@
     };
     const search = () => {
       const q = inp.value.trim().toLowerCase();
-      items = PAGES.filter(([l]) => !q || l.toLowerCase().includes(q)).map(([label, href]) => ({ g: 'Go to', label, href }));
+      items = PAGES.filter(([l]) => !q || l.toLowerCase().includes(q)).map(([label, href]) => ({ g: UT('Go to'), label, href }));
       sel = 0; draw();
       clearTimeout(timer);
       if (q.length < 2) return;
@@ -153,7 +153,7 @@
         try {
           const html = await (await fetch('/admin/listings?q=' + encodeURIComponent(q))).text();
           const doc = new DOMParser().parseFromString(html, 'text/html');
-          const found = $$('.row[data-href]', doc).slice(0, 8).map(r => ({ g: 'Listings', label: $('h3', r).textContent.trim(), href: r.dataset.href, sub: ($('code', r) || {}).textContent }));
+          const found = $$('.row[data-href]', doc).slice(0, 8).map(r => ({ g: UT('Listings'), label: $('h3', r).textContent.trim(), href: r.dataset.href, sub: ($('code', r) || {}).textContent }));
           if (inp.value.trim().toLowerCase() === q) { items = items.concat(found); draw(); }
         } catch {}
       }, 180);
@@ -197,7 +197,7 @@
     if (ol.closest('.sup-steps-keep, details, .hdr, .kpis, .kanban, .board, nav, form .sortable, .sup-steps-keep')) return;
     const items = ol.querySelectorAll(':scope > li'); if (items.length < 3 || ol.textContent.trim().length < 160) return;
     const d = document.createElement('details'); d.className = 'howto';
-    const sm = document.createElement('summary'); sm.innerHTML = '<span>Step-by-step guide</span><small>' + items.length + ' steps</small>';
+    const sm = document.createElement('summary'); sm.innerHTML = '<span>' + UT('Step-by-step guide') + '</span><small>' + UT('steps: {}', items.length) + '</small>';
     ol.parentNode.insertBefore(d, ol); d.appendChild(sm); d.appendChild(ol);
   });
 })();
@@ -230,9 +230,9 @@ document.addEventListener('click', e => {
   const cp = e.target.closest('[data-copy-sys]');
   if (cp) {
     const t = document.querySelector('[data-sys]').value;
-    const done = () => { const sp = cp.querySelector('span'); const o = sp.textContent; sp.textContent = 'Copied'; setTimeout(() => { sp.textContent = o; }, 1600); };
-    if (navigator.clipboard) navigator.clipboard.writeText(t).then(done, () => { prompt('Copy this text:', t); });
-    else { prompt('Copy this text:', t); }
+    const done = () => { const sp = cp.querySelector('span'); const o = sp.textContent; sp.textContent = UT('Copied'); setTimeout(() => { sp.textContent = o; }, 1600); };
+    if (navigator.clipboard) navigator.clipboard.writeText(t).then(done, () => { prompt(UT('Copy this text:'), t); });
+    else { prompt(UT('Copy this text:'), t); }
   }
 });
 

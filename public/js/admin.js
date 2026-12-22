@@ -22,7 +22,7 @@
     });
     box.addEventListener('click', async e => {
       const b = e.target.closest('[data-del]'); if (!b) return;
-      if (!confirm('Delete this photo?')) return;
+      if (!confirm(UT('Delete this photo?'))) return;
       await fetch('/admin/photos/' + b.dataset.del + '/delete', { method: 'POST' });
       b.closest('.ph').remove(); save();
     });
@@ -61,11 +61,11 @@
 
   // AI (Claude): fills the form, the editor reviews and presses Save
   async function aiCall(btn, body) {
-    const label = btn.textContent; btn.disabled = true; btn.textContent = '✨ Writing…';
+    const label = btn.textContent; btn.disabled = true; btn.textContent = UT('✨ Writing…');
     try {
       const r = await fetch('/admin/ai/generate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
       const j = await r.json().catch(() => ({ ok: false, error: 'HTTP ' + r.status }));
-      if (!j.ok) throw new Error(j.error || 'AI error');
+      if (!j.ok) throw new Error(j.error || UT('AI error'));
       return j;
     } catch (e) { alert(e.message); return null; }
     finally { btn.disabled = false; btn.textContent = label; }
@@ -77,13 +77,13 @@
     const form = b.closest('form'); const fd = new FormData(form); const f = {};
     for (const [k, v] of fd.entries()) { if (v instanceof File) continue; if (k in f) f[k] = [].concat(f[k], v); else f[k] = v; }
     if (f.amenities && !Array.isArray(f.amenities)) f.amenities = [f.amenities];
-    const label = b.innerHTML; b.disabled = true; b.textContent = '✨ Writing in 3 languages… (~30 s)';
+    const label = b.innerHTML; b.disabled = true; b.textContent = UT('✨ Writing in 3 languages… (~30 s)');
     try {
       const r = await fetch('/admin/ai/describe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ form: f }) });
       const j = await r.json().catch(() => ({ ok: false, error: 'HTTP ' + r.status }));
-      if (!j.ok) throw new Error(j.error || 'AI error');
+      if (!j.ok) throw new Error(j.error || UT('AI error'));
       for (const l of ['en', 'ru', 'th']) for (const k of ['title', 'description']) put(form.querySelector(`[name="${k}_${l}"]`), j[k + '_' + l]);
-      b.innerHTML = label; b.insertAdjacentHTML('afterend', '<span class="ok small" data-ai-done> ✓ Done — check the EN, RU and TH tabs, then Save</span>');
+      b.innerHTML = label; b.insertAdjacentHTML('afterend', '<span class="ok small" data-ai-done> ' + UT('✓ Done — check the EN, RU and TH tabs, then Save') + '</span>');
       setTimeout(() => form.querySelectorAll('[data-ai-done]').forEach(x => x.remove()), 8000);
     } catch (err) { alert(err.message); b.innerHTML = label; }
     finally { b.disabled = false; }
@@ -109,13 +109,13 @@
       if (box.querySelector('[data-ai-fill-photos]').checked) {
         const files = [...form.querySelectorAll('input[type=file]')].flatMap(i => [...i.files]).filter(x => /^image\//.test(x.type));
         const srcs = files.length ? files : [...form.querySelectorAll('#photos img')];
-        b.textContent = '✨ Preparing photos…';
+        b.textContent = UT('✨ Preparing photos…');
         for (const x of srcs.slice(0, 4)) { try { images.push(await shrink(x)); } catch {} }
       }
-      b.textContent = '✨ AI is filling the form… (~30–60 s)';
+      b.textContent = UT('✨ AI is filling the form… (~30–60 s)');
       const r = await fetch('/admin/ai/autofill', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ form: f, text: box.querySelector('[data-ai-fill-text]').value, images }) });
-      const j = await r.json().catch(() => ({ ok: false, error: r.status === 413 ? 'Photos are too big' : 'HTTP ' + r.status }));
-      if (!j.ok) throw new Error(j.error || 'AI error');
+      const j = await r.json().catch(() => ({ ok: false, error: r.status === 413 ? UT('Photos are too big') : 'HTTP ' + r.status }));
+      if (!j.ok) throw new Error(j.error || UT('AI error'));
       let n = 0;
       const mark = el => { el.classList.add('ai-filled'); el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); n++; };
       const setVal = (name, v, always) => {
@@ -141,12 +141,12 @@
       setVal('h1_en', j.h1_en); setVal('h1_ru', j.h1_ru);
       if (!form.querySelector('[name="keep_slug"]')) setVal('slug', j.slug);
       const notes = [];
-      if (j.project_name) notes.push('Project: ' + j.project_name);
-      if (j.area_name) notes.push('Area: ' + j.area_name);
-      if (j.missing && j.missing.length) notes.push('<span class="warn">Still unknown — please add: ' + j.missing.map(x => String(x).replace(/[<>&]/g, '')).join(', ') + '</span>');
-      out.innerHTML = `<span class="ok">✓ ${n} fields filled (green). Check them, add photos and press <b>Save</b>.</span>` + (notes.length ? '<br>' + notes.join(' · ') : '');
+      if (j.project_name) notes.push(UT('Project: {}', j.project_name));
+      if (j.area_name) notes.push(UT('Area: {}', j.area_name));
+      if (j.missing && j.missing.length) notes.push('<span class="warn">' + UT('Still unknown — please add: {}', j.missing.map(x => String(x).replace(/[<>&]/g, '')).join(', ')) + '</span>');
+      out.innerHTML = '<span class="ok">' + UT('✓ Fields filled: {} (green). Check them, add photos and press Save.', n) + '</span>' + (notes.length ? '<br>' + notes.join(' · ') : '');
     } catch (err) {
-      out.innerHTML = '<span class="warn">' + String(err.message).replace(/[<>&]/g, '') + (/not set up/i.test(err.message) ? ' — <a href="/admin/ai">open AI settings</a>' : '') + '</span>';
+      out.innerHTML = '<span class="warn">' + String(err.message).replace(/[<>&]/g, '') + (/not set up/i.test(err.message) ? ' — <a href="/admin/ai">' + UT('open AI settings') + '</a>' : '') + '</span>';
     } finally { b.disabled = false; b.innerHTML = label; }
   });
   document.addEventListener('click', async e => {
@@ -177,7 +177,7 @@
     const hl = e.target.closest('button[data-hl]');
     if (hl) { e.preventDefault(); root.dataset.hl = hl.dataset.hl; localStorage.setItem(root.lang === 'ru' ? 'hl-ru' : 'hl', hl.dataset.hl); mark(); return; }
     const cf = e.target.closest('[data-copy-from]');
-    if (cf) { const src = document.querySelector(cf.dataset.copyFrom); if (src) { const fb = () => { src.select(); document.execCommand('copy'); }; if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(src.value).catch(fb); else fb(); const t = cf.textContent; cf.textContent = '✓ Copied'; setTimeout(() => cf.textContent = t, 1500); } return; }
+    if (cf) { const src = document.querySelector(cf.dataset.copyFrom); if (src) { const fb = () => { src.select(); document.execCommand('copy'); }; if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(src.value).catch(fb); else fb(); const t = cf.textContent; cf.textContent = UT('✓ Copied'); setTimeout(() => cf.textContent = t, 1500); } return; }
     const sd = e.target.closest('[data-send]');
     if (sd) {
       const txt = (document.querySelector('#ai-reply') || {}).value || '', subj = (document.querySelector('#ai-subj') || {}).value || '';
@@ -188,7 +188,7 @@
     }
     const c = e.target.closest('[data-copy]');
     if (c) {
-      const done = () => { const t = c.textContent; c.textContent = '✓ Copied'; setTimeout(() => c.textContent = t, 1500); };
+      const done = () => { const t = c.textContent; c.textContent = UT('✓ Copied'); setTimeout(() => c.textContent = t, 1500); };
       if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(c.dataset.copy).then(done);
       else { const ta = document.createElement('textarea'); ta.value = c.dataset.copy; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); done(); }
     }

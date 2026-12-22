@@ -105,6 +105,7 @@ function lookup(m, raw, depth = 0) {
   }
   return null;
 }
+const CONFIRM = /(\b(?:confirm|alert)\(')([^'\\]+)('\))/g; // onclick="return confirm('Delete?')"
 function translateHtml(html, lang) {
   if (!lang || lang === 'en' || typeof html !== 'string') return html;
   const m = dict(lang);
@@ -112,6 +113,9 @@ function translateHtml(html, lang) {
   const attrs = tag => tag.replace(ATTRS, (a, attr, val) => {
     const tr = lookup(m, val);
     return tr ? ` ${attr}="${encAttr(tr)}"` : a;
+  }).replace(CONFIRM, (a, open, val, close) => {
+    const tr = lookup(m, val);
+    return tr ? open + encAttr(tr).replace(/'/g, '’') + close : a;
   });
   let skip = null, skipDepth = 0, no = null, noDepth = 0, lastTag = '';
   const out = html.replace(/<!--[\s\S]*?-->|<\/?([a-zA-Z][\w-]*)[^>]*>|[^<]+/g, (tok, name) => {
@@ -137,9 +141,34 @@ function translateHtml(html, lang) {
   return out;
 }
 
+// ---------- texts inside browser scripts ----------
+// Scripts of the CMS write UT('English text') or UT('Moved to {}', name). uiClient() prints the function together
+// with the translations of every UT('…') found in public/js and in the inline scripts of the templates.
+const UT_CALL = /\bUT\('((?:\\.|[^'\\])+)'/g;
+let clientList = null;
+function clientStrings() {
+  if (clientList) return clientList;
+  const js = path.join(__dirname, '..', '..', 'public', 'js');
+  const files = fs.readdirSync(js).filter(f => f.endsWith('.js')).map(f => path.join(js, f)).concat(walk(VIEWS));
+  const set = new Set();
+  for (const f of files) for (const x of fs.readFileSync(f, 'utf8').matchAll(UT_CALL)) set.add(x[1].replace(/\\(.)/g, '$1'));
+  return (clientList = [...set]);
+}
+function uiClient(lang) {
+  const d = {};
+  if (lang && lang !== 'en') { const m = dict(lang); for (const s of clientStrings()) { const t = m.get(norm(s)) || lookup(m, s); if (t) d[s] = t; } }
+  return `window.UT=(d=>(s,v)=>(d[s]||s).replace('{}',()=>v??''))(${JSON.stringify(d).replace(/</g, '\\u003c')})`;
+}
+
 // Express middleware: translate HTML responses when res.locals.uiLang is not English.
 function middleware(req, res, next) {
-  const send = res.send;
+  const send = res.send, json = res.json;
+  res.locals.uiClient = () => uiClient(res.locals.uiLang);
+  res.json = function (body) { // messages of the CMS endpoints shown by scripts
+    const lang = res.locals.uiLang;
+    if (lang && lang !== 'en' && body && typeof body.error === 'string') { const t = lookup(dict(lang), body.error); if (t) body = { ...body, error: t }; }
+    return json.call(this, body);
+  };
   res.send = function (body) {
     const lang = res.locals.uiLang;
     if (lang && lang !== 'en' && typeof body === 'string' && /^\s*</.test(body) && /html/.test(res.get('Content-Type') || 'text/html')) {
@@ -171,6 +200,7 @@ function collect(scope = 'all') {
       const html = src.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, '').replace(/<%[\s\S]*?%>/g, '\u0000');
       for (const x of html.matchAll(/>([^<>\u0000]+)</g)) add(x[1]);
       for (const x of html.split(/<[^>]*>/)) for (const part of x.split('\u0000')) if (/\p{L}{3}/u.test(part) && part.trim().length < 300) add(part);
+      if (isAdmin) for (const x of src.matchAll(CONFIRM)) if (!x[2].includes('<%')) add(x[2]);
       for (const x of html.matchAll(/\s(?:placeholder|title|aria-label|data-tip|alt|data-confirm)="([^"\u0000]+)"/g)) add(x[1]);
       // string literals inside EJS code: ternaries "R ? 'ru' : 'en'" (EN side) and, in admin views, label-like literals
       for (const code of src.matchAll(/<%[=-]?([\s\S]*?)%>/g)) {
@@ -182,6 +212,7 @@ function collect(scope = 'all') {
   }
   if (scope !== 'site') {
     for (const h of Object.values(require('./admin-help'))) { add(h.title); for (const s of h.steps || []) add(s); for (const s of h.tips || []) add(s); }
+    for (const s of clientStrings()) if (/\p{L}{2}/u.test(s)) set.add(norm(s));
   }
   return [...set];
 }
@@ -216,4 +247,4 @@ async function aiFill(lang, ai) {
   return job;
 }
 
-module.exports = { translateHtml, middleware, dict, save, clear, collect, strings, stats, missing, aiFill, job, norm };
+module.exports = { translateHtml, uiClient, middleware, dict, save, clear, collect, strings, stats, missing, aiFill, job, norm };

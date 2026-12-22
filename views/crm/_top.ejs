@@ -1,6 +1,7 @@
 <!DOCTYPE html><html lang="<%= locals.uiLang || 'en' %>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title><%= title %> · CRM · <%= brand.short %></title><meta name="robots" content="noindex, nofollow">
 <script>(function(){var t=localStorage.getItem('gw_theme')||'light';if(t==='auto')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;})();</script>
+<script><%- uiClient() %></script>
 <%- fontsHead('en') %>
 <link rel="stylesheet" href="<%= asset('/css/crm-app.css') %>"><%- brandCss('admin') %><link rel="icon" href="<%= brand.favicon %>" type="image/png"><link rel="manifest" href="/app.webmanifest?for=crm"><link rel="apple-touch-icon" href="/app-icon-180.png"><meta name="apple-mobile-web-app-title" content="<%= 'CRM' %>"></head>
 <body class="crm">

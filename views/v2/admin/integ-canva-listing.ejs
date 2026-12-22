@@ -30,5 +30,5 @@
 </div>
 <% } %>
 <script>document.querySelectorAll('img[data-full]').forEach(i => i.addEventListener('dragstart', e => { e.dataTransfer.setData('text/uri-list', i.dataset.full); e.dataTransfer.setData('text/plain', i.dataset.full); }));
-document.querySelectorAll('form[data-canva]').forEach(f => f.addEventListener('submit', () => { f.querySelector('button').classList.add('busy'); f.querySelector('small').textContent = 'Uploading photos to Canva…'; }));</script>
+document.querySelectorAll('form[data-canva]').forEach(f => f.addEventListener('submit', () => { f.querySelector('button').classList.add('busy'); f.querySelector('small').textContent = UT('Uploading photos to Canva…'); }));</script>
 <%- include('_foot') %>

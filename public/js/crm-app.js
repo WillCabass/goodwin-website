@@ -60,7 +60,7 @@
   // ---------- pipeline: drag & drop ----------
   const board = $('[data-board]');
   if (board) {
-    const dz = $('[data-dz]'), lostDlg = $('#lost-dlg'), fail = ($('[data-msg-fail]') || {}).textContent || 'Error';
+    const dz = $('[data-dz]'), lostDlg = $('#lost-dlg'), fail = ($('[data-msg-fail]') || {}).textContent || UT('Error');
     let dragged = null;
     const recount = () => $$('[data-col]', board).forEach(c => {
       const cards = $$('.kcard', c);
