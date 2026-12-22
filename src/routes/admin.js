@@ -489,7 +489,12 @@ router.post('/users/sign-in', need('team'), (req, res) => {
 
 // ---------- Settings ----------
 // App: mobile app for the CMS (coming soon). Store links appear once STORE_* env vars are set.
-router.get('/app', (req, res) => res.render('admin/app', { title: 'App', stores: { google: process.env.APP_GOOGLE_PLAY_URL || '', apple: process.env.APP_STORE_URL || '' } }));
+router.get('/app', (req, res) => {
+  const base = String(res.locals.baseUrl).replace(/\/+$/, ''), ch = require('../lib/crm-host').crmHost();
+  const apps = [{ path: '/admin', url: base + '/admin', name: 'Site admin', text: 'Listings, photos, site settings.' }];
+  if (['all', 'own'].includes((req.perms || {}).leads)) apps.push({ path: '/crm', url: ch ? 'https://' + ch : base + '/crm', name: 'CRM', text: 'Leads, viewings, tasks and chats for agents.' });
+  res.render('admin/app', { title: 'App', apps });
+});
 // Support: vendor contacts + system info to paste into a support request. Open to every role.
 router.get('/support', (req, res) => {
   const n = (sql) => db.prepare(sql).get().n;

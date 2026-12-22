@@ -1,7 +1,7 @@
 <% let CT = [['leads', '/admin/leads', 'Leads'], ['tasks', '/admin/crm/tasks', 'Tasks'], ['deals', '/admin/crm/deals', 'Deals'], ['inbox', '/admin/crm/inbox', 'Inbox'], ['report', '/admin/crm/report', 'Sources & quality'], ['agents', '/admin/crm/agents', 'Agents & links']];
-   CT.push(['telegram', '/admin/crm/telegram', 'Telegram']);
+   CT.push(['notify', '/admin/crm/notifications', 'Notifications']);
    if (can('crm')) CT.push(['sequences', '/admin/crm/sequences', 'Follow-up plans'], ['integrations', '/admin/crm/integrations', 'Integrations']);
-   // Basic mode: only daily work; personal link and Telegram are in the account menu
+   // Basic mode: only daily work; personal link and notifications are in the account menu
    if (locals.uiMode === 'basic') CT = [['leads', '/admin/leads', 'Leads'], ['tasks', '/admin/crm/tasks', 'Tasks'], ['inbox', '/admin/crm/inbox', 'Chats'], ['deals', '/admin/crm/deals', 'Deals']]; %>
 <link rel="stylesheet" href="<%= asset('/css/crm.css') %>">
 <a href="/crm" class="crm-app-big"><span class="cab-i"><%- icon('board') %></span><span class="cab-t"><b>CRM App</b><small>Pipeline, lead cards, tasks, chats and tags in a separate workspace</small></span><span class="cab-go">Open →</span></a>

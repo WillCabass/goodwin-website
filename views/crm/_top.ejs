@@ -2,7 +2,7 @@
 <title><%= title %> · CRM · <%= brand.short %></title><meta name="robots" content="noindex, nofollow">
 <script>(function(){var t=localStorage.getItem('gw_theme')||'light';if(t==='auto')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;})();</script>
 <%- fontsHead('en') %>
-<link rel="stylesheet" href="<%= asset('/css/crm-app.css') %>"><%- brandCss('admin') %><link rel="icon" href="<%= brand.favicon %>" type="image/png"></head>
+<link rel="stylesheet" href="<%= asset('/css/crm-app.css') %>"><%- brandCss('admin') %><link rel="icon" href="<%= brand.favicon %>" type="image/png"><link rel="manifest" href="/app.webmanifest?for=crm"><link rel="apple-touch-icon" href="/app-icon-180.png"><meta name="apple-mobile-web-app-title" content="<%= 'CRM' %>"></head>
 <body class="crm">
 <% const NAV = [['pipeline','/crm','board','Leads', counters.fresh, ''],['listings','/crm/listings','nav-listings','Listings', 0, ''],['chats','/crm/chats','chat','Chats', counters.unread, ''],['tasks','/crm/tasks','check','Tasks', counters.late, 'late'],['calendar','/crm/calendar','calendar','Calendar', 0, ''],['contacts','/crm/contacts','users','Contacts', 0, ''],['stats','/crm/stats','trend','Stats', 0, '']]; %>
 <aside class="cs" aria-label="CRM menu">

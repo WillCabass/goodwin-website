@@ -194,14 +194,15 @@ module.exports = {
       'Admins: choose who else gets leads. Switch off “Gets leads” for people on holiday.',
     ],
   },
-  'admin/crm-telegram': {
-    title: 'Telegram notifications',
+  'admin/crm-notify': {
+    title: 'Team notifications',
     steps: [
-      'Step 1: create a bot in @BotFather (open the guide below, it takes 2 minutes) and paste its token.',
+      'Step 1: create a bot in @BotFather (open the guide on the page, it takes 2 minutes) and paste its token.',
       'Step 2: press a button to connect a chat: your own Telegram, the office group or a channel. Telegram opens, press Start, and the chat appears here.',
       'Step 3: for each chat tick what it should get: new leads, reminders, deals, the daily summary…',
       'For an agent, connect their own chat with “For agent”: they get only their leads.',
       'Press Test next to a chat to check it.',
+      'Slack, Teams, Google Chat, Discord, WeCom, Feishu or DingTalk: open its line at the bottom of the page, follow the steps, press Save and Send test.',
     ],
     tips: ['The same bot also sends new listings to buyers (Buyers) and can post to your channel (Auto posting), so one bot is enough.'],
   },
@@ -243,12 +244,12 @@ module.exports = {
     tips: ['The Administrator role always has every right, so nobody can lock the agency out.', 'A role can be deleted only when nobody has it.'],
   },
   'admin/app': {
-    title: 'Mobile app is coming',
+    title: 'Put the admin on your phone',
     steps: [
-      'We are building a phone app for this admin: new leads with push notifications, quick replies and adding listings from your phone.',
-      'You will sign in with the same email and password as in this admin. All leads and listings will be the same.',
-      'The Google Play and App Store buttons will start working on release day. Nothing to install or set up now.',
-      'Until then the admin already works in a phone browser: open this site on your phone and add it to the home screen.',
+      'Point the phone camera at the square code and open the link. Sign in with your usual email and password.',
+      'iPhone: in Safari press Share, then “Add to Home Screen”.',
+      'Android: in Chrome press the three dots, then “Add to Home screen” or “Install app”.',
+      'The icon appears next to your other apps and opens full screen. Updates come by themselves.',
     ],
   },
   'admin/support': {
@@ -330,7 +331,7 @@ module.exports = {
       'Conversions (form sent, WhatsApp click, call) are already set up: the site sends them to every connected service.',
       'Press Save. Data appears in Google Analytics within a few minutes.',
     ],
-    tips: ['Each block has its own step-by-step guide. Open it if you are not sure where to find an ID.'],
+    tips: ['Setup is folded under “Instructions and settings for your IT specialist” in every block.'],
   },
   'admin/sign-in': {
     title: 'Sign in with Google, LINE or Microsoft',
@@ -374,14 +375,6 @@ module.exports = {
       'The manager can create a team calendar link with the viewings of all agents.',
     ],
     tips: ['Keep the link private: anyone with it sees the client names and phones of your viewings. Make a new link if it got out.'],
-  },
-  'admin/integ-chat': {
-    title: 'Alerts about new leads in team chats',
-    steps: [
-      'Choose the chat your team uses: Slack, Google Chat, Discord, Microsoft Teams, WeCom, Feishu/Lark or DingTalk.',
-      'Open the instructions under its name, create a webhook in that chat (2–3 minutes) and copy its address.',
-      'Paste the address, press Save, then Send test. A test message appears in the chat.',
-    ],
   },
   'admin/integ-sheets': {
     title: 'Leads in Google Sheets',

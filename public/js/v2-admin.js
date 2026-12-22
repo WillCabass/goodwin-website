@@ -129,7 +129,7 @@
   const box = $('[data-pal-box]');
   if (box) {
     const inp = $('[data-pal-input]', box), list = $('[data-pal-list]', box);
-    const PAGES = [['Dashboard', '/admin'], ['Listings', '/admin/listings'], ['Add listing', '/admin/listings/new'], ['Drafts', '/admin/listings?status=draft'], ['Projects', '/admin/projects'], ['Add project', '/admin/projects/new'], ['Areas & SEO', '/admin/areas'], ['Leads', '/admin/leads'], ['New leads', '/admin/leads?status=new'], ['Team', '/admin/users'], ['Settings', '/admin/settings'], ['Settings · Forms & leads', '/admin/settings#forms'], ['Settings · Analytics', '/admin/settings#analytics'], ['Settings · SEO', '/admin/settings#seo'], ['Mobile app', '/admin/app'], ['Support', '/admin/support'], ['Open website', '/']]
+    const PAGES = [['Dashboard', '/admin'], ['Listings', '/admin/listings'], ['Add listing', '/admin/listings/new'], ['Drafts', '/admin/listings?status=draft'], ['Projects', '/admin/projects'], ['Add project', '/admin/projects/new'], ['Areas & SEO', '/admin/areas'], ['Leads', '/admin/leads'], ['New leads', '/admin/leads?status=new'], ['Team', '/admin/users'], ['Settings', '/admin/settings'], ['Settings · Forms & leads', '/admin/settings#forms'], ['Settings · Analytics', '/admin/settings#analytics'], ['Settings · SEO', '/admin/settings#seo'], ['Install on your phone', '/admin/app'], ['Support', '/admin/support'], ['Open website', '/']]
       // Basic mode: jump only to the pages of the short menu
       .filter(([, href]) => document.body.dataset.uiMode !== 'basic' || !/^\/admin\/(projects|areas|users|settings)/.test(href));
     let items = [], sel = 0, timer;
@@ -194,7 +194,7 @@
 (() => {
   const main = document.querySelector('main.pg'); if (!main || /\/admin\/setup/.test(location.pathname)) return;
   main.querySelectorAll('ol').forEach(ol => {
-    if (ol.closest('details, .hdr, .kpis, .kanban, .board, nav, form .sortable, .sup-steps-keep')) return;
+    if (ol.closest('.sup-steps-keep, details, .hdr, .kpis, .kanban, .board, nav, form .sortable, .sup-steps-keep')) return;
     const items = ol.querySelectorAll(':scope > li'); if (items.length < 3 || ol.textContent.trim().length < 160) return;
     const d = document.createElement('details'); d.className = 'howto';
     const sm = document.createElement('summary'); sm.innerHTML = '<span>Step-by-step guide</span><small>' + items.length + ' steps</small>';
@@ -235,3 +235,36 @@ document.addEventListener('click', e => {
     else { prompt('Copy this text:', t); }
   }
 });
+
+// ---- folded technical blocks: links like #kommo open them, and they stay open after Save ----
+(() => {
+  const key = 'gw_open_' + location.pathname, all = [...document.querySelectorAll('details.it-how[id]')];
+  let saved = []; try { saved = JSON.parse(sessionStorage.getItem(key) || '[]'); } catch {}
+  all.forEach(d => {
+    if (saved.includes(d.id)) d.open = true;
+    d.addEventListener('toggle', () => { try { sessionStorage.setItem(key, JSON.stringify(all.filter(x => x.open).map(x => x.id))); } catch {} });
+  });
+  const reveal = () => {
+    const t = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1))); if (!t) return;
+    const d = t.matches('details.it-how') ? t : t.matches('.set-sec') && t.querySelector(':scope > details.it-how[id$="-it"]');
+    if (d) d.open = true;
+    if (d) t.scrollIntoView({ block: 'start' });
+  };
+  addEventListener('hashchange', reveal); reveal();
+})();
+
+// ---- "Install on this device" (Chrome, Edge) on /admin/app ----
+(() => {
+  const box = document.querySelector('[data-pwa]'); if (!box) return;
+  let ev = null;
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); ev = e; box.hidden = false; });
+  addEventListener('appinstalled', () => { box.hidden = true; });
+  box.querySelector('[data-pwa-go]').addEventListener('click', () => { if (ev) { ev.prompt(); ev = null; } });
+})();
+
+// ---- language list in the top bar closes on a click outside / Esc ----
+(() => {
+  const d = document.querySelector('[data-tb-lang]'); if (!d) return;
+  document.addEventListener('click', e => { if (!d.contains(e.target)) d.open = false; });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') d.open = false; });
+})();

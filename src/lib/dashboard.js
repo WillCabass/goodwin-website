@@ -455,10 +455,10 @@ function system() {
     const tg = require('./tg-notify').conf();
     const chats = tg.chats.filter(c => c.on);
     const bad = chats.filter(c => c.last_error && (!c.last_ok || c.error_at > c.last_ok));
-    if (!s.telegram_bot_token) add('telegram', 'Telegram notifications', 'off', 'No bot connected', '/admin/crm/telegram');
-    else if (!chats.length) add('telegram', 'Telegram notifications', 'warn', 'Bot connected, but no chats receive leads', '/admin/crm/telegram');
-    else if (bad.length) add('telegram', 'Telegram notifications', 'err', `${bad.length} of ${chats.length} chats fail: ${String(bad[0].last_error).slice(0, 80)}`, '/admin/crm/telegram');
-    else add('telegram', 'Telegram notifications', 'ok', `${chats.length} ${chats.length === 1 ? 'chat' : 'chats'} receive leads`, '/admin/crm/telegram');
+    if (!s.telegram_bot_token) add('telegram', 'Telegram notifications', 'off', 'No bot connected', '/admin/crm/notifications');
+    else if (!chats.length) add('telegram', 'Telegram notifications', 'warn', 'Bot connected, but no chats receive leads', '/admin/crm/notifications');
+    else if (bad.length) add('telegram', 'Telegram notifications', 'err', `${bad.length} of ${chats.length} chats fail: ${String(bad[0].last_error).slice(0, 80)}`, '/admin/crm/notifications');
+    else add('telegram', 'Telegram notifications', 'ok', `${chats.length} ${chats.length === 1 ? 'chat' : 'chats'} receive leads`, '/admin/crm/notifications');
   } catch {}
   // Kommo / webhooks
   const d = one(`SELECT SUM(ok=1) ok, SUM(ok=0) bad FROM crm_deliveries WHERE created_at >= datetime('now','-24 hours')`);

@@ -24,6 +24,6 @@ const BASIC_NAV = [
 // Which Basic menu item is lit, when it differs from the page's section
 const basicKey = path => (/^\/crm\/tasks(\/|$)/.test(path) ? 'tasks' : /^\/crm\/inbox(\/|$)/.test(path) ? 'inbox' : null);
 // Pages of the short view and personal pages: switching to Basic there keeps the person on the page
-const inBasic = path => /^\/admin(\/?$|\/?\?|\/(listings|leads|security|support|app)([/?]|$)|\/crm\/(tasks|inbox|deals|agents|telegram)([/?]|$)|\/integrations\/calendar([/?]|$))/.test(path);
+const inBasic = path => /^\/admin(\/?$|\/?\?|\/(listings|leads|security|support|app)([/?]|$)|\/crm\/(tasks|inbox|deals|agents|notifications)([/?]|$)|\/integrations\/calendar([/?]|$))/.test(path);
 
 module.exports = { MODES, BASIC_NAV, modeOf, setMode, defaultMode, basicKey, inBasic };
