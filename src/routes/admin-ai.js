@@ -251,13 +251,16 @@ async function leadReply(req) {
   return { lead, channel, out, suggested };
 }
 const res_base = req => process.env.BASE_URL || `${req.protocol}://${req.get('host')}`;
-router.post('/lead-reply', express.json(), async (req, res) => {
+// Same answer for the site admin and for /crm/leads/:id/ai-reply (the CRM can live on another host name)
+async function leadReplyJson(req, res) {
   try {
     const { channel, out, suggested } = await leadReply(req);
     res.json({ ok: true, channel, lang: out.lang, subject: out.subject || undefined, text: out.text,
       suggested_listing_ids: suggested.map(x => x.id), suggested: suggested.map(x => ({ id: x.id, ref: x.ref, title: x.title, url: x.url })) });
   } catch (e) { res.status(e.status && e.status < 600 ? e.status : 500).json({ ok: false, error: e.message }); }
-});
+}
+router.post('/lead-reply', express.json(), leadReplyJson);
+router.leadReplyJson = leadReplyJson;
 router.get('/reply', async (req, res) => {
   const lead = db.prepare('SELECT * FROM leads WHERE id=?').get(req.query.lead);
   if (!lead || !require('../lib/perms').canSeeLead(req.perms, req.me, lead)) return res.status(404).send('Lead not found');

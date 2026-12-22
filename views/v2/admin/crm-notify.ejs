@@ -3,20 +3,22 @@
    const TYPE = { private: 'Private chat', group: 'Group', supergroup: 'Group', channel: 'Channel' };
    const agentName = id => (team.find(u => u.id === id) || {}).name || 'agent';
    const hours = Array.from({ length: 24 }, (_, i) => i); %>
-<div class="phd"><div><h1>Telegram notifications</h1><p>Your own Telegram bot sends what happens on the site to you, the office group and every agent. You choose what each chat gets.</p></div></div>
-<%- include('_crm-tabs', { tab: 'telegram' }) %>
+<div class="phd"><div><h1>Team notifications</h1><p>New leads and reminders come to the messenger your team already uses. Connect one or several.</p></div></div>
+<%- include('_crm-tabs', { tab: 'notify' }) %>
 
+<% const live = !!bot && chats.some(x => x.on && x.events.length); %>
 <div class="svc-list crm-svc">
-  <a class="svc" href="#bot"><span class="lg" style="background:#2AABEE">1</span><span><b>Bot</b><small class="<%= bot ? 'on' : 'off' %>"><%= bot ? '● @' + (bot.username || 'connected') : 'Not created yet' %></small></span></a>
-  <a class="svc" href="#chats"><span class="lg" style="background:#2AABEE">2</span><span><b>Chats</b><small class="<%= chats.length ? 'on' : 'off' %>"><%= chats.length ? '● ' + chats.length + ' connected' : 'None yet' %></small></span></a>
-  <a class="svc" href="#list"><span class="lg" style="background:#2AABEE">3</span><span><b>What each chat gets</b><small class="<%= chats.some(x => x.events.length) ? 'on' : 'off' %>"><%= chats.some(x => x.events.length) ? '● Set' : 'After step 2' %></small></span></a>
+  <a class="svc" href="#telegram"><span class="lg" style="background:#2AABEE">T</span><span><b translate="no">Telegram</b><small class="<%= live ? 'on' : 'off' %>"><%= live ? 'Connected' : bot ? 'Connect a chat' : 'Not connected' %></small></span></a>
+  <% if (isAdmin) { const COL = { slack: '#4A154B', gchat: '#00AC47', discord: '#5865F2', teams: '#5B5FC7', wecom: '#07C160', feishu: '#3370FF', dingtalk: '#1677FF' }; for (const [k, c] of Object.entries(CHATS)) { %>
+  <a class="svc" href="#<%= k %>"><span class="lg" style="background:<%= COL[k] || '#111' %>"><%= c.name[0] %></span><span><b translate="no"><%= c.name %></b><small class="<%= s[c.key] ? 'on' : 'off' %>"><%= s[c.key] ? 'Connected' : 'Not connected' %></small></span></a><% } } %>
 </div>
+<h2 class="nt-h" id="telegram" translate="no">Telegram</h2>
 
 <!-- ================= STEP 1: BOT ================= -->
 <% if (isAdmin) { %>
 <section class="set-sec" id="bot"><h3>Step 1. Create your bot</h3>
   <p>The bot is your company’s own “sender” in Telegram. It’s free and takes 2 minutes. You do it once.</p>
-  <details class="crm-how" <%= bot ? '' : 'open' %>><summary>Step by step: create a bot in @BotFather</summary><ol>
+  <details class="crm-how"><summary>Step by step: create a bot in @BotFather</summary><ol>
     <li>Open Telegram on your phone or computer and find <b>@BotFather</b> (the official one has a blue tick). Or open <a href="https://t.me/BotFather" target="_blank" rel="noopener">t.me/BotFather</a>.</li>
     <li>Press <b>Start</b>, then send the command <code>/newbot</code>.</li>
     <li>BotFather asks for a <b>name</b>. This is what people see, e.g. <code><%= s.company_name || 'Goodwin' %> Notifications</code>.</li>
@@ -40,7 +42,7 @@
   <% } %>
 </section>
 <% } else if (!bot) { %>
-<section class="set-sec" id="bot"><h3>Telegram is not set up yet</h3><p>Ask an administrator to open CRM → Telegram and create the company bot. Then you can connect your own Telegram here.</p></section>
+<section class="set-sec" id="bot"><h3>Telegram is not set up yet</h3><p>Ask an administrator to open CRM → Notifications and create the company bot. Then you can connect your own Telegram here.</p></section>
 <% } %>
 
 <!-- ================= STEP 2: CHATS ================= -->
@@ -112,6 +114,7 @@
 <% } %>
 <% } %>
 
+<% if (isAdmin) { %><%- include('_notify-chats') %><% } %>
 <script>
 (() => {
   const wait = document.getElementById('tgWait'); if (!wait) return;
@@ -129,7 +132,7 @@
     timer = setInterval(async () => {
       if (++n > 60) { clearInterval(timer); wait.querySelector('[data-msg]').textContent = 'Nothing yet. Press the button again when you are ready.'; return; }
       const p = await post('/admin/crm/telegram/poll').catch(() => null);
-      if (p && p.ok && p.count > count) { clearInterval(timer); location.href = '/admin/crm/telegram?added=' + (p.just || '') + '#list'; }
+      if (p && p.ok && p.count > count) { clearInterval(timer); location.href = '/admin/crm/notifications?added=' + (p.just || '') + '#list'; }
     }, 3000);
   }));
   const chBtn = document.querySelector('[data-tg-channel]'), chForm = document.getElementById('tg-channel');

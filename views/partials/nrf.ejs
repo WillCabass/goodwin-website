@@ -1,8 +1,10 @@
-<%# "Powered by Netrunners" strip. Locals: nrfVariant ('dark' | 'light'), nrfCompact, nrfSource (utm_campaign), nrfLines (array of HTML strings for the right column). %>
+<%# Bottom line of every page: copyright / links + a small "Powered by Netrunners" (Settings → Brand switches it off).
+    Locals: nrfVariant ('dark' | 'light'), nrfCompact (inside a page column), nrfSource (utm_campaign), nrfLines (array of HTML strings). %>
 <% const _v = typeof nrfVariant !== 'undefined' ? nrfVariant : 'dark';
-   const _src = encodeURIComponent(typeof nrfSource !== 'undefined' ? nrfSource : 'goodwin-listings');
-   const _lines = typeof nrfLines !== 'undefined' ? nrfLines : []; %>
-<footer class="nrf<%= _v === 'light' ? ' nrf--light' : '' %><%= typeof nrfCompact !== 'undefined' && nrfCompact ? ' nrf--compact' : '' %>"><div class="nrf-in">
-  <a class="nrf-by" href="https://netrunners.dev/?utm_source=client_footer&amp;utm_medium=referral&amp;utm_campaign=<%= _src %>" target="_blank" rel="noopener"><span class="nrf-logo">NETRUNNERS</span><span class="nrf-tag"><span class="nrf-pw">Powered by Netrunners</span><span class="nrf-ag">AI digital marketing agency</span></span></a>
+   const _src = encodeURIComponent(typeof nrfSource !== 'undefined' ? nrfSource : 'listings');
+   const _lines = typeof nrfLines !== 'undefined' ? nrfLines : [];
+   const _by = !(typeof settings !== 'undefined' && settings && settings.brand_nrf === '0'); %>
+<% if (_by || _lines.length) { %><footer class="nrf<%= _v === 'light' ? ' nrf--light' : '' %><%= typeof nrfCompact !== 'undefined' && nrfCompact ? ' nrf--compact' : '' %>"><div class="nrf-in">
   <% if (_lines.length) { %><div class="nrf-cl"><% for (const l of _lines) { %><p><%- l %></p><% } %></div><% } %>
-</div></footer>
+  <% if (_by) { %><a class="nrf-by" href="https://netrunners.dev/?utm_source=client_footer&amp;utm_medium=referral&amp;utm_campaign=<%= _src %>" target="_blank" rel="noopener" translate="no">Powered by <b>Netrunners</b></a><% } %>
+</div></footer><% } %>

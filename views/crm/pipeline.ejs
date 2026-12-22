@@ -17,9 +17,12 @@
 </div>
 
 <% if (f.view === 'board') { %>
+<div class="st-tabs" role="tablist" aria-label="Stage" data-st-tabs>
+  <% cols.forEach((c, ci) => { %><button type="button" role="tab" class="<%= ci === 0 ? 'on' : '' %>" aria-selected="<%= ci === 0 %>" data-st="<%= c.key %>" style="--sc:<%= c.color %>"><span><%= c.label %></span> <i data-st-n><%= c.items.length %></i></button><% }) %>
+</div>
 <div class="kb" data-board>
   <% cols.forEach((c, ci) => { %>
-  <section class="kc" data-col="<%= c.key %>" style="--sc:<%= c.color %>">
+  <section class="kc<%= ci === 0 ? ' cur' : '' %>" data-col="<%= c.key %>" style="--sc:<%= c.color %>">
     <header class="kc-h" title="<%= c.hint %>"><b><%= c.label %></b><span class="kc-n"><span data-count><%= c.items.length %></span> · <span data-sum><%= c.sum ? baht(c.sum) : '฿0' %></span></span></header>
     <% if (ci === 0) { %><details class="qa"><summary><%- icon('plus') %><span>Quick add</span></summary>
       <form method="post" action="/crm/leads" class="qa-f"><input name="name" placeholder="Name" aria-label="Name"><input name="phone" placeholder="Phone" inputmode="tel" aria-label="Phone"><input name="deal_value" placeholder="Budget, ฿" inputmode="numeric" aria-label="Budget, ฿"><button class="b b-acc sm">Add</button></form></details><% } %>
@@ -40,9 +43,10 @@
           <% if (l.task === 'none') { %><span class="tk none" title="No task: plan the next step">No task</span><% } else if (l.task === 'late') { %><span class="tk late" title="A task is overdue"><%- icon('calendar') %><%= fmtDate(l.next_task, 'short') %></span><% } else { %><span class="tk ok" title="Next task"><%- icon('calendar') %><%= fmtDate(l.next_task, 'short') %></span><% } %>
           <span class="ava sm" title="<%= l.agent || 'Not assigned' %>"><%= l.agent ? initials(l.agent) : '—' %></span>
         </div>
+        <label class="kmove"><span>Stage</span><select data-move autocomplete="off"><% for (const s of STATUSES) { %><option value="<%= s.key %>" <%= s.key === c.key ? 'selected' : '' %>><%= s.label %></option><% } %></select></label>
       </article>
       <% } %>
-      <% if (!c.items.length) { %><p class="kc-empty">Drag leads here</p><% } %>
+      <% if (!c.items.length) { %><p class="kc-empty"><span class="d-only">Drag leads here</span><span class="m-only">No leads at this stage</span></p><% } %>
     </div>
   </section>
   <% }) %>

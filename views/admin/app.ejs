@@ -1,5 +1,4 @@
 <%- include('_head') %>
-<h1>Mobile app <small>(soon)</small></h1>
-<section class="card"><p>A phone app for this admin is coming to Google Play and the App Store. The download buttons will work on release day.</p>
-<p><% if (stores.google) { %><a href="<%= stores.google %>" target="_blank" rel="noopener">Google Play</a><% } else { %>Google Play — soon<% } %> · <% if (stores.apple) { %><a href="<%= stores.apple %>" target="_blank" rel="noopener">App Store</a><% } else { %>App Store — soon<% } %></p></section>
+<h1>Install on your phone</h1>
+<section class="card"><p>Open <b><%= apps[0].url %></b> on your phone. iPhone: Share → “Add to Home Screen”. Android: three dots → “Install app”.</p></section>
 <%- include('_foot') %>
