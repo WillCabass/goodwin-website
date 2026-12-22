@@ -2,13 +2,14 @@
 <link rel="stylesheet" href="<%= asset('/css/dash.css') %>">
 <% const D = dash, L = D.layout, h = new Date().getHours(), K = D.kpis || {}, M = D.fmtMoney, H = D.human;
    const sysText = t => String(t || '').replace(/\{\{(.*?)\}\}/g, (m, ts) => ts ? fmtDate(ts, 'short') : '—');
-   const pctTxt = v => v == null ? '—' : v + '%'; %>
+   const pctTxt = v => v == null ? '—' : v + '%';
+   const per = D.P.custom ? fmtDate(D.P.fromDay + ' 12:00:00', 'date') + ' – ' + fmtDate(D.P.toDay + ' 12:00:00', 'date') : 'Last ' + D.P.days + ' days'; %>
 <div class="phd">
   <div><div class="eyebrow"><%= new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) %></div>
   <h1><%= h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening' %>, <%= D.sc.name %></h1>
   <p><% if (K.fresh) { %><b style="color:var(--acc)"><%= K.fresh %> new <%= K.fresh === 1 ? 'lead' : 'leads' %></b> waiting for a reply. <% } %><%= K.published || 0 %> <%= K.ownListings ? 'of your listings are' : 'listings are' %> live on the site.</p></div>
   <div class="acts">
-    <div class="seg dperiod" title="Period for the funnel, reply time, rating and ad spend"><% for (const d of [7, 30, 90]) { %><a href="?days=<%= d %>" class="<%= D.days === d ? 'on' : '' %>"><%= d %> d</a><% } %></div>
+    <%- include('_period', { P: D.P }) %>
     <button type="button" class="btn ghost" data-dash-edit><%- icon('grid') %> Customize</button>
     <a class="btn acc" href="/admin/listings/new"><%- icon('plus') %> Add listing</a>
   </div>
@@ -72,14 +73,14 @@
     <div class="funnel"><% for (const s of F.steps) { %><div class="fs" title="<%= s.hint %>">
       <span class="fs-l"><%= s.label %></span><span class="fs-bar"><i style="width:<%= Math.max(2, s.n / mx * 100) %>%"></i></span><b><%= s.n %></b><span class="fs-c"><%= s.conv == null ? '' : '→ ' + s.conv + '%' %></span>
     </div><% } %></div>
-    <p class="muted small dnote">Last <%= F.days %> days. Leads to deals: <b><%= pctTxt(F.total) %></b><% if (F.value) { %> · deals worth <b><%= M(F.value) %></b><% } %>. The % shows how many reached the next step.</p>
+    <p class="muted small dnote"><%= per %>. Leads to deals: <b><%= pctTxt(F.total) %></b><% if (F.value) { %> · deals worth <b><%= M(F.value) %></b><% } %>. The % shows how many reached the next step.</p>
   </div>
   <% } else if (w.key === 'response') { const R = D.response; %>
   <div class="dw-b">
     <div class="dstats"><div><b><%= H(R.median) %></b><span>Median first reply</span></div><div><b><%= pctTxt(R.within1h) %></b><span>Answered within 1 hour</span></div><div><b><%= R.waiting.length %></b><span>Waiting now</span></div></div>
     <% if (R.team != null) { %><p class="muted small">Team average: <%= H(R.team) %>.</p><% } %>
     <% if (R.waiting.length) { %><div class="rows small"><% for (const l of R.waiting) { %><a class="drow-l" href="/admin/leads/<%= l.id %>"><span><%= l.name || l.phone || 'Lead #' + l.id %></span><span class="<%= l.m > 60 ? 'bad' : '' %>">waits <%= H(l.m) %></span></a><% } %></div><% } %>
-    <p class="muted small dnote">Time from the request to the first status change (Contacted). Last <%= R.days %> days, <%= R.n %> leads.</p>
+    <p class="muted small dnote">Time from the request to the first status change (Contacted). <%= per %>, <%= R.n %> leads.</p>
   </div>
   <% } else if (w.key === 'agents') { const A = D.agents; %>
   <div class="dw-b">
@@ -88,7 +89,7 @@
     <% A.rows.forEach((r, i) => { %><tr><td><%= i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : i + 1 %></td><td><%= r.name %><% if (r.fresh) { %> <span class="pill bad"><%= r.fresh %> new</span><% } %></td><td><%= r.n %></td><td><%= H(r.reply) %></td><td><%= pctTxt(r.fastPct) %></td><td><%= pctTxt(r.qconv) %></td><td><b><%= r.won %></b></td></tr><% }) %>
     </tbody></table><% } %>
     <% if (A.unassigned) { %><p class="small"><a class="lnk" href="/admin/leads">⚠ <%= A.unassigned %> open leads have no agent</a></p><% } %>
-    <p class="muted small dnote">Rating: deals first, then share of qualified leads and reply speed. Last <%= A.days %> days.</p>
+    <p class="muted small dnote">Rating: deals first, then share of qualified leads and reply speed. <%= per %>.</p>
   </div>
   <% } else if (w.key === 'spend') { const S = D.spend; %>
   <div class="dw-b">
@@ -97,7 +98,7 @@
     <% for (const r of S.rows) { %><tr class="<%= S.best && S.best.k === r.k ? 'best' : '' %>"><td><%= r.label %><%= S.best && S.best.k === r.k ? ' ★' : '' %></td><td><%= r.spend ? M(r.spend) : '—' %></td><td><%= r.leads %></td><td><%= M(r.cpl) %></td><td><%= M(r.cpq) %></td><td><%= r.won %></td><td class="<%= r.roi == null ? '' : r.roi >= 0 ? 'good' : 'bad' %>"><%= r.roi == null ? '—' : r.roi + '%' %></td></tr><% } %>
     <tr class="tot"><td>Total</td><td><%= M(S.tot.spend) %></td><td><%= S.tot.leads %></td><td><%= M(S.tot.cpl) %></td><td></td><td><%= S.tot.won %></td><td><%= S.tot.roi == null ? '—' : S.tot.roi + '%' %></td></tr>
     </tbody></table><% } %>
-    <p class="muted small dnote">Last <%= S.days %> days, amounts in THB. ROI counts your commission (<%= S.commission %>% of the deal value). <a class="lnk" href="/admin/dashboard/spend">Ad spend settings →</a></p>
+    <p class="muted small dnote"><%= per %>, amounts in THB. ROI counts your commission (<%= S.commission %>% of the deal value). <a class="lnk" href="/admin/dashboard/spend<%= D.P.custom ? `?from=${D.P.fromDay}&to=${D.P.toDay}` : `?days=${D.P.days}` %>">Ad spend settings →</a></p>
   </div>
   <% } else if (w.key === 'chart') { const C = D.chart, mx = Math.max(1, ...C.map(x => x.n)); %>
   <div class="dw-b"><div class="chart"><% C.forEach((x, i) => { %><div class="<%= i === C.length - 1 ? 'today' : '' %>" title="<%= x.d %>: <%= x.n %>"><b><%= x.n %></b><i style="height:<%= Math.max(2, x.n / mx * 120) %>px"></i><small><%= x.d.slice(8) %></small></div><% }) %></div></div>

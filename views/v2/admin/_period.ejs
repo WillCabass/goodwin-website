@@ -1,0 +1,14 @@
+<%# Period switch: 7 / 30 / 90 days or custom dates. Needs P from src/lib/dashboard.js period(). %>
+<% const ym = d => d.toISOString().slice(0, 10);
+   const t0 = P.custom ? new Intl.DateTimeFormat('en-CA', { timeZone: (settings && settings.timezone) || 'Asia/Bangkok' }).format(new Date()) : P.toDay;
+   const T = new Date(t0 + 'T00:00:00Z'), thisM = new Date(Date.UTC(T.getUTCFullYear(), T.getUTCMonth(), 1)), lastM = new Date(Date.UTC(T.getUTCFullYear(), T.getUTCMonth() - 1, 1)), lastMEnd = new Date(thisM - 864e5);
+   const presets = [['This month', ym(thisM), t0], ['Last month', ym(lastM), ym(lastMEnd)], ['This year', T.getUTCFullYear() + '-01-01', t0], ['Last year', (T.getUTCFullYear() - 1) + '-01-01', (T.getUTCFullYear() - 1) + '-12-31']]; %>
+<div class="dper" data-period>
+  <div class="seg dperiod" title="Period for the funnel, reply time, rating and ad spend"><% for (const d of [7, 30, 90]) { %><a href="?days=<%= d %>" class="<%= !P.custom && P.days === d ? 'on' : '' %>"><%= d %> d</a><% } %>
+    <button type="button" class="<%= P.custom ? 'on' : '' %>" data-period-btn aria-expanded="false"><%- icon('calendar') %> <%= P.custom ? fmtDate(P.fromDay + ' 12:00:00', 'date') + ' – ' + fmtDate(P.toDay + ' 12:00:00', 'date') : 'Dates' %></button></div>
+  <form class="dper-pop" method="get" data-period-pop hidden>
+    <div class="dper-f"><label>From<input type="date" name="from" value="<%= P.fromDay %>" max="<%= t0 %>" required></label><label>To<input type="date" name="to" value="<%= P.toDay %>" max="<%= t0 %>" required></label></div>
+    <div class="dper-p"><% for (const [l, a, b] of presets) { %><a href="?from=<%= a %>&to=<%= b %>" class="<%= P.custom && P.fromDay === a && P.toDay === b ? 'on' : '' %>"><%= l %></a><% } %></div>
+    <div class="dper-a"><% if (P.custom) { %><a class="lnk small" href="?days=30">Reset to 30 days</a><% } %><button class="btn acc sm">Show</button></div>
+  </form>
+</div>

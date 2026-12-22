@@ -199,8 +199,8 @@ router.get('/', (req, res) => {
   const noPhotos = db.prepare(`SELECT id, ref, title_en FROM listings l WHERE status='published' AND NOT EXISTS (SELECT 1 FROM listing_photos p WHERE p.listing_id=l.id) LIMIT 10`).all();
   if (res.locals.design === 'v2') {
     // smart dashboard: widgets, AI brief, hot leads, anomalies… (src/lib/dashboard.js)
-    const days = [7, 30, 90].includes(Number(req.query.days)) ? Number(req.query.days) : 30;
-    return res.render('v2/admin/dashboard', { title: 'Dashboard', view: 'admin/dashboard', section: 'dash', setup: req.perms.settings ? require('./admin-setup').progress() : null, dash: require('../lib/dashboard').build(req, days), aiOn: require('../lib/ai').enabled() });
+    const P = require('../lib/dashboard').period(req.query); // 7 / 30 / 90 days or custom ?from=&to=
+    return res.render('v2/admin/dashboard', { title: 'Dashboard', view: 'admin/dashboard', section: 'dash', setup: req.perms.settings ? require('./admin-setup').progress() : null, dash: require('../lib/dashboard').build(req, P), aiOn: require('../lib/ai').enabled() });
   }
   res.render('admin/dashboard', { title: 'Dashboard', setup: req.perms.settings ? require('./admin-setup').progress() : null, stats, sources, top, leads, noPhotos });
 });

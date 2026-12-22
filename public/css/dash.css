@@ -98,3 +98,14 @@ a.sys-r:hover b{text-decoration:underline}
 .dform input,.dform select{height:38px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--card);color:var(--ink)}
 .steps{margin:6px 0 0;padding-left:20px;font-size:14px}.steps li{margin:4px 0}
 @media(max-width:600px){.dstats{grid-template-columns:1fr 1fr 1fr}.dstats b{font-size:19px}.fs{grid-template-columns:72px 1fr 34px 48px}.phd .acts{flex-wrap:wrap}}
+/* custom period */
+.dper{position:relative;display:inline-block}
+.dperiod button{display:inline-flex;align-items:center;gap:6px}.dperiod .i{width:15px;height:15px}
+.dper-pop{position:absolute;right:0;top:calc(100% + 8px);z-index:30;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.12);padding:16px;width:330px}
+.dper-f{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dper-f label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted)}
+.dper-f input{height:38px;border:1px solid var(--line);border-radius:8px;padding:0 8px;background:var(--card);color:var(--ink);min-width:0}
+.dper-p{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.dper-p a{font-size:12.5px;background:var(--bg);border-radius:14px;padding:4px 10px}.dper-p a:hover,.dper-p a.on{background:var(--ink);color:var(--card)}
+.dper-a{display:flex;justify-content:flex-end;align-items:center;gap:12px}
+@media(max-width:600px){.dper-pop{position:fixed;left:12px;right:12px;top:auto;width:auto}}

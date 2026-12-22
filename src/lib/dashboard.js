@@ -94,6 +94,42 @@ function dayBounds(tz) {
   return { today: f(todayUtc), yesterday: f(new Date(todayUtc - 864e5)), dayKey: startLocal.toISOString().slice(0, 10) };
 }
 
+
+// ---------- period (7 / 30 / 90 days or custom dates "from … to" in the site time zone) ----------
+// → { since, until: UTC 'YYYY-MM-DD HH:MM:SS' bounds (until exclusive), fromDay, toDay: local dates, days, custom, label }
+const sqlTs = ms => new Date(ms).toISOString().slice(0, 19).replace('T', ' ');
+function localMidnightUtc(day, tz) {
+  const [y, m, d] = day.split('-').map(Number);
+  const guess = Date.UTC(y, m - 1, d);
+  const at = new Date(guess), z = tz || 'Asia/Bangkok';
+  let off = 0;
+  try { off = new Date(at.toLocaleString('en-US', { timeZone: z })) - new Date(at.toLocaleString('en-US', { timeZone: 'UTC' })); } catch {}
+  return guess - off;
+}
+const isDay = v => /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) && !isNaN(Date.parse(v));
+function localToday(tz) {
+  try { return new Intl.DateTimeFormat('en-CA', { timeZone: tz || 'Asia/Bangkok' }).format(new Date()); } catch { return new Date().toISOString().slice(0, 10); }
+}
+function period(q = {}) {
+  const tz = getSettings().timezone;
+  let from = q.from, to = q.to;
+  if (isDay(from) || isDay(to)) {
+    if (!isDay(from)) from = to; if (!isDay(to)) to = localToday(tz);
+    if (from > to) [from, to] = [to, from];
+    const days = Math.round((Date.parse(to) - Date.parse(from)) / 864e5) + 1;
+    if (days <= 3660) {
+      const next = new Date(Date.parse(to) + 864e5).toISOString().slice(0, 10);
+      return { since: sqlTs(localMidnightUtc(from, tz)), until: sqlTs(localMidnightUtc(next, tz)), fromDay: from, toDay: to, days, custom: true };
+    }
+  }
+  const days = [7, 30, 90].includes(Number(q.days)) ? Number(q.days) : 30;
+  const today = localToday(tz);
+  return { since: sqlTs(Date.now() - days * 864e5), until: sqlTs(Date.now() + 60e3), fromDay: new Date(Date.parse(today) - (days - 1) * 864e5).toISOString().slice(0, 10), toDay: today, days, custom: false };
+}
+const asPeriod = p => (p && p.since ? p : period({ days: p }));
+const IN = `created_at >= @since AND created_at < @until`;
+const pp = P => ({ since: P.since, until: P.until });
+
 // ---------- KPIs ----------
 function kpis(sc) {
   const lw = leadWhere(sc), lsw = listingWhere(sc);
@@ -115,40 +151,43 @@ const REACHED = {
   viewing: `(ld.status IN ('viewing','won') OR EXISTS (SELECT 1 FROM lead_events e WHERE e.lead_id=ld.id AND e.type='status' AND (e.text LIKE '%→ Viewing%' OR e.text LIKE '%→ Won%')))`,
   won: `ld.status='won'`,
 };
-function funnel(sc, days = 30) {
+function funnel(sc, P = 30) {
+  P = asPeriod(P);
   const r = one(`SELECT COUNT(*) leads, SUM(${REACHED.contacted}) contacted, SUM(${REACHED.qualified}) qualified, SUM(${REACHED.viewing}) viewing, SUM(${REACHED.won}) won,
       SUM(CASE WHEN ld.status='won' THEN ld.deal_value END) value, SUM(ld.status='lost') lost
-    FROM leads ld WHERE ${leadWhere(sc)} AND ld.status!='spam' AND COALESCE(ld.quality,'')!='spam' AND ld.created_at >= datetime('now', @d)`, { d: `-${days} days` });
+    FROM leads ld WHERE ${leadWhere(sc)} AND ld.status!='spam' AND COALESCE(ld.quality,'')!='spam' AND ld.${IN}`, pp(P));
   const steps = [
     ['leads', 'Leads', 'All requests except spam'], ['contacted', 'Contacted', 'Someone answered'], ['qualified', 'Qualified', 'Real buyer or tenant'],
     ['viewing', 'Viewings', 'Viewing booked or done'], ['won', 'Deals', 'Sold or rented'],
   ].map(([k, label, hint], i, a) => ({ k, label, hint, n: r[k] || 0, conv: i ? pct(r[k] || 0, r[a[i - 1][0]] || 0) : null }));
-  return { steps, total: pct(r.won || 0, r.leads || 0), value: r.value || 0, lost: r.lost || 0, days };
+  return { steps, total: pct(r.won || 0, r.leads || 0), value: r.value || 0, lost: r.lost || 0, days: P.days, P };
 }
 
 // ---------- first reply ----------
-function response(sc, days = 30) {
+function response(sc, P = 30) {
+  P = asPeriod(P);
   const rows = all(`SELECT (julianday(first_reply_at)-julianday(created_at))*1440 m FROM leads ld
-    WHERE ${leadWhere(sc)} AND first_reply_at IS NOT NULL AND status!='spam' AND created_at >= datetime('now', @d)`, { d: `-${days} days` }).map(r => r.m).sort((a, b) => a - b);
+    WHERE ${leadWhere(sc)} AND first_reply_at IS NOT NULL AND status!='spam' AND ${IN}`, pp(P)).map(r => r.m).sort((a, b) => a - b);
   const med = rows.length ? rows[Math.floor(rows.length / 2)] : null;
   const avg = rows.length ? rows.reduce((a, b) => a + b, 0) / rows.length : null;
   const fast = rows.filter(m => m <= 60).length;
   const waiting = all(`SELECT ld.id, ld.name, ld.phone, ld.created_at, (julianday('now')-julianday(ld.created_at))*1440 m FROM leads ld
     WHERE ${leadWhere(sc)} AND ld.status='new' AND ld.first_reply_at IS NULL ORDER BY ld.created_at LIMIT 5`);
-  const team = sc.leads === 'own' ? one(`SELECT AVG((julianday(first_reply_at)-julianday(created_at))*1440) m FROM leads WHERE first_reply_at IS NOT NULL AND status!='spam' AND created_at >= datetime('now', @d)`, { d: `-${days} days` }).m : null;
-  return { n: rows.length, median: med, avg, within1h: pct(fast, rows.length), waiting, team, days };
+  const team = sc.leads === 'own' ? one(`SELECT AVG((julianday(first_reply_at)-julianday(created_at))*1440) m FROM leads WHERE first_reply_at IS NOT NULL AND status!='spam' AND ${IN}`, pp(P)).m : null;
+  return { n: rows.length, median: med, avg, within1h: pct(fast, rows.length), waiting, team, days: P.days, P };
 }
 const human = m => m == null ? '—' : m < 1 ? '<1 min' : m < 60 ? `${Math.round(m)} min` : m < 1440 ? `${(m / 60).toFixed(m < 600 ? 1 : 0)} h` : `${(m / 1440).toFixed(1)} d`;
 
 // ---------- agents ----------
-function agents(days = 30) {
+function agents(P = 30) {
+  P = asPeriod(P);
   const rows = all(`SELECT u.id, u.name, COUNT(ld.id) n,
       AVG(CASE WHEN ld.first_reply_at IS NOT NULL THEN (julianday(ld.first_reply_at)-julianday(ld.created_at))*1440 END) reply,
       SUM(ld.first_reply_at IS NOT NULL AND (julianday(ld.first_reply_at)-julianday(ld.created_at))*1440 <= 60) fast,
       SUM(ld.first_reply_at IS NOT NULL) replied,
       SUM(ld.status='new') fresh, SUM(${REACHED.qualified}) qualified, SUM(ld.status='won') won, SUM(CASE WHEN ld.status='won' THEN ld.deal_value END) value
-    FROM users u JOIN leads ld ON ld.assigned_to=u.id AND ld.status!='spam' AND ld.created_at >= datetime('now', @d)
-    GROUP BY u.id`, { d: `-${days} days` });
+    FROM users u JOIN leads ld ON ld.assigned_to=u.id AND ld.status!='spam' AND ld.created_at >= @since AND ld.created_at < @until
+    GROUP BY u.id`, pp(P));
   for (const r of rows) {
     r.conv = pct(r.won, r.n); r.qconv = pct(r.qualified, r.n); r.fastPct = pct(r.fast, r.replied);
     // rating: deals weigh most, then qualification, then speed of the first reply
@@ -156,17 +195,18 @@ function agents(days = 30) {
   }
   rows.sort((a, b) => b.score - a.score);
   const unassigned = one(`SELECT COUNT(*) n FROM leads WHERE assigned_to IS NULL AND status IN ${OPEN}`).n;
-  return { rows, unassigned, days };
+  return { rows, unassigned, days: P.days, P };
 }
 
 // ---------- ad spend ----------
-function spend(days = 30) {
+function spend(P = 30) {
+  P = asPeriod(P);
   const ad = require('./adspend');
   const s = getSettings();
   const commission = Number(s.dash_commission_pct) > 0 ? Number(s.dash_commission_pct) : 3;
-  const cost = Object.fromEntries(ad.byChannel(days).map(r => [r.channel, r]));
+  const cost = Object.fromEntries(ad.byRange(P.fromDay, P.toDay).map(r => [r.channel, r]));
   const leads = Object.fromEntries(all(`SELECT channel k, COUNT(*) n, SUM(${REACHED.qualified}) q, SUM(ld.status='won') won, SUM(CASE WHEN ld.status='won' THEN ld.deal_value END) value
-    FROM leads ld WHERE ld.status!='spam' AND ld.created_at >= datetime('now', @d) GROUP BY channel`, { d: `-${days} days` }).map(r => [r.k || 'direct', r]));
+    FROM leads ld WHERE ld.status!='spam' AND ld.${IN} GROUP BY channel`, pp(P)).map(r => [r.k || 'direct', r]));
   const keys = [...new Set([...Object.keys(cost), ...Object.keys(leads).filter(k => /_ads$|paid_other/.test(k))])];
   const rows = keys.map(k => {
     const c = cost[k] ? cost[k].thb : 0, l = leads[k] || { n: 0, q: 0, won: 0, value: 0 };
@@ -178,7 +218,7 @@ function spend(days = 30) {
   tot.cpl = tot.spend && tot.leads ? tot.spend / tot.leads : null;
   tot.roi = tot.spend ? Math.round((tot.revenue - tot.spend) / tot.spend * 100) : null;
   const best = rows.filter(r => r.cpl && r.leads >= 2).sort((a, b) => a.cpl - b.cpl)[0] || null;
-  return { rows, tot, best, commission, days, status: ad.status() };
+  return { rows, tot, best, commission, days: P.days, P, status: ad.status() };
 }
 
 // ---------- catalogue quality ----------
@@ -521,21 +561,22 @@ ${JSON.stringify(f, null, 1)}`;
 }
 
 // everything the dashboard view needs, only for visible widgets
-function build(req, days = 30) {
+function build(req, P = 30) {
+  P = asPeriod(P);
   const sc = scope(req);
   const lay = layout(sc);
   const show = new Set(lay.order.filter(k => !lay.hidden.includes(k)));
-  const d = { ISSUES, sc, layout: lay, widgets: WIDGETS.filter(w => w.who(sc)), days, human, fmtMoney: v => v == null ? '—' : Math.round(v).toLocaleString('en') + ' ฿' };
+  const d = { ISSUES, sc, layout: lay, widgets: WIDGETS.filter(w => w.who(sc)), days: P.days, P, human, fmtMoney: v => v == null ? '—' : Math.round(v).toLocaleString('en') + ' ฿' };
   const want = k => show.has(k);
   if (want('kpis') || want('brief')) d.kpis = kpis(sc);
   if (want('brief')) d.brief = cachedBrief(sc, lay.lang);
   if (want('todo') || want('brief')) d.tasks = tasks(sc);
   if (want('hot')) d.hot = hot(sc);
   if (want('anomalies')) d.anomalies = anomalies(sc);
-  if (want('funnel')) d.funnel = funnel(sc, days);
-  if (want('response')) d.response = response(sc, days);
-  if (want('agents')) d.agents = agents(days);
-  if (want('spend')) d.spend = spend(days);
+  if (want('funnel')) d.funnel = funnel(sc, P);
+  if (want('response')) d.response = response(sc, P);
+  if (want('agents')) d.agents = agents(P);
+  if (want('spend')) d.spend = spend(P);
   if (want('chart')) d.chart = chart(sc);
   if (want('catalog')) d.catalog = catalog(sc);
   if (want('viewed')) d.viewed = viewed(sc);
@@ -545,4 +586,4 @@ function build(req, days = 30) {
   return d;
 }
 
-module.exports = { WIDGETS, ISSUES, catalog, scope, layout, saveLayout, build, makeBrief, cachedBrief, facts, catalogList, human, tasks, hot, anomalies, funnel, spend, system };
+module.exports = { WIDGETS, ISSUES, catalog, period, scope, layout, saveLayout, build, makeBrief, cachedBrief, facts, catalogList, human, tasks, hot, anomalies, funnel, spend, system };
