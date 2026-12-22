@@ -108,3 +108,13 @@ test('watermark: old mark is taken off, ours is small and in the corner', async 
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (Math.abs(data[(y * W + x) * 3] - 0x70) > 12) { n++; if (x < left) left = x; if (y < top) top = y; }
   assert.ok(n > 100, 'the mark is there'); assert.ok(left > W * 0.75 && top > H * 0.75, `corner only: ${left},${top}`);
 });
+
+test('photo copy starts after a deploy even if the old lock names a live process', () => {
+  const fs = require('fs');
+  const { spawnSync } = require('child_process');
+  const lock = path.join(srv.dataDir, 'localize-photos.lock');
+  const run = () => spawnSync(process.execPath, ['src/localize-photos.js'], { cwd: path.join(__dirname, '..'), encoding: 'utf8', env: { ...process.env, DATA_DIR: srv.dataDir } });
+  fs.writeFileSync(lock, String(process.pid)); // alive, but not a photo copy
+  assert.match(run().stdout, /finished/);
+  assert.equal(fs.existsSync(lock), false);
+});

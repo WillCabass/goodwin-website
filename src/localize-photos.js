@@ -13,10 +13,16 @@ const { db, DATA_DIR } = require('./db');
 require('./lib/rg-sync').ensureSchema(); // listing_photos.source_url keeps the original URL for the daily sync
 
 // one copy at a time (the daily sync starts this script after adding photos)
+// The lock lives on the persistent disk, so after a deploy it can name a process of the old container. That number is
+// often taken by something else by then (even by a thread of the web server), so check what the process really is.
 const LOCK = path.join(DATA_DIR, 'localize-photos.lock');
+function isCopy(pid) {
+  if (fs.existsSync('/proc/self/cmdline')) return fs.readFileSync(`/proc/${pid}/cmdline`, 'utf8').includes('localize-photos');
+  process.kill(pid, 0); return true; // no /proc (macOS, Windows): it is at least alive
+}
 try {
   const pid = Number(fs.readFileSync(LOCK, 'utf8'));
-  if (pid && pid !== process.pid) { process.kill(pid, 0); console.log(`photos:localize: already running (pid ${pid})`); process.exit(0); }
+  if (pid && pid !== process.pid && isCopy(pid)) { console.log(`photos:localize: already running (pid ${pid})`); process.exit(0); }
 } catch { /* no lock or stale lock */ }
 fs.writeFileSync(LOCK, String(process.pid));
 process.on('exit', () => { try { if (Number(fs.readFileSync(LOCK, 'utf8')) === process.pid) fs.unlinkSync(LOCK); } catch {} });
@@ -41,7 +47,8 @@ async function fetchBuf(url, tries = 3) {
 }
 
 const pending = (skip) => [
-  ...db.prepare(`SELECT 'listing' AS kind, id, file AS url FROM listing_photos WHERE file LIKE 'http%' ORDER BY listing_id, sort LIMIT ?`).all(LIMIT),
+  ...db.prepare(`SELECT 'listing' AS kind, p.id, p.file AS url FROM listing_photos p JOIN listings l ON l.id=p.listing_id
+    WHERE p.file LIKE 'http%' ORDER BY l.status NOT IN ('published','reserved'), p.sort > 0, p.sort > 4, p.id LIMIT ?`).all(LIMIT),
   ...db.prepare(`SELECT 'project' AS kind, id, cover AS url FROM projects WHERE cover LIKE 'http%' LIMIT ?`).all(LIMIT),
 ].filter(t => !skip.has(t.kind + t.id));
 const CDN = 'https://sites-img.nestopa.com/%';
