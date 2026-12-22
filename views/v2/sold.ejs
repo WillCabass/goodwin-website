@@ -25,7 +25,7 @@
   <div class="req r" style="margin-top:56px">
     <span class="glow a"></span>
     <div><p class="kicker"><%= R ? 'Собственникам' : 'For owners' %></p><h3 class="h2" style="font-size:clamp(26px,3vw,38px)"><%= R ? 'Продадим или сдадим ваш объект' : 'We will sell or rent out your property' %></h3><p class="lead"><%= R ? 'Бесплатная оценка цены. Размещаем на нашем сайте и порталах-партнёрах.' : 'Free price estimate. We list it on our site and partner portals.' %></p></div>
-    <%- include('partials/lead-form', { leadOpts: { kind: 'valuation', email: false, message: R ? 'Хочу продать / сдать объект' : 'I want to sell / rent out my property' } }) %>
+    <%- include('partials/lead-form', { leadOpts: { kind: 'valuation', email: false, message: tr('I want to sell / rent out my property', 'Хочу продать / сдать объект', 'ต้องการขายหรือปล่อยเช่าทรัพย์สิน') } }) %>
   </div>
 </div></section>
 <%- include('partials/foot', { ctaBg: '#fff' }) %>

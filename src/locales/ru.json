@@ -4535,5 +4535,7 @@
 "# chat(s) connected": "Подключено чатов: #",
 "Listings on the site (published and reserved) that lose leads because something is missing or contradicts the text. Open a listing, fix it, press Save: it disappears from this list.": "Объекты на сайте (опубликованные и забронированные), которые теряют заявки: чего-то не хватает или данные расходятся с текстом. Откройте объект, исправьте и нажмите «Сохранить»: он исчезнет из списка.",
 "Privacy policy": "Политика конфиденциальности",
-"The page": "Страница"
+"The page": "Страница",
+"Built automatically (add a Claude key in AI to get a smarter summary) · {}": "Собрано автоматически (добавьте ключ Claude в разделе AI, и сводка станет умнее) · {}",
+"has a ready text (GDPR and Thai PDPA) with your company name and contacts. Paste your lawyer’s text here to replace it. Simple HTML is allowed: <h2>, <p>, <ul>.": "уже содержит готовый текст (GDPR и PDPA Таиланда) с названием и контактами компании. Чтобы заменить его, вставьте текст вашего юриста. Можно простой HTML: <h2>, <p>, <ul>."
 }
