@@ -1,44 +1,24 @@
 <%- include('_head') %>
 <style>
-.an-tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin:14px 0 16px}.an-tile{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column}.an-tile span{color:var(--muted);font-size:12.5px}.an-tile.ok{border-color:var(--gold);background:#effaf8}.an-tile.ok b:after{content:' ✓';color:var(--gold)}
 .an-note{background:#f8fafc;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:12px}.an-note ol{margin:6px 0 0;padding-left:18px}
 .an-acc{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}.an-acc form{margin:0}.an-acc b{margin-right:auto}
 .an-pick{display:flex;gap:8px;align-items:flex-end}.an-pick label{flex:1}.an-pick .btn{margin-bottom:10px}
-.an-guide{border:1px solid var(--line);border-radius:10px;margin:0 0 12px;background:#f8fafc}.an-guide summary{cursor:pointer;padding:10px 12px;font-weight:600}.an-guide[open] summary{border-bottom:1px solid var(--line)}.an-guide ol{margin:10px 0;padding:0 14px 0 32px;font-size:13px}.an-guide li{margin:5px 0}.an-guide p{margin:8px 14px;font-size:12.5px}.an-copy{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}.an-start{background:#effaf8;border:1px solid #b5e4df;border-radius:12px;padding:12px 16px;margin-bottom:16px}.an-start ol{margin:6px 0 0;padding-left:20px}.an-start li{margin:3px 0}
+.an-guide{border:1px solid var(--line);border-radius:10px;margin:0 0 12px;background:#f8fafc}.an-guide summary{cursor:pointer;padding:10px 12px;font-weight:600}.an-guide[open] summary{border-bottom:1px solid var(--line)}.an-guide ol{margin:10px 0;padding:0 14px 0 32px;font-size:13px}.an-guide li{margin:5px 0}.an-guide p{margin:8px 14px;font-size:12.5px}.an-copy{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}
 .an-sw{align-self:end;margin-bottom:18px!important}.an-warn{background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:8px 10px}
 .an-save{position:sticky;bottom:0;padding:10px 0 14px;background:linear-gradient(transparent,var(--bg) 30%);z-index:2}
-@media (max-width:1000px){.an-tiles{grid-template-columns:repeat(2,1fr)}}
+.an-ev{overflow-x:auto}main:not(:has(.cols .it-how[open])) .an-save{display:none}
 </style>
-<% const on = v => v ? '<span class="st st-won">on</span>' : '<span class="st">off</span>';
-   const tiles = [
-     ['GA4', c.ga4_on && c.ga4_id, c.ga4_id],
-     ['Google Ads', c.ads_on && c.ads_id, c.ads_id],
-     ['GTM', c.gtm_on && c.gtm_id, c.gtm_id],
-     ['Yandex Metrika', c.ym_on && c.ym_id, c.ym_id],
-     ['Meta Pixel', c.meta_on && c.meta_pixel_id, c.meta_pixel_id],
-   ]; %>
-<div class="topbar"><h1>Analytics & conversions</h1><div class="actions"><a class="btn sec" href="/?gw_debug=1" target="_blank">↗ Open site in debug mode</a></div></div>
-<p class="muted">Connect accounts with OAuth and pick a GA4 stream, GTM container, Metrika counter or pixel from the list — or paste IDs by hand. The site then sends the standard conversions of a property catalogue (table below) to every enabled tool.</p>
-
-<div class="an-start">
-  <b>Quick start — 3 steps</b>
-  <ol class="small">
-    <li><b>Fastest (2 minutes):</b> paste the ID of each tool you use (GA4 <code>G-…</code>, GTM <code>GTM-…</code>, Metrika number, Meta Pixel number) and press <b>💾 Save</b>. Each card has a “Where do I find the ID?” hint.</li>
-    <li><b>Or connect an account</b> (button “🔗 Connect …”) — then you pick the right GA4 stream, counter or pixel from a list, and the CMS can create the conversions for you. Open “Step-by-step” in a card for a one-time setup guide.</li>
-    <li>Press <b>⚡ Set up conversions</b> (GA4) / <b>⚡ Create goals</b> (Metrika), then <a href="/?gw_debug=1" target="_blank">open the site</a>, click around and send a test form — the “Seen” column at the bottom shows that events arrive.</li>
-  </ol>
-</div>
-
-<div class="an-tiles">
-<% for (const [name, active, id] of tiles) { %><div class="an-tile <%= active ? 'ok' : '' %>"><b><%= name %></b><span><%= active ? id : (id ? 'off' : 'not set') %></span></div><% } %>
-</div>
+<div class="topbar"><h1>Analytics</h1></div>
+<p class="muted">Shows which ads and sites bring you clients. Below you see what is already connected. Setting it up is a one-time job for the person who looks after your ads or website.</p>
 
 <form id="anform" method="post" action="/admin/analytics/save"></form>
 
 <div class="cols">
 <!-- ================= Google ================= -->
 <section class="card lform">
-  <h2>Google Analytics 4 · Tag Manager</h2>
+  <h2>Google Analytics 4 · Tag Manager <span class="cx <%= ((c.ga4_on && c.ga4_id) || (c.gtm_on && c.gtm_id)) ? 'on' : '' %>"><%= ((c.ga4_on && c.ga4_id) || (c.gtm_on && c.gtm_id)) ? 'Connected' : 'Not connected' %></span></h2>
+  <p class="cx-p">Visits to the site, where people came from and what they looked at.</p>
+  <details class="it-how" id="an-google"><summary>Instructions and settings for your IT specialist</summary><div class="it-b">
   <% if (!gclient.id || !gclient.secret) { %>
     <details class="an-guide"><summary>📘 Step-by-step: connect with a Google account (one-time, ~10 min)</summary>
       <ol>
@@ -88,11 +68,14 @@
   </div>
   <% if (c.gtm_container_name) { %><p class="small muted">📌 <%= c.gtm_container_name %></p><% } %>
   <p class="small an-warn">Every event below is also pushed to <code>dataLayer</code> (<code>event</code> = the event name), so GTM triggers can use them. If GA4 or Meta tags for these events also live in GTM, switch off direct sending here — otherwise conversions are counted twice.</p>
+</div></details>
 </section>
 
 <!-- ================= Google Ads ================= -->
 <section class="card lform">
-  <h2>Google Ads</h2>
+  <h2>Google Ads <span class="cx <%= (c.ads_on && c.ads_id) ? 'on' : '' %>"><%= (c.ads_on && c.ads_id) ? 'Connected' : 'Not connected' %></span></h2>
+  <p class="cx-p">Tells Google which ad clicks turned into requests, so it brings more of them. If Google Analytics is linked to Google Ads, this can stay off.</p>
+  <details class="it-how" id="an-ads"><summary>Instructions and settings for your IT specialist</summary><div class="it-b">
   <details class="an-guide"><summary>📘 Which way to choose?</summary>
     <p><b>Recommended (no fields to fill):</b> set up GA4 above, then in Google Ads → <b>Tools → Data manager → Google Analytics (GA4)</b> link the property, and in <b>Goals → Conversions → New conversion action → Import → Google Analytics 4</b> pick <code>generate_lead</code> and <code>contact</code>.</p>
     <p><b>Direct from the site:</b> Google Ads → <b>Goals → Conversions → + New conversion action → Website</b> → create “Lead form” → <b>Use Google Tag Manager</b> → copy <b>Conversion ID</b> (put it below as <code>AW-</code> + number) and <b>Conversion label</b>. Repeat for “Contact click” if you want it as a separate conversion.</p>
@@ -110,11 +93,14 @@
     <label>Value of one lead <small>optional, sent with lead conversions</small><input form="anform" name="lead_value" value="<%= c.lead_value %>" placeholder="e.g. 3000"></label>
     <label>Currency<input form="anform" name="currency" value="<%= c.currency %>" maxlength="3"></label>
   </div>
+</div></details>
 </section>
 
 <!-- ================= Yandex ================= -->
 <section class="card lform">
-  <h2>Yandex Metrika</h2>
+  <h2>Yandex Metrika <span class="cx <%= (c.ym_on && c.ym_id) ? 'on' : '' %>"><%= (c.ym_on && c.ym_id) ? 'Connected' : 'Not connected' %></span></h2>
+  <p class="cx-p">Visits and recordings of what visitors do on the site. Useful for Russian-speaking buyers.</p>
+  <details class="it-how" id="an-yandex"><summary>Instructions and settings for your IT specialist</summary><div class="it-b">
   <% if (!has.yandex_client_id || !has.yandex_client_secret) { %>
     <details class="an-guide"><summary>📘 Step-by-step: connect with a Yandex account (one-time, ~5 min)</summary>
       <ol>
@@ -148,11 +134,14 @@
   <% if (has.yandex_token && c.ym_id) { %>
     <form method="post" action="/admin/analytics/yandex/goals"><button class="btn sm">⚡ Create goals in Metrika</button> <span class="muted small">JavaScript-event goals for every conversion below; existing ones are skipped</span></form>
   <% } else { %><p class="muted small">Without OAuth create goals of type “JavaScript event” by hand with the identifiers from the Metrika column below.</p><% } %>
+</div></details>
 </section>
 
 <!-- ================= Meta ================= -->
 <section class="card lform">
-  <h2>Meta Pixel (Facebook Pixel) · Conversions API</h2>
+  <h2>Meta (Facebook, Instagram) <span class="cx <%= (c.meta_on && c.meta_pixel_id) ? 'on' : '' %>"><%= (c.meta_on && c.meta_pixel_id) ? 'Connected' : 'Not connected' %></span></h2>
+  <p class="cx-p">Tells Facebook and Instagram ads who left a request, so they find similar people.</p>
+  <details class="it-how" id="an-meta"><summary>Instructions and settings for your IT specialist</summary><div class="it-b">
   <% if (!has.meta_user_token) { %>
     <details class="an-guide"><summary>📘 Step-by-step: connect with a Facebook account (optional, ~10 min)</summary>
       <ol>
@@ -189,14 +178,19 @@
   <label class="ck"><input form="anform" type="checkbox" name="capi_on" <%= c.capi_on ? 'checked' : '' %>> <span>Also send leads server-side (Conversions API) — <%- has.meta_capi_token ? '<span class="st st-won">CAPI token</span>' : (has.meta_user_token ? '<span class="st st-in_progress">uses the connected user token (expires in ~60 days)</span>' : '<span class="st">needs a token</span>') %></span></label>
   <label class="ck"><input form="anform" type="checkbox" name="capi_stages" <%= c.capi_stages !== false ? 'checked' : '' %>> <span>Send CRM stages to Meta: <code>QualifiedLead</code> and <code>ConvertedLead</code> (with the deal value) when a lead becomes Qualified / Won in <a class="lnk" href="/admin/leads">CRM</a>. In Ads Manager create custom conversions from them to optimise for real buyers, not just form fills.</span></label>
   <p class="muted small">Browser and server events share one <code>event_id</code>, so Meta deduplicates them. Email and phone are sent SHA-256 hashed, with fbp/fbc cookies, IP and user agent for better match quality.</p>
+</div></details>
 </section>
 </div>
 
 <div class="an-save"><button class="btn big" form="anform">💾 Save IDs & switches</button></div>
 
 <!-- ================= Events ================= -->
-<section class="card p0">
+<section class="card">
+  <h2>Requests from the site <small class="muted">30 days</small></h2>
+  <p class="cx-p"><b><%= leadsTracked.n || 0 %></b> <span>requests received</span></p>
+  <details class="it-how" id="an-events"><summary>Technical event table for your IT specialist</summary><div class="it-b an-ev">
   <div style="padding:16px 18px 0"><h2>Conversions sent by the site</h2>
+  <p><a class="btn sm sec" href="/?gw_debug=1" target="_blank">↗ Open site in debug mode</a></p>
   <p class="muted small">“Seen” counts events the site itself fired in the last 7 / 30 days — use it to check that tracking works (ad-blockers stop the beacon too, so expect a little less than reality). Leads in 30 days: <b><%= leadsTracked.n || 0 %></b>, with GA client id <b><%= leadsTracked.ga || 0 %></b>, with Meta cookies <b><%= leadsTracked.fb || 0 %></b>, sent via CAPI <b><%= leadsTracked.capi || 0 %></b>.</p></div>
   <table class="tbl"><tr><th>Event</th><th>When</th><th>GA4</th><th>Meta</th><th>Metrika goal</th><th>Seen 7d / 30d</th><th>Last</th></tr>
   <% for (const e of events) { const st = stats[e.key] || {}; %><tr>
@@ -209,6 +203,7 @@
     <td class="small muted nowrap"><%= st.last_at || '—' %></td>
   </tr><% } %></table>
   <p class="muted small" style="padding:0 18px 14px">Page view is sent automatically by every tool. Contact clicks also fire Metrika goals <code>contact_whatsapp</code>, <code>contact_line</code>, <code>contact_call</code>, <code>contact_telegram</code>. A sent viewing form fires <code>generate_lead</code> + <code>schedule_viewing</code>; owner / valuation forms fire <code>generate_lead</code> + <code>list_property</code>. Add <code>?gw_debug=1</code> to any page URL to see every event in the browser console.</p>
+</div></details>
 </section>
 <script>document.addEventListener('click', e => { const b = e.target.closest('[data-copy]'); if (!b) return; navigator.clipboard.writeText(b.dataset.copy).then(() => { b.textContent = 'Copied ✓'; setTimeout(() => b.textContent = 'Copy', 1500); }); });</script>
 <%- include('_foot') %>

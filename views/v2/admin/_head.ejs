@@ -2,7 +2,7 @@
 <title><%= title %> · <%= brand.cms %></title><meta name="robots" content="noindex">
 <script>(function(){var t=localStorage.getItem('gw_theme')||'light';if(t==='auto')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;})();</script>
 <%- fontsHead('en') %>
-<link rel="stylesheet" href="<%= asset('/css/v2-admin.css') %>"><link rel="stylesheet" href="<%= asset('/css/nrf.css') %>"><link rel="stylesheet" href="<%= asset('/css/admin-tour.css') %>"><%- brandCss('admin') %><link rel="icon" href="<%= brand.favicon %>" type="image/png"></head>
+<link rel="stylesheet" href="<%= asset('/css/v2-admin.css') %>"><link rel="stylesheet" href="<%= asset('/css/nrf.css') %>"><link rel="stylesheet" href="<%= asset('/css/admin-tour.css') %>"><%- brandCss('admin') %><link rel="icon" href="<%= brand.favicon %>" type="image/png"><link rel="manifest" href="/app.webmanifest?for=admin"><link rel="apple-touch-icon" href="/app-icon-180.png"><meta name="apple-mobile-web-app-title" content="<%= brand.short %>"></head>
 <body>
 <% const sec = typeof section !== 'undefined' ? section : (title === 'Dashboard' ? 'dash' : /listing|GW-|— edit/i.test(title) ? 'listings' : /project/i.test(title) || (typeof p !== 'undefined') ? 'projects' : title === 'Areas' ? 'areas' : title === 'SEO' ? 'seo' : title === 'Leads' ? 'leads' : /^(Team|Users|Roles)/.test(title) || /sign-in/i.test(title) ? 'team' : title === 'Analytics' ? 'analytics' : title === 'Auto posting' ? 'marketing' : title === 'Integrations' ? 'integrations' : title === 'Settings' ? 'settings' : '');
    const CAN = k => k === 'buyers' ? (typeof perms === 'undefined' || perms.leads === 'all') : typeof can === 'function' ? can(k) : me.role === 'admin';
@@ -23,6 +23,8 @@
     <a class="btn acc sm" href="/admin/listings/new"><%- icon('plus') %><span class="t">Listing</span></a>
     <a class="btn sm tb-site" href="/" target="_blank" title="Open website"><%- icon('external') %><span class="t">Open website</span></a>
     <% if ((typeof view !== 'undefined' && adminHelp[view]) || (typeof help !== 'undefined' && help)) { %><button type="button" class="icb hq" data-help-toggle title="How this page works" aria-label="How this page works">?</button><% } %>
+    <details class="tb-lang" data-tb-lang><summary title="Language" aria-label="Language"><%- icon('globe') %><b translate="no"><%= String(locals.uiLang || 'en').toUpperCase() %></b></summary>
+      <form method="post" action="/admin/lang"><% for (const l of (locals.ADMIN_LANGS || ['en'])) { %><button name="lang" value="<%= l %>" class="<%= (locals.uiLang || 'en') === l ? 'on' : '' %>" translate="no"><b><%= l.toUpperCase() %></b> <%= LANG_META[l].native %></button><% } %></form></details>
     <button type="button" class="icb" data-theme-toggle title="Light / dark"><%- icon('moon') %></button>
     <a class="icb <%= sec === 'security' ? 'on' : '' %>" href="/admin/security" title="Security: password, email, two-step sign-in"><%- icon('shield') %></a>
     <div class="me" data-me>
@@ -34,7 +36,7 @@
         <a href="/admin/security"><%- icon('shield') %> Security · password & 2FA</a>
         <form class="me-row" method="post" action="/admin/lang"><span>Language</span><span class="me-seg"><% for (const l of (locals.ADMIN_LANGS || ['en'])) { %><button name="lang" value="<%= l %>" class="<%= locals.uiLang === l ? 'on' : '' %>" title="<%= LANG_META[l].native %>" translate="no"><%= l.toUpperCase() %></button><% } %></span></form>
         <div class="me-row"><span>Theme</span><span class="me-seg" data-theme-seg><button type="button" data-v="light">Light</button><button type="button" data-v="dark">Dark</button><button type="button" data-v="auto">Auto</button></span></div>
-        <a href="/admin/app"><%- icon('phone') %> Mobile app <span class="soon">Soon</span></a>
+        <a href="/admin/app"><%- icon('phone') %> Install on your phone</a>
         <a href="/admin/support"><%- icon('chat') %> Help &amp; support</a>
         <button type="button" data-tour-start><%- icon('play') %> Take the tour</button>
         <button type="button" data-help-reset><%- icon('eye') %> Show all tips again</button>

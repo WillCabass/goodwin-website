@@ -60,6 +60,7 @@ app.use(express.static(PUBLIC_DIR, { maxAge: '1h', setHeaders: (res, file) => {
   else if (/[\\/]fonts[\\/]/.test(file)) res.set('Cache-Control', 'public, max-age=2592000');
 } }));
 app.use('/vendor/leaflet', express.static(path.join(__dirname, 'node_modules', 'leaflet', 'dist'), { maxAge: '30d' }));
+app.use(require('./src/lib/pwa')); // admin and CRM on the phone's home screen: manifest + icons
 app.use(session({
   secret: security.sessionSecret(DATA_DIR),
   store: new security.SqliteStore(DB), // survives restarts and deploys

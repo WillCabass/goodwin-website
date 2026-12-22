@@ -61,7 +61,8 @@ router.post('/viewing/:id', (req, res) => {
 });
 
 // ---------- Team chat alerts ----------
-router.get('/chat', crmOnly, (req, res) => page(res, 'integ-chat', { title: 'Team alerts', s: getSettings(), CHATS: I.CHATS }));
+// shown in CRM → Notifications together with Telegram
+router.get('/chat', (req, res) => res.redirect(301, '/admin/crm/notifications'));
 router.post('/chat', crmOnly, (req, res) => {
   const b = req.body, bad = [];
   for (const [k, c] of Object.entries(I.CHATS)) {
@@ -71,16 +72,16 @@ router.post('/chat', crmOnly, (req, res) => {
     setSetting(c.key, v);
   }
   flash(req, bad.length ? `This does not look like a ${bad.join(' / ')} webhook address. Copy it again from step 3.` : 'Saved');
-  res.redirect('/admin/integrations/chat');
+  res.redirect('/admin/crm/notifications' + (I.CHATS[b.kind] ? '#' + b.kind : ''));
 });
 router.post('/chat/test', crmOnly, async (req, res) => {
   const k = String(req.body.kind || '');
-  if (!I.CHATS[k]) return res.redirect('/admin/integrations/chat');
+  if (!I.CHATS[k]) return res.redirect('/admin/crm/notifications');
   try {
     const st = await I.postChat(k, `✅ Test from ${getSettings().company_name || 'your website'}: new leads will appear here.\n👉 ${origin(req)}/admin/leads`);
     flash(req, st == null ? 'Paste the webhook address first and press Save.' : st < 300 ? `✅ Sent. Check ${I.CHATS[k].name}.` : `${I.CHATS[k].name} answered with error ${st}. Copy the address again.`);
   } catch (e) { flash(req, 'Could not send: ' + e.message); }
-  res.redirect('/admin/integrations/chat#' + k);
+  res.redirect('/admin/crm/notifications#' + k);
 });
 
 // ---------- Buyers from abroad: cookie consent, video viewings, WeChat / Baidu ----------
