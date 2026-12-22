@@ -317,20 +317,21 @@ router.get('/crm/integrations', crmOnly, (req, res) => {
   });
 });
 
-// ---------- Telegram notifications ----------
+// ---------- Team notifications: Telegram + work chats (Slack, Teams, WeCom…; saved in admin-integrations.js) ----------
 const TG = require('../lib/tg-notify');
 const isAdmin = req => !!(req.perms && req.perms.crm); // "CRM integrations" right: bot, all chats, channels
 const wantsJson = req => req.get('accept')?.includes('application/json') || req.xhr;
-const tgBack = (req, res, msg, err) => { if (wantsJson(req)) return res.status(err ? 400 : 200).json({ ok: !err, message: msg }); flash(req, msg); res.redirect('/admin/crm/telegram' + (req.body.anchor ? '#' + req.body.anchor : '')); };
+const tgBack = (req, res, msg, err) => { if (wantsJson(req)) return res.status(err ? 400 : 200).json({ ok: !err, message: msg }); flash(req, msg); res.redirect('/admin/crm/notifications' + (req.body.anchor ? '#' + req.body.anchor : '')); };
 // agents may manage only the chats connected for themselves
 const ownChat = (req, ch) => ch && (isAdmin(req) || ch.agent_id === req.session.user.id);
 
-router.get('/crm/telegram', (req, res) => {
+router.get('/crm/telegram', (req, res) => res.redirect(301, '/admin/crm/notifications')); // old address
+router.get('/crm/notifications', (req, res) => {
   const s = getSettings(), c = TG.conf();
   const me = req.session.user;
   const chats = isAdmin(req) ? c.chats : c.chats.filter(x => x.agent_id === me.id);
-  page(res, 'crm-telegram', {
-    title: 'Leads', section: 'leads', s, c, chats, team: agents(), EVENTS: TG.EVENTS, isAdmin: isAdmin(req),
+  page(res, 'crm-notify', {
+    title: 'Leads', section: 'leads', s, c, chats, team: agents(), EVENTS: TG.EVENTS, isAdmin: isAdmin(req), CHATS: require('../lib/integrations').CHATS,
     bot: s.telegram_bot_token ? { username: s.tg_bot_username || '', name: s.tg_bot_name || '' } : null,
     shared: { buyers: !s.alerts_tg_token, marketing: (() => { try { return !require('../lib/marketing').secrets().telegram_token; } catch { return true; } })() },
     https: /^https:\/\//.test(origin(req)), origin: origin(req), justAdded: req.query.added || '',

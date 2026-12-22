@@ -1,4 +1,4 @@
-<%- include('_head', { section: 'integrations' }) %>
+<%# Work chats (Slack, Teams, WeCom…): part of CRM → Team notifications. Locals: s, CHATS %>
 <link rel="stylesheet" href="<%= asset('/css/integrations.css') %>">
 <% const STEPS = {
   slack: ['Open <a class="lnk" href="https://api.slack.com/apps?new_app=1" target="_blank" rel="noopener">api.slack.com/apps → Create New App</a> → <b>From scratch</b>. Name: “Website leads”, choose your workspace.',
@@ -30,20 +30,15 @@
           'Copy the Webhook: <code>https://oapi.dingtalk.com/robot/send?access_token=…</code>',
           'Paste it below, press <b>Save</b>, then <b>Send test</b>.'] };
    const PH = { slack: 'https://hooks.slack.com/services/…', gchat: 'https://chat.googleapis.com/v1/spaces/…', discord: 'https://discord.com/api/webhooks/…', teams: 'https://….logic.azure.com/workflows/…', wecom: 'https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=…', feishu: 'https://open.feishu.cn/open-apis/bot/v2/hook/…', dingtalk: 'https://oapi.dingtalk.com/robot/send?access_token=…' }; %>
-<div class="phd">
-  <div><div class="eyebrow"><a class="lnk" href="/admin/integrations">← Integrations</a></div>
-    <h1>Team alerts about new leads</h1>
-    <p>Every new lead from the website or a chat bot is posted to your team chat in seconds: name, phone, listing, ad campaign and a link to the lead. Connect one or several.</p></div>
-  <div class="acts"><a class="btn ghost sm" href="#teams">Teams</a><a class="btn ghost sm" href="#wecom">WeCom</a><a class="btn ghost sm" href="#feishu">Feishu</a><a class="btn ghost sm" href="#dingtalk">DingTalk</a></div>
-</div>
-<div class="in-start">Use <b>Telegram</b>? It is set up in <a href="/admin/crm/telegram">CRM → Telegram</a>. The chats below work the same way.</div>
+<section class="set-sec" id="chats-other"><h3>Other work chats</h3>
+  <p>Every new lead is posted to your team chat in seconds: name, phone, listing and a link to the lead.</p>
 <% for (const [k, c] of Object.entries(CHATS)) { const v = s[c.key] || ''; %>
-<section class="set-sec" id="<%= k %>"><h3><%= c.name %><% if (c.region) { %> <small class="muted" style="font-weight:400;font-size:13px">· <%= c.region %></small><% } %> <span class="in-st st-<%= v ? 'on' : 'off' %>"><i></i><%= v ? 'Connected' : 'Not connected' %></span></h3>
-  <details class="crm-how" <%= v ? '' : 'open' %>><summary>Step by step: connect <%= c.name %> (3 minutes)</summary><ol><% for (const st of STEPS[k]) { %><li><%- st %></li><% } %></ol></details>
+<details class="it-how nt" id="<%= k %>"><summary><b translate="no"><%= c.name %></b><% if (c.region) { %> <small class="muted"><%= c.region %></small><% } %> <span class="cx <%= v ? 'on' : '' %>"><%= v ? 'Connected' : 'Not connected' %></span></summary><div class="it-b">
+  <ol><% for (const st of STEPS[k]) { %><li><%- st %></li><% } %></ol>
   <form method="post" action="/admin/integrations/chat" class="f">
     <label><span class="lb">Webhook address</span><input name="<%= c.key %>" value="<%= v %>" placeholder="<%= PH[k] %>" autocomplete="off"><span class="help">Clear the field and press Save to switch it off.</span></label>
-    <div class="in-inline"><button class="btn sm">Save</button><button class="btn sm ghost" formaction="/admin/integrations/chat/test" name="kind" value="<%= k %>">Send test</button></div>
+    <div class="in-inline"><button class="btn sm" name="kind" value="<%= k %>">Save</button><button class="btn sm ghost" formaction="/admin/integrations/chat/test" name="kind" value="<%= k %>">Send test</button></div>
   </form>
-</section>
+</div></details>
 <% } %>
-<%- include('_foot') %>
+</section>

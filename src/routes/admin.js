@@ -145,6 +145,15 @@ router.use((req, res, next) => {
   else if (req.perms.leads === 'none') res.locals.newLeads = 0;
   next();
 });
+// Basic / Pro view (src/lib/admin-mode.js): personal choice, changes the menus only, never the rights
+const mode = require('../lib/admin-mode');
+router.use((req, res, next) => { Object.assign(res.locals, { uiMode: mode.modeOf(req.me, req.perms), BASIC_NAV: mode.BASIC_NAV, basicKey: mode.basicKey(req.path) }); next(); });
+router.post('/mode', (req, res) => {
+  const m = mode.MODES.includes(req.body.mode) ? req.body.mode : 'pro';
+  mode.setMode(req.me.id, m);
+  const back = String(req.get('referer') || '').replace(/^https?:\/\/[^/]+/, '');
+  res.redirect(/^\/admin([/?]|$)/.test(back) && (m === 'pro' || mode.inBasic(back)) ? back : '/admin');
+});
 // Guided tour with the mascot (src/lib/admin-tour.js): config for the page + "done" flag per person
 const tour = require('../lib/admin-tour');
 router.use((req, res, next) => { res.locals.tourAuto = () => !tour.isDone(req.me.id); next(); });
@@ -480,7 +489,12 @@ router.post('/users/sign-in', need('team'), (req, res) => {
 
 // ---------- Settings ----------
 // App: mobile app for the CMS (coming soon). Store links appear once STORE_* env vars are set.
-router.get('/app', (req, res) => res.render('admin/app', { title: 'App', stores: { google: process.env.APP_GOOGLE_PLAY_URL || '', apple: process.env.APP_STORE_URL || '' } }));
+router.get('/app', (req, res) => {
+  const base = String(res.locals.baseUrl).replace(/\/+$/, ''), ch = require('../lib/crm-host').crmHost();
+  const apps = [{ path: '/admin', url: base + '/admin', name: 'Site admin', text: 'Listings, photos, site settings.' }];
+  if (['all', 'own'].includes((req.perms || {}).leads)) apps.push({ path: '/crm', url: ch ? 'https://' + ch : base + '/crm', name: 'CRM', text: 'Leads, viewings, tasks and chats for agents.' });
+  res.render('admin/app', { title: 'App', apps });
+});
 // Support: vendor contacts + system info to paste into a support request. Open to every role.
 router.get('/support', (req, res) => {
   const n = (sql) => db.prepare(sql).get().n;

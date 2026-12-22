@@ -137,6 +137,7 @@ for (const [t, cols] of Object.entries({
 })) for (const c of cols) addColumn(t, c, 'TEXT');
 addColumn('areas', 'faq_th', "TEXT DEFAULT '[]'");
 addColumn('users', 'ui_lang', 'TEXT'); // CMS interface language (en | ru | th), account menu → Language
+addColumn('users', 'ui_mode', 'TEXT'); // CMS view: basic | pro, empty = by role (src/lib/admin-mode.js)
 { // Thai names of the standard Pattaya districts (only where empty)
   const TH = { jomtien: 'จอมเทียน', pratumnak: 'เขาพระตำหนัก', wongamat: 'วงศ์อมาตย์', 'central-pattaya': 'พัทยากลาง', 'north-pattaya': 'พัทยาเหนือ',
     'south-pattaya': 'พัทยาใต้', 'east-pattaya': 'พัทยาตะวันออก', naklua: 'นาเกลือ', 'na-jomtien': 'นาจอมเทียน', 'bang-saray': 'บางเสร่',

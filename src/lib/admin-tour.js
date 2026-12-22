@@ -24,6 +24,9 @@ const STEPS = [
   { id: 'menu', target: '.sb nav', pose: 'point', text: {
     en: ['The main menu', 'All sections live in this bar. You only see what your role allows, so an agent’s menu is shorter than an owner’s. On a phone the menu moves to the bottom of the screen.'],
     ru: ['Главное меню', 'Все разделы — в этой панели. Вы видите только то, что разрешено вашей роли, поэтому у агента меню короче, чем у владельца. На телефоне меню переезжает вниз экрана.'] } },
+  { id: 'mode', target: '[data-mode-sw], [data-me-btn]', pose: 'point', text: {
+    en: ['Basic or Pro', 'Basic keeps only daily work in the menu: listings, leads, tasks and chats. Pro shows every section your role allows. Switch any time, nothing is lost. On a phone the switch is in the account menu.'],
+    ru: ['Basic или Pro', 'Basic оставляет в меню только ежедневную работу: объекты, заявки, задачи и чаты. Pro показывает все разделы, доступные вашей роли. Переключайтесь когда угодно, ничего не пропадёт. На телефоне переключатель в меню аккаунта.'] } },
   { id: 'brief', path: '/admin', target: '[data-w="brief"]', pose: 'think', text: {
     en: ['AI summary of the day', 'Every morning the dashboard reads yesterday’s numbers and writes in plain words what matters: new leads, who waits for an answer, which listing people view but don’t write about.'],
     ru: ['AI-сводка дня', 'Каждое утро дашборд читает вчерашние цифры и простыми словами пишет главное: новые заявки, кто ждёт ответа, какой объект смотрят, но не пишут.'] } },

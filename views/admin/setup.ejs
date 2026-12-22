@@ -3,15 +3,17 @@
   <span class="hl-switch big" title="Language of instructions"><button type="button" data-hl="en">English</button><button type="button" data-hl="ru">Русский</button></span></div>
 <div class="setup-progress"><div class="bar"><i style="width:<%= Math.round(doneCount / total * 100) %>%"></i></div>
   <b><%= doneCount %> / <%= total %></b> <span class="hl-en">required steps done</span><span class="hl-ru">обязательных шагов готово</span></div>
-<% for (const it of items) { const g = it.g; %>
+<%# services are "connected", the rest is "done"; only the plain company form shows its steps right away %>
+<% const LINK = ['gsc', 'yandex', 'bing', 'analytics', 'ai', 'mcp', 'bots', 'autopost', 'feeds', 'buyers']; %>
+<% for (const it of items) { const g = it.g, link = LINK.includes(g.id); %>
 <details class="card setup-step <%= it.done ? 'done' : '' %>" id="<%= g.id %>" <%= !it.done && it === items.find(x => !x.done) ? 'open' : '' %>>
   <summary>
     <span class="st"><%= it.done ? '✓' : g.icon %></span>
     <span class="t"><span class="hl-en"><%= g.title.en %></span><span class="hl-ru"><%= g.title.ru %></span>
       <% if (g.optional) { %><small class="muted"><span class="hl-en">optional</span><span class="hl-ru">по желанию</span></small><% } %></span>
-    <span class="badge <%= it.done ? 'ok' : '' %>"><% if (it.done) { %><span class="hl-en">Done</span><span class="hl-ru">Готово</span><% } else { %><span class="hl-en">To do</span><span class="hl-ru">Сделать</span><% } %></span>
+    <span class="badge <%= it.done ? 'ok' : '' %>"><% if (it.done) { %><span class="hl-en"><%= link ? 'Connected' : 'Done' %></span><span class="hl-ru"><%= link ? 'Подключено' : 'Готово' %></span><% } else { %><span class="hl-en"><%= link ? 'Not connected' : 'To do' %></span><span class="hl-ru"><%= link ? 'Не подключено' : 'Сделать' %></span><% } %></span>
   </summary>
-  <%- include('_guide', { g }) %>
+  <%- include('_guide', { g, it: g.id !== 'basics' }) %>
   <% if (it.auto === null && (typeof can === 'function' ? can('settings') : me.role === 'admin')) { %>
   <form method="post" action="/admin/setup/mark"><input type="hidden" name="id" value="<%= g.id %>"><input type="hidden" name="done" value="<%= it.done ? '0' : '1' %>">
     <button class="btn sec"><% if (it.done) { %><span class="hl-en">Mark as not done</span><span class="hl-ru">Отметить как не сделано</span><% } else { %><span class="hl-en">✓ Mark as done</span><span class="hl-ru">✓ Отметить как сделано</span><% } %></button></form>

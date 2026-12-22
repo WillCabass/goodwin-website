@@ -67,6 +67,31 @@
       $('[data-count]', c).textContent = cards.length;
       $('[data-sum]', c).textContent = baht(cards.reduce((n, k) => n + Number(k.dataset.value || 0), 0));
       const empty = $('.kc-empty', c); if (empty) empty.hidden = cards.length > 0;
+      const n = $(`[data-st="${c.dataset.col}"] [data-st-n]`); if (n) n.textContent = cards.length;
+    });
+    // phones: one stage at a time, chosen by tabs (the last one is remembered while the tab is open)
+    const stTabs = $$('[data-st-tabs] [data-st]');
+    const showStage = k => {
+      if (!stTabs.some(b => b.dataset.st === k)) return;
+      stTabs.forEach(b => { const on = b.dataset.st === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); if (on && b.parentElement.scrollWidth > b.parentElement.clientWidth) b.parentElement.scrollLeft = b.offsetLeft - 12; });
+      $$('[data-col]', board).forEach(c => c.classList.toggle('cur', c.dataset.col === k));
+      try { sessionStorage.setItem('crm_stage', k); } catch {}
+    };
+    stTabs.forEach(b => b.addEventListener('click', () => showStage(b.dataset.st)));
+    let savedStage = ''; try { savedStage = sessionStorage.getItem('crm_stage') || ''; } catch {}
+    if (savedStage) showStage(savedStage);
+    // phones: no drag & drop, the stage is changed with a select on the card
+    board.addEventListener('change', async e => {
+      const s = e.target.closest('[data-move]'); if (!s) return;
+      const card = s.closest('.kcard'), from = card.closest('[data-col]').dataset.col, body = { status: s.value };
+      if (s.value === from) return;
+      if (s.value === 'lost') { const r = await askLost(); if (!r) { s.value = from; return; } body.lost_reason = r; }
+      try {
+        await post('/crm/leads/' + card.dataset.id + '/stage', body);
+        const to = $(`[data-col="${s.value}"] [data-list]`, board);
+        if (to) to.prepend(card); else card.remove();
+        recount();
+      } catch { s.value = from; alert(fail); }
     });
     const askLost = () => new Promise(res => {
       if (!lostDlg) return res('other');
@@ -114,6 +139,7 @@
       try {
         await post('/crm/leads/' + id + '/stage', body);
         if (z.matches('[data-drop]')) card.remove();
+        else { const mv = $('[data-move]', card); if (mv) mv.value = status; }
         recount();
       } catch { alert(fail); location.reload(); }
     });
@@ -142,6 +168,33 @@
     // Ctrl/⌘ + Enter sends the note / message
     $$('textarea', tabs).forEach(t => t.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) t.form.requestSubmit(); }));
   }
+  // AI reply draft: write → edit → chat / copy / messenger
+  const ai = $('[data-ai]'), go = ai && $('[data-ai-go]', ai);
+  if (go) {
+    const q = k => $('[data-ai-' + k + ']', ai), ta = q('text'), open = q('open');
+    let subject = '';
+    const link = () => {
+      const t = encodeURIComponent(ta.value), c = q('channel').value;
+      open.href = c === 'email' ? `mailto:${ai.dataset.email}?subject=${encodeURIComponent(subject)}&body=${t}`
+        : c === 'line' ? `https://line.me/R/share?text=${t}` : c === 'telegram' ? `https://t.me/share/url?url=&text=${t}` : `https://wa.me/${ai.dataset.phone}?text=${t}`;
+    };
+    go.addEventListener('click', async () => {
+      go.disabled = true; q('wait').hidden = false; q('err').hidden = true;
+      try {
+        const j = await post(ai.dataset.url, { channel: q('channel').value, tone: q('tone').value });
+        subject = j.subject || ''; ta.value = j.text; ta.hidden = q('acts').hidden = false; link();
+        const refs = (j.suggested || []).map(x => x.ref).join(', ');
+        q('refs').hidden = !refs; $('b', q('refs')).textContent = refs;
+      } catch (e) { q('err').textContent = e.message; q('err').hidden = false; }
+      go.disabled = false; q('wait').hidden = true;
+    });
+    ta.addEventListener('input', link); q('channel').addEventListener('change', link);
+    q('copy').addEventListener('click', () => navigator.clipboard.writeText(ta.value).then(() => { q('copy').classList.add('b-won'); setTimeout(() => q('copy').classList.remove('b-won'), 1200); }));
+    if (q('chat')) q('chat').addEventListener('click', () => { const t = $('[data-pane="chat"] textarea'); t.value = ta.value; $('[data-tab="chat"]').click(); });
+  }
+  // links like #deal open the folded block
+  const tgt = location.hash.length > 1 && document.getElementById(location.hash.slice(1));
+  if (tgt && tgt.tagName === 'DETAILS') { tgt.open = true; tgt.scrollIntoView({ block: 'nearest' }); }
   const dirty = $('[data-dirty]');
   if (dirty) {
     const row = $('[data-save-row]', dirty);
