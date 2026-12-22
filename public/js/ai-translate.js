@@ -27,7 +27,7 @@
     const main = kind === 'project' ? ['description'] : ['title', 'description'];
     const filled = main.every(k => !el(tgt(k, x)) || val(tgt(k, x)));
     d.className = 'tr-dot ' + (s.pending ? 'ai' : filled ? 'ok' : val(EN.description) || val(EN.title || '') ? 'todo' : '');
-    d.title = s.pending ? 'AI translation waiting for your OK' : filled ? 'Translated' : 'Not translated yet';
+    d.title = s.pending ? UT('AI translation waiting for your OK') : filled ? UT('Translated') : UT('Not translated yet');
   }
   function bar(x, mode, msg) {
     const b = form.querySelector(`[data-tr-bar="${x}"]`); if (!b) return;
@@ -44,10 +44,10 @@
 
   async function fetchSugg(langs, all) {
     const fields = srcFields();
-    if (!fields.title && !fields.description) throw new Error('Write the English text first');
+    if (!fields.title && !fields.description) throw new Error(UT('Write the English text first'));
     const r = await fetch('/admin/ai-translate', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ from: 'en', to: langs, fields, kind }) });
-    const j = await r.json().catch(() => ({ ok: false, error: 'Server error' }));
-    if (!j.ok) throw new Error(j.error || 'AI error');
+    const j = await r.json().catch(() => ({ ok: false, error: UT('Server error') }));
+    if (!j.ok) throw new Error(j.error || UT('AI error'));
     const key = srcKey();
     for (const x of langs) state[x].sugg = { data: j.translations[x] || {}, key };
     return j;

@@ -5,6 +5,10 @@
 // string (text between tags + placeholder / title / aria-label / data-tip / alt) for its translation.
 // Listing/project texts are NOT touched: they have their own _ru/_th columns.
 //
+// Phrases with changing parts are one dictionary entry: "#" stands for any number, "{}" for any text
+// ("#% above average", "Prices in {}"). In the translation the values are put back in the same order;
+// "#1", "#2" / "{1}", "{2}" change the order. Word forms after a number: "# [лид|лида|лидов]".
+//
 // Dictionaries: src/locales/<lang>.json (shipped) + table ui_translations (AI or manual, wins).
 // Admin → Settings → Languages shows how much is translated and fills the rest with Claude in one click.
 const fs = require('fs');
@@ -53,16 +57,73 @@ function clear(lang, source) {
 
 // ---------- HTML translation ----------
 const SKIP = new Set(['script', 'style', 'textarea', 'pre', 'code', 'svg']);
-const ATTRS = /\s(placeholder|title|aria-label|data-tip|alt|data-confirm)="([^"]*)"/g;
-function lookup(m, raw) {
+const ATTRS = /\s(placeholder|title|aria-label|data-tip|alt|data-confirm|data-l-\w+|data-ok)="([^"]*)"/g;
+const NUM = /\d+(?:[.,\u00a0]\d+)*/g;
+const plural = (n, f) => { // Russian forms: 1 лид, 2 лида, 5 лидов
+  const v = Number(String(n).replace(/[,\u00a0]/g, ''));
+  if (!Number.isInteger(v)) return f[1] || f[0];
+  const a = v % 100, b = v % 10;
+  return a > 10 && a < 20 ? f[2] || f[1] : b === 1 ? f[0] : b > 1 && b < 5 ? f[1] : f[2] || f[1];
+};
+function putNumbers(dst, nums) {
+  let i = 0, last = nums[0];
+  return dst.replace(/#(\d?)|\[([^\[\]|]+(?:\|[^\[\]|]+)+)\]/g, (a, idx, forms) => {
+    if (forms) return plural(last, forms.split('|'));
+    last = nums[idx ? idx - 1 : i++] ?? '';
+    return last;
+  });
+}
+const patterns = new WeakMap(); // dictionary → compiled "{}" phrases, longest first
+function patternsOf(m) {
+  let p = patterns.get(m);
+  if (!p) {
+    p = [...m].filter(([k]) => k.includes('{}')).sort((a, b) => b[0].length - a[0].length).map(([k, v]) => {
+      const parts = k.split('{}');
+      return { start: parts[0].split('#')[0], end: parts[parts.length - 1].split('#').pop(), re: new RegExp('^' + parts.map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/#/g, '(\\d+(?:[.,]\\d+)*)')).join('(.+?)') + '$', 'u'), kinds: k.match(/\{\}|#/g), dst: v };
+    });
+    patterns.set(m, p);
+  }
+  return p;
+}
+function lookup(m, raw, depth = 0) {
   const k = norm(raw);
   if (!k || !/\p{L}/u.test(k)) return null;
-  return m.get(k) || null;
+  const exact = m.get(k);
+  if (exact) return exact;
+  if (k.length > 400) return null;
+  const nums = k.match(NUM);
+  if (nums) { const t = m.get(k.replace(NUM, '#')); if (t) return putNumbers(t, nums); }
+  for (const p of patternsOf(m)) {
+    if (!k.startsWith(p.start) || !k.endsWith(p.end)) continue;
+    const r = k.match(p.re);
+    if (!r) continue;
+    const n = [], txt = [];
+    p.kinds.forEach((x, i) => (x === '#' ? n : txt).push(r[i + 1]));
+    let j = 0;
+    // numbers first: the inserted text may itself contain "#"
+    return putNumbers(p.dst, n).replace(/\{(\d?)\}/g, (a, idx) => { const v = txt[idx ? idx - 1 : j++] ?? ''; return (depth < 3 && lookup(m, v, depth + 1)) || v; });
+  }
+  return null;
 }
+// One phrase, for texts that do not go through an HTML page (JSON answers)
+const text = (s, lang) => (lang && lang !== 'en' && lookup(dict(lang), s)) || s;
+const CONFIRM = /(\b(?:confirm|alert)\(')([^'\\]+)('\))/g; // onclick="return confirm('Delete?')"
 function translateHtml(html, lang) {
   if (!lang || lang === 'en' || typeof html !== 'string') return html;
   const m = dict(lang);
   if (!m.size) return html;
+  const attrs = tag => tag.replace(ATTRS, (a, attr, val) => {
+    const tr = lookup(m, val);
+    return tr ? ` ${attr}="${encAttr(tr)}"` : a;
+  }).replace(CONFIRM, (a, open, val, close) => {
+    const tr = lookup(m, val);
+    return tr ? open + encAttr(tr).replace(/'/g, '’') + close : a;
+  });
+  // <option>published</option>: the text is also the value that the form sends, so keep it in value=""
+  html = html.replace(/<option\b((?:(?!\svalue=)[^<>])*)>([^<]+)(?=<)/gi, (a, rest, txt) => {
+    const tr = lookup(m, txt);
+    return tr && tr !== norm(txt) ? `<option${rest} value="${encAttr(norm(txt))}">${txt}` : a;
+  });
   let skip = null, skipDepth = 0, no = null, noDepth = 0, lastTag = '';
   const out = html.replace(/<!--[\s\S]*?-->|<\/?([a-zA-Z][\w-]*)[^>]*>|[^<]+/g, (tok, name) => {
     if (tok.startsWith('<!--')) return tok;
@@ -70,15 +131,12 @@ function translateHtml(html, lang) {
       const n = (name || '').toLowerCase(), closing = tok[1] === '/', selfClose = /\/>$/.test(tok);
       if (skip) { if (n === skip) { if (closing) { if (--skipDepth === 0) skip = null; } else if (!selfClose) skipDepth++; } return tok; }
       if (no) { if (n === no) { if (closing) { if (--noDepth === 0) no = null; } else if (!selfClose) noDepth++; } return tok; }
-      if (!closing && SKIP.has(n) && !selfClose) { skip = n; skipDepth = 1; return tok; }
+      if (!closing && SKIP.has(n) && !selfClose) { skip = n; skipDepth = 1; return n === 'textarea' ? attrs(tok) : tok; } // a textarea keeps its text, its placeholder is interface
       if (!closing && /\stranslate="no"/.test(tok) && !selfClose && !/^(input|img|br|hr|meta|link)$/.test(n)) { no = n; noDepth = 1; return tok; }
       lastTag = closing ? '' : tok;
       if (closing || !tok.includes('="')) return tok;
       if (n === 'html') tok = tok.replace(/\slang="[^"]*"/, ` lang="${lang}"`);
-      return tok.replace(ATTRS, (a, attr, val) => {
-        const tr = lookup(m, val);
-        return tr ? ` ${attr}="${encAttr(tr)}"` : a;
-      });
+      return attrs(tok);
     }
     if (skip || no) return tok;
     if (/^<option\b/i.test(lastTag) && !/\svalue=/.test(lastTag)) return tok; // option text is its value
@@ -90,9 +148,34 @@ function translateHtml(html, lang) {
   return out;
 }
 
+// ---------- texts inside browser scripts ----------
+// Scripts of the CMS write UT('English text') or UT('Moved to {}', name). uiClient() prints the function together
+// with the translations of every UT('…') found in public/js and in the inline scripts of the templates.
+const UT_CALL = /\bUT\('((?:\\.|[^'\\])+)'/g;
+let clientList = null;
+function clientStrings() {
+  if (clientList) return clientList;
+  const js = path.join(__dirname, '..', '..', 'public', 'js');
+  const files = fs.readdirSync(js).filter(f => f.endsWith('.js')).map(f => path.join(js, f)).concat(walk(VIEWS));
+  const set = new Set();
+  for (const f of files) for (const x of fs.readFileSync(f, 'utf8').matchAll(UT_CALL)) set.add(x[1].replace(/\\(.)/g, '$1'));
+  return (clientList = [...set]);
+}
+function uiClient(lang) {
+  const d = {};
+  if (lang && lang !== 'en') { const m = dict(lang); for (const s of clientStrings()) { const t = m.get(norm(s)) || lookup(m, s); if (t) d[s] = t; } }
+  return `window.UT=(d=>(s,v)=>(d[s]||s).replace('{}',()=>v??''))(${JSON.stringify(d).replace(/</g, '\\u003c')})`;
+}
+
 // Express middleware: translate HTML responses when res.locals.uiLang is not English.
 function middleware(req, res, next) {
-  const send = res.send;
+  const send = res.send, json = res.json;
+  res.locals.uiClient = () => uiClient(res.locals.uiLang);
+  res.json = function (body) { // messages of the CMS endpoints shown by scripts
+    const lang = res.locals.uiLang;
+    if (lang && lang !== 'en' && body && typeof body.error === 'string') { const t = lookup(dict(lang), body.error); if (t) body = { ...body, error: t }; }
+    return json.call(this, body);
+  };
   res.send = function (body) {
     const lang = res.locals.uiLang;
     if (lang && lang !== 'en' && typeof body === 'string' && /^\s*</.test(body) && /html/.test(res.get('Content-Type') || 'text/html')) {
@@ -124,6 +207,7 @@ function collect(scope = 'all') {
       const html = src.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, '').replace(/<%[\s\S]*?%>/g, '\u0000');
       for (const x of html.matchAll(/>([^<>\u0000]+)</g)) add(x[1]);
       for (const x of html.split(/<[^>]*>/)) for (const part of x.split('\u0000')) if (/\p{L}{3}/u.test(part) && part.trim().length < 300) add(part);
+      if (isAdmin) for (const x of src.matchAll(CONFIRM)) if (!x[2].includes('<%')) add(x[2]);
       for (const x of html.matchAll(/\s(?:placeholder|title|aria-label|data-tip|alt|data-confirm)="([^"\u0000]+)"/g)) add(x[1]);
       // string literals inside EJS code: ternaries "R ? 'ru' : 'en'" (EN side) and, in admin views, label-like literals
       for (const code of src.matchAll(/<%[=-]?([\s\S]*?)%>/g)) {
@@ -135,6 +219,7 @@ function collect(scope = 'all') {
   }
   if (scope !== 'site') {
     for (const h of Object.values(require('./admin-help'))) { add(h.title); for (const s of h.steps || []) add(s); for (const s of h.tips || []) add(s); }
+    for (const s of clientStrings()) if (/\p{L}{2}/u.test(s)) set.add(norm(s));
   }
   return [...set];
 }
@@ -169,4 +254,4 @@ async function aiFill(lang, ai) {
   return job;
 }
 
-module.exports = { translateHtml, middleware, dict, save, clear, collect, strings, stats, missing, aiFill, job, norm };
+module.exports = { translateHtml, text, uiClient, middleware, dict, save, clear, collect, strings, stats, missing, aiFill, job, norm };

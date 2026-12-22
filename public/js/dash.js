@@ -50,15 +50,15 @@
   function loadBrief(force) {
     if (!box) return;
     box.classList.add('loading');
-    box.querySelector('[data-brief-meta]').textContent = 'Claude is reading today’s numbers…';
+    box.querySelector('[data-brief-meta]').textContent = UT('Claude is reading today’s numbers…');
     fetch('/admin/dashboard/brief', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ force: force ? 1 : 0, lang }) })
       .then(r => r.json()).then(j => {
         box.classList.remove('loading');
-        if (!j.ok) { box.querySelector('[data-brief-meta]').textContent = 'Could not build the summary: ' + j.error; return; }
+        if (!j.ok) { box.querySelector('[data-brief-meta]').textContent = UT('Could not build the summary: {}', j.error); return; }
         box.querySelector('[data-brief-text]').textContent = j.brief.summary;
         const ol = box.querySelector('[data-brief-focus]'); ol.innerHTML = '';
         for (const f of j.brief.focus) { const li = document.createElement('li'), a = document.createElement('a'); a.href = j.links[f.id] || '#'; a.textContent = f.text; li.appendChild(a); ol.appendChild(li); }
-        box.querySelector('[data-brief-meta]').textContent = (j.brief.ai ? 'Written by Claude' : 'Built automatically') + (j.brief.error ? ' (AI error: ' + j.brief.error + ')' : '') + ' · ' + j.at;
+        box.querySelector('[data-brief-meta]').textContent = (j.brief.ai ? UT('Written by Claude') : UT('Built automatically')) + (j.brief.error ? ' (' + UT('AI error') + ': ' + j.brief.error + ')' : '') + ' · ' + j.at;
         grid.dataset.brief = '1';
       }).catch(() => { box.classList.remove('loading'); });
   }

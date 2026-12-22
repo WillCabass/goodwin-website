@@ -11,7 +11,7 @@
    const headExtra = `<link rel="stylesheet" href="${asset('/css/buyers.css')}"><script type="application/ld+json">${JSON.stringify(ld).replace(/</g,'\\u003c')}</script>`;
    const drop = l.price_old && l.price_sale && l.price_old > l.price_sale;
    const dealPath = l.deal === 'rent' ? '/rent' : '/buy';
-   const dt = v => { const x = new Date(String(v).replace(' ', 'T') + (/[zZ]|[+-]\d\d:?\d\d$/.test(v) ? '' : 'Z')); return isNaN(x) ? '' : x.toLocaleDateString(R ? 'ru-RU' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); };
+   const dt = v => { const x = new Date(String(v).replace(' ', 'T') + (/[zZ]|[+-]\d\d:?\d\d$/.test(v) ? '' : 'Z')); return isNaN(x) ? '' : x.toLocaleDateString(tr('en-GB', 'ru-RU', 'th-TH-u-ca-gregory'), { day: 'numeric', month: 'short', year: 'numeric' }); };
    const gp = fair && lx.goodPrice(l);
    // price against the market: only a clear advantage is highlighted, a usual spread is "in the market range", a higher price gets no label
    const fairTxt = !fair || gone || fair.pct > 15 ? '' : fair.pct <= -3 ? tr(`${-fair.pct}% below average`, `на ${-fair.pct}% ниже среднего`, `ต่ำกว่าค่าเฉลี่ย ${-fair.pct}%`) : tr('within the market range', 'в диапазоне рынка', 'อยู่ในช่วงราคาตลาด');
@@ -34,7 +34,7 @@
     <div class="l-top">
       <div>
         <h1 class="h1"><%= seo.h1 || title %></h1>
-        <p class="l-loc"><%- icon('pin') %><% if (l.project_slug) { %><a href="<%= u('/projects/' + l.project_slug) %>"><%= l.project_name %></a> · <% } %><%= areaName || 'Pattaya' %>, Pattaya <span style="opacity:.5">·</span> <%= t.ref %> <%= l.ref %></p>
+        <p class="l-loc"><%- icon('pin') %><% if (l.project_slug) { %><a href="<%= u('/projects/' + l.project_slug) %>"><%= l.project_name %></a> · <% } %><%= areaName && !/Pattaya|Паттай|พัทยา/i.test(areaName) ? areaName + ', ' + tr('Pattaya', 'Паттайя', 'พัทยา') : areaName || tr('Pattaya', 'Паттайя', 'พัทยา') %> <span style="opacity:.5">·</span> <%= t.ref %> <%= l.ref %></p>
       </div>
       <div class="l-price">
         <% if (l.deal !== 'rent' && l.price_sale) { %><div class="big"><% if (drop) { %><s><%= money(l.price_old, {short:true}) %></s><% } %><%= money(l.price_sale) %></div><% if (l.area_sqm && l.type !== 'land') { %><div class="sub"><%= money(Math.round(l.price_sale/l.area_sqm)) %> <%= t.price_per_sqm %><% if (fairTxt) { %> · <span class="fair <%= fair.pct <= -3 ? 'lo' : '' %>"><%= fairTxt %></span><% } %></div><% } %><% } %>
@@ -68,7 +68,7 @@
         <li><span><%= t.type %></span><b><%= d('type', l.type) %></b></li>
         <% if (l.type !== 'land') { %><li><span><%= t.beds %></span><b><%= l.bedrooms === 0 ? t.studio : l.bedrooms %></b></li><li><span><%= t.baths %></span><b><%= l.bathrooms %></b></li><% } %>
         <% if (l.area_sqm) { %><li><span><%= R?'Площадь':'Living area' %></span><b><%= l.area_sqm %> <%= t.sqm %></b></li><% } %>
-        <% if (l.land_sqm) { %><li><span><%= t.land %></span><b><%= l.land_sqm %> <%= t.sqm %> · <%= (l.land_sqm/1600).toFixed(2) %> rai</b></li><% } %>
+        <% if (l.land_sqm) { %><li><span><%= t.land %></span><b><%= l.land_sqm %> <%= t.sqm %> · <%= (l.land_sqm/1600).toFixed(2) %> <%= tr('rai', 'рай', 'ไร่') %></b></li><% } %>
         <% if (l.floor) { %><li><span><%= t.floor %></span><b><%= l.floor %><%= l.floors_total ? ' / ' + l.floors_total : '' %></b></li><% } %>
         <% if (l.ownership) { %><li><span><%= t.ownership %></span><b><%= d('ownership', l.ownership) %></b></li><% } %>
         <% if (l.view) { %><li><span><%= t.view %></span><b><%= d('view', l.view) %></b></li><% } %>
@@ -85,7 +85,7 @@
       <% if (project) { %><section class="blk"><div class="proj-mini spot"><span class="sp"></span>
         <img src="<%= img(project.cover) %>" alt="<%= project.name %>" loading="lazy">
         <div><p class="kicker" style="margin:0"><%= t.in_project %></p><h3><a href="<%= u('/projects/' + project.slug) %>"><%= project.name %></a></h3>
-          <p class="small muted"><%= [project.developer, project.completion_year && t.completion + ' ' + project.completion_year, project.floors && project.floors + tr(' floors', ' этажей', ' ชั้น')].filter(Boolean).join(' · ') %></p>
+          <p class="small muted"><%= [project.developer, project.completion_year && t.completion + ' ' + project.completion_year, project.floors && project.floors + tr(' floors', (n => n % 10 === 1 && n % 100 !== 11 ? ' этаж' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? ' этажа' : ' этажей')(+project.floors), ' ชั้น')].filter(Boolean).join(' · ') %></p>
           <% if (projectUnits > 1) { %><a class="link" style="margin-top:10px" href="<%= u('/projects/' + project.slug) %>"><%= t.all_units %> (<%= projectUnits %>) <%- icon('arrow','arrow') %></a><% } %></div>
       </div></section><% } %>
 

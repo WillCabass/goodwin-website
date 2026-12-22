@@ -31,6 +31,8 @@ const DEFAULTS = {
   bot_site_enabled: '1', bot_site_name: 'Goodwin AI', bot_site_avatar: '✨',
   bot_site_greeting_en: 'Hi! I am the Goodwin AI assistant. I can find a condo or villa for you, show today’s exchange rate, calculate rental yield or a mortgage, and explain how buying in Thailand works. What are you looking for?',
   bot_site_greeting_ru: 'Здравствуйте! Я AI-помощник Goodwin. Подберу кондо или виллу, подскажу курс валют, посчитаю доходность или ипотеку и объясню, как купить недвижимость в Таиланде. Что ищете?',
+  bot_site_greeting_th: 'สวัสดีครับ/ค่ะ! ผู้ช่วย AI ของ Goodwin พร้อมช่วยหาคอนโดหรือวิลล่า ดูอัตราแลกเปลี่ยนวันนี้ คำนวณผลตอบแทนค่าเช่าหรือสินเชื่อ และอธิบายขั้นตอนการซื้ออสังหาฯ ในประเทศไทย กำลังมองหาอะไรอยู่?',
+  bot_site_chips_th: 'คอนโด 2 ห้องนอนวิวทะเล\nวิลล่าให้เช่าระยะยาว\nอัตราแลกเปลี่ยนวันนี้\nค่าโอนเท่าไร?',
   bot_site_chips_en: '2-bedroom condo with sea view\nVilla to rent long term\nTHB to USD rate today\nCan a foreigner buy a condo?',
   bot_site_chips_ru: 'Кондо с видом на море до 5 млн\nВилла в аренду надолго\nКурс бата к рублю\nМожет ли иностранец купить кондо?',
   bot_site_instructions: '', bot_site_faq: '',
@@ -431,6 +433,7 @@ function sse(res) {
 const LIMIT_MSG = {
   en: 'Our AI assistant is resting right now. Please write to us on WhatsApp or LINE, or leave a request — an agent will reply quickly.',
   ru: 'AI-помощник сейчас отдыхает. Напишите нам в WhatsApp или LINE или оставьте заявку — агент быстро ответит.',
+  th: 'ขณะนี้ผู้ช่วย AI ไม่พร้อมให้บริการ กรุณาทักเราทาง WhatsApp หรือ LINE หรือฝากคำขอไว้ เอเจนต์จะตอบกลับโดยเร็ว',
 };
 
 // Public widget config (rendered into the page)
@@ -439,7 +442,7 @@ function widgetConfig(lang, path) {
   if (c.bot_site_enabled !== '1' || !keyOn(s)) return null;
   if (c.bot_site_pages === 'listings' && !/^\/(ru\/)?(property|projects)\//.test(path)) return null;
   if (c.bot_site_pages === 'not-listings' && /^\/(ru\/)?(property|projects)\//.test(path)) return null;
-  const L = lang === 'ru' ? 'ru' : 'en';
+  const L = lang === 'ru' || (lang === 'th' && c.bot_site_greeting_th) ? lang : 'en';
   return { name: c.bot_site_name, avatar: c.bot_site_avatar, greeting: c['bot_site_greeting_' + L], chips: String(c['bot_site_chips_' + L] || '').split('\n').map(x => x.trim()).filter(Boolean).slice(0, 6),
     lang, mobile: c.bot_site_mobile === '1', position: c.bot_site_position === 'left' ? 'left' : 'right', teaser: parseInt(c.bot_site_teaser, 10) || 0 };
 }

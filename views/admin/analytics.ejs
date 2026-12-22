@@ -205,5 +205,5 @@
   <p class="muted small" style="padding:0 18px 14px">Page view is sent automatically by every tool. Contact clicks also fire Metrika goals <code>contact_whatsapp</code>, <code>contact_line</code>, <code>contact_call</code>, <code>contact_telegram</code>. A sent viewing form fires <code>generate_lead</code> + <code>schedule_viewing</code>; owner / valuation forms fire <code>generate_lead</code> + <code>list_property</code>. Add <code>?gw_debug=1</code> to any page URL to see every event in the browser console.</p>
 </div></details>
 </section>
-<script>document.addEventListener('click', e => { const b = e.target.closest('[data-copy]'); if (!b) return; navigator.clipboard.writeText(b.dataset.copy).then(() => { b.textContent = 'Copied ✓'; setTimeout(() => b.textContent = 'Copy', 1500); }); });</script>
+<script>document.addEventListener('click', e => { const b = e.target.closest('[data-copy]'); if (!b) return; navigator.clipboard.writeText(b.dataset.copy).then(() => { b.textContent = UT('Copied ✓'); setTimeout(() => b.textContent = UT('Copy'), 1500); }); });</script>
 <%- include('_foot') %>

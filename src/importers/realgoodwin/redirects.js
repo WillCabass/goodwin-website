@@ -53,7 +53,7 @@ for (const o of data.otherPages) {
     target = { '/en': '/', '/contact': '/contact', '/about-us': '/contact', '/privacy-policy': '/privacy', '/terms-of-service': '/privacy' }[en] || '/';
     if (en === '/about-us' || en === '/terms-of-service') note = 'TODO: page not built yet';
   } else {
-    target = '/'; note = 'TODO: blog not built yet — point to the article once it is moved';
+    target = require('../../content/article-redirects').targetFor(en) || '/guide'; note = 'blog: closest section until the article is moved';
   }
   add(o.loc, target, o.sitemap, 'en', note);
   if (Object.keys(o.alt || {}).length) withLang(Object.fromEntries(Object.entries(o.alt).filter(([k]) => k !== 'en')), target.split('?')[0], o.sitemap, { note });

@@ -1,6 +1,7 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title><%= title %> · <%= brand.cms %></title><meta name="robots" content="noindex">
 <script>(function(){var t=localStorage.getItem('gw_theme')||'light';if(t==='auto')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;})();</script>
+<script><%- uiClient() %></script>
 <%- fontsHead('en') %>
 <link rel="stylesheet" href="<%= asset('/css/v2-admin.css') %>"><link rel="stylesheet" href="<%= asset('/css/nrf.css') %>"><link rel="stylesheet" href="<%= asset('/css/admin-tour.css') %>"><%- brandCss('admin') %><link rel="icon" href="<%= brand.favicon %>" type="image/png"><link rel="manifest" href="/app.webmanifest?for=admin"><link rel="apple-touch-icon" href="/app-icon-180.png"><meta name="apple-mobile-web-app-title" content="<%= brand.short %>"></head>
 <body data-ui-mode="<%= locals.uiMode || 'pro' %>">

@@ -7,6 +7,7 @@ const SEO = require('../lib/seo');
 
 const router = express.Router();
 const TYPES = Object.keys(DICT.type);
+const { pageMeta } = require('../content/page-meta');
 
 function areasList() {
   return db.prepare(`SELECT a.*, (SELECT COUNT(*) FROM listings l WHERE l.area_id=a.id AND l.status IN ('published','reserved')) AS n FROM areas a ORDER BY sort, name_en`).all();
@@ -74,7 +75,7 @@ function searchPage(req, res, deal, segs, extra = {}) {
     ...(M => { // price trends: the area, or Pattaya as a whole on /buy and /rent without a type
       if (extra.collection || f.poly) return {};
       if (area) return { mk: M.stats('area', area.id), city: M.cityStats(), mkName: vars.area };
-      if (!seoType) return { mk: M.cityStats(), city: null, mkName: lang === 'ru' ? 'Паттайя' : 'Pattaya' };
+      if (!seoType) return { mk: M.cityStats(), city: null, mkName: tr(lang, 'Pattaya', 'Паттайя', 'พัทยา') };
       return {};
     })(require('../lib/market')),
   });
@@ -125,12 +126,13 @@ router.get('/property/:slug', (req, res, next) => {
   const areaName = l['area_name_' + lang] || l.area_name_en;
   const rent = l.deal === 'rent';
   const vars = {
-    title, ref: l.ref, type: d('type', l.type), area: areaName || 'Pattaya', project: project ? project.name : '',
+    title, ref: l.ref, type: d('type', l.type), area: areaName || tr(lang, 'Pattaya', 'Паттайя', 'พัทยา'), project: project && !/^removed$/i.test(project.name) ? project.name.replace(/\s+/g, ' ').trim() : '',
     deal: rent ? tr(lang, 'rent', 'в аренду', 'ให้เช่า') : tr(lang, 'sale', 'на продажу', 'ขาย'),
-    beds: l.type === 'land' ? '' : l.bedrooms ? tr(lang, `${l.bedrooms} bed${l.bedrooms > 1 ? 's' : ''}`, `спален: ${l.bedrooms}`, `${l.bedrooms} ห้องนอน`) : tr(lang, 'studio', 'студия', 'สตูดิโอ'),
-    size: l.area_sqm ? `${Math.round(l.area_sqm)} m²` : (l.land_sqm ? `${Math.round(l.land_sqm)} m²` : ''),
+    beds: ['land', 'commercial'].includes(l.type) || (!l.bedrooms && l.type !== 'condo') ? '' : l.bedrooms ? tr(lang, `${l.bedrooms} bed${l.bedrooms > 1 ? 's' : ''}`, `спален: ${l.bedrooms}`, `${l.bedrooms} ห้องนอน`) : tr(lang, 'studio', 'студия', 'สตูดิโอ'),
+    size: l.area_sqm || l.land_sqm ? `${Math.round(l.area_sqm || l.land_sqm)} ${tr(lang, 'm²', 'м²', 'ตร.ม.')}` : '',
     price: rent ? (l.price_rent ? money(l.price_rent, 'THB', S) + tr(lang, '/mo', '/мес', '/เดือน') : '') : (l.price_sale ? money(l.price_sale, 'THB', S) : ''),
     excerpt: SEO.plain(res.locals.loc(l, 'description'), 120),
+    ...SEO.listingWords(l, lang), // {beds_type} {for_deal} {deal_verb} {price_short}
   };
   const seg = rent ? '/rent' : '/buy';
   const crumbs = [[t.home, u('/')], [rent ? t.rent : t.buy, u(seg)], [d('type', l.type, true), u(seg + '/' + l.type)]];
@@ -153,14 +155,14 @@ router.get('/property/:slug', (req, res, next) => {
 
 // ---------- Sold & rented archive (/sold) ----------
 router.get('/sold', (req, res) => {
-  const { lang, settings: S } = res.locals, R = lang === 'ru';
+  const { lang, settings: S } = res.locals;
   const f = { area: req.query.area || '', type: req.query.type || '', sort: 'closed', page: req.query.page, per: 24 };
   const result = search(f, { gone: true });
   if (S.sold_show_price === '0') for (const r of result.rows) { r.price_sale = null; r.price_rent = null; r.price_old = null; }
   const counts = db.prepare(`SELECT SUM(status='sold') sold, SUM(status='rented') rented FROM listings WHERE status IN ('sold','rented') AND COALESCE(updated_at, created_at) >= datetime('now','-365 days')`).get();
   res.render('sold', {
-    title: R ? 'Проданные и сданные объекты в Паттайе' : 'Sold and rented properties in Pattaya',
-    metaDescription: R ? 'Объекты, которые мы продали и сдали в Паттайе: цены, районы и проекты. Хотите продать или сдать своё жильё? Бесплатная оценка.' : 'Properties we sold and rented out in Pattaya: prices, areas and projects. Want to sell or rent out yours? Free valuation.',
+    title: tr(lang, 'Sold and rented properties in Pattaya', 'Проданные и сданные объекты в Паттайе', 'ทรัพย์สินที่ขายและเช่าแล้วในพัทยา'),
+    metaDescription: pageMeta(res, 'sold'),
     result, f, counts, areas: areasList(), types: TYPES,
   });
 });
@@ -170,7 +172,7 @@ router.get('/owner/:token', (req, res, next) => {
   const r = require('../lib/owner-report').report(req.params.token);
   if (!r) return next();
   res.set('X-Robots-Tag', 'noindex, nofollow');
-  res.render('owner', { title: (res.locals.lang === 'ru' ? 'Отчёт для собственника · ' : 'Owner report · ') + r.l.ref, robots: 'noindex, nofollow', noCta: true, r });
+  res.render('owner', { title: tr(res.locals.lang, 'Owner report · ', 'Отчёт для собственника · ', 'รายงานสำหรับเจ้าของ · ') + r.l.ref, robots: 'noindex, nofollow', noCta: true, r });
 });
 
 // ---------- Projects ----------
@@ -180,7 +182,7 @@ router.get('/projects', (req, res) => {
       (SELECT COUNT(*) FROM listings l WHERE l.project_id=p.id AND l.status='published') AS n,
       (SELECT MIN(price_sale) FROM listings l WHERE l.project_id=p.id AND l.status='published') AS min_price
       FROM projects p LEFT JOIN areas a ON a.id=p.area_id ${stage ? 'WHERE p.stage=@stage' : ''} ORDER BY p.featured DESC, p.name`).all(stage ? { stage } : {});
-  res.render('projects', { title: res.locals.t.projects, projects, stage });
+  res.render('projects', { title: res.locals.t.projects, metaDescription: pageMeta(res, 'projects', { count: projects.length }), projects, stage });
 });
 router.get('/projects/:slug', (req, res, next) => {
   const p = db.prepare(`SELECT p.*, a.name_en AS area_name_en, a.name_ru AS area_name_ru, a.name_th AS area_name_th, a.slug AS area_slug FROM projects p LEFT JOIN areas a ON a.id=p.area_id WHERE p.slug=?`).get(req.params.slug);
@@ -207,12 +209,12 @@ router.get('/projects/:slug', (req, res, next) => {
 });
 
 // ---------- Static-ish pages ----------
-router.get('/favorites', (req, res) => res.render('collection-client', { title: res.locals.t.favorites, mode: 'favorites', robots: 'noindex, follow' }));
-router.get('/compare', (req, res) => res.render('collection-client', { title: res.locals.t.compare, mode: 'compare', robots: 'noindex, follow' }));
-router.get('/list-your-property', (req, res) => res.render('list-property', { title: res.locals.t.list_property, areas: areasList() }));
+router.get('/favorites', (req, res) => res.render('collection-client', { title: res.locals.t.favorites, metaDescription: pageMeta(res, 'favorites'), mode: 'favorites', robots: 'noindex, follow' }));
+router.get('/compare', (req, res) => res.render('collection-client', { title: res.locals.t.compare, metaDescription: pageMeta(res, 'compare'), mode: 'compare', robots: 'noindex, follow' }));
+router.get('/list-your-property', (req, res) => res.render('list-property', { title: res.locals.t.list_property, metaDescription: pageMeta(res, 'list_property'), areas: areasList() }));
 router.get('/contact', (req, res) => {
   const team = teamList();
-  res.render('contact', { title: res.locals.t.contact, team });
+  res.render('contact', { title: res.locals.t.contact, metaDescription: pageMeta(res, 'contact'), team });
 });
 const PAGES = require('../content/pages');
 function teamList() { return db.prepare(`SELECT id,name,phone,whatsapp,line_id,languages,photo,CASE WHEN ref_code<>'' AND public_profile=1 AND role<>'admin' THEN ref_code END AS profile FROM users WHERE active=1 AND role IN ('agent','manager') ORDER BY id`).all(); }

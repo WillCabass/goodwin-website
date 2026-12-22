@@ -517,12 +517,13 @@ function facts(sc) {
 function ruleBrief(f, lang) {
   const ru = lang === 'ru';
   const parts = [];
-  parts.push(ru ? `Вчера ${f.leads_yesterday} ${plural(f.leads_yesterday, 'лид', 'лида', 'лидов')}, за 7 дней ${f.leads_7d}.` : `Yesterday: ${f.leads_yesterday} ${f.leads_yesterday === 1 ? 'lead' : 'leads'}, ${f.leads_7d} in 7 days.`);
+  parts.push(ru ? `Вчера ${f.leads_yesterday} ${plural(f.leads_yesterday, 'заявка', 'заявки', 'заявок')}, за 7 дней ${f.leads_7d}.` : `Yesterday: ${f.leads_yesterday} ${f.leads_yesterday === 1 ? 'lead' : 'leads'}, ${f.leads_7d} in 7 days.`);
   if (f.waiting_over_1h) parts.push(ru ? `${f.waiting_over_1h} без ответа больше часа: начните с них.` : `${f.waiting_over_1h} waiting over an hour: start with them.`);
   if (f.best_cpl_channel_7d) parts.push(ru ? `Лучший CPL за неделю: ${f.best_cpl_channel_7d}.` : `Best CPL this week: ${f.best_cpl_channel_7d}.`);
   if (f.viewed_no_leads && f.viewed_no_leads[0]) { const v = f.viewed_no_leads[0]; parts.push(ru ? `${v.ref} смотрят (${v.people} чел.), но не пишут: ${v.photos < 8 ? 'добавьте фото' : 'проверьте цену'}.` : `${v.ref} gets views (${v.people} people) but no requests: ${v.photos < 8 ? 'add photos' : 'check the price'}.`); }
-  if (!ru && f.anomalies && f.anomalies[0]) parts.push('Watch: ' + f.anomalies[0]); // anomaly texts are English; Claude translates them in the AI version
-  return { summary: parts.join(' '), focus: (f.tasks || []).slice(0, 3).map(t => ({ id: t.id, text: t.task })), ai: false };
+  const say = x => require('./ui-i18n').text(x, lang); // task and anomaly texts are written in English
+  if (f.anomalies && f.anomalies[0]) parts.push((ru ? 'Обратите внимание: ' : 'Watch: ') + say(f.anomalies[0]));
+  return { summary: parts.join(' '), focus: (f.tasks || []).slice(0, 3).map(t => ({ id: t.id, text: say(t.task) })), ai: false };
 }
 function plural(n, a, b, c) { n = Math.abs(n) % 100; const n1 = n % 10; return n > 10 && n < 20 ? c : n1 > 1 && n1 < 5 ? b : n1 === 1 ? a : c; }
 

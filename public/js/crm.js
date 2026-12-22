@@ -16,15 +16,15 @@
     f.addEventListener('submit', async e => {
       e.preventDefault();
       const fd = Object.fromEntries(new FormData(f).entries());
-      if (fd.status === 'lost' && !fd.lost_reason) { $('[name=lost_reason]', f).focus(); toast('Choose why the lead is lost'); return; }
+      if (fd.status === 'lost' && !fd.lost_reason) { $('[name=lost_reason]', f).focus(); toast(UT('Choose why the lead is lost')); return; }
       try {
         const j = await post(f.action, fd);
-        toast('Saved');
+        toast(UT('Saved'));
         // move the card to its new column without reloading
         const col = $(`.col[data-col="${j.lead.status}"]`);
         if (col && card.parentElement !== col) { col.insertBefore(card, $('.lcard', col)); recount(); }
         setTimeout(() => location.reload(), 600);
-      } catch { toast('Could not save, check the connection'); }
+      } catch { toast(UT('Could not save, check the connection')); }
     });
   }
   $$('form[data-crm-form]').forEach(f => wireForm(f, null));
@@ -36,26 +36,26 @@
     const ch = $('[data-ai-channel]', box);
     const link = () => {
       const t = encodeURIComponent(ta.value), c = ch.value;
-      if (c === 'email') { send.href = `mailto:${box.dataset.email}?subject=${encodeURIComponent(box.dataset.subject || 'Your request')}&body=${t}`; send.textContent = 'Open in email'; }
-      else if (c === 'line') { send.href = `https://line.me/R/share?text=${t}`; send.textContent = 'Open in LINE'; }
-      else if (c === 'telegram') { send.href = `https://t.me/share/url?url=&text=${t}`; send.textContent = 'Open in Telegram'; }
-      else { send.href = `https://wa.me/${box.dataset.phone}?text=${t}`; send.textContent = 'Open in WhatsApp'; }
+      if (c === 'email') { send.href = `mailto:${box.dataset.email}?subject=${encodeURIComponent(box.dataset.subject || UT('Your request'))}&body=${t}`; send.textContent = UT('Open in email'); }
+      else if (c === 'line') { send.href = `https://line.me/R/share?text=${t}`; send.textContent = UT('Open in LINE'); }
+      else if (c === 'telegram') { send.href = `https://t.me/share/url?url=&text=${t}`; send.textContent = UT('Open in Telegram'); }
+      else { send.href = `https://wa.me/${box.dataset.phone}?text=${t}`; send.textContent = UT('Open in WhatsApp'); }
     };
     go.addEventListener('click', async () => {
-      go.disabled = true; go.textContent = 'Writing…'; msg.hidden = true;
+      go.disabled = true; go.textContent = UT('Writing…'); msg.hidden = true;
       try {
         const r = await fetch('/admin/ai/lead-reply', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ lead_id: Number(box.dataset.lead), channel: ch.value, tone: $('[data-ai-tone]', box).value }) });
         if (r.status === 404) { box.hidden = true; return; }
         const j = await r.json();
-        if (!j.ok) throw new Error(j.error || 'AI error');
+        if (!j.ok) throw new Error(j.error || UT('AI error'));
         ta.value = (j.subject ? j.subject + '\n\n' : '') + j.text; box.dataset.subject = j.subject || '';
         ta.hidden = false; acts.hidden = false; link();
-        if (j.suggested && j.suggested.length) { msg.hidden = false; msg.textContent = 'Suggested listings: ' + j.suggested.map(x => x.ref).join(', '); }
+        if (j.suggested && j.suggested.length) { msg.hidden = false; msg.textContent = UT('Suggested listings: {}', j.suggested.map(x => x.ref).join(', ')); }
       } catch (e) { msg.hidden = false; msg.textContent = e.message; }
-      go.disabled = false; go.textContent = 'Write again';
+      go.disabled = false; go.textContent = UT('Write again');
     });
     ta.addEventListener('input', link); ch.addEventListener('change', () => { if (!ta.hidden) link(); });
-    $('[data-ai-copy]', box).addEventListener('click', () => navigator.clipboard.writeText(ta.value).then(() => toast('Copied')));
+    $('[data-ai-copy]', box).addEventListener('click', () => navigator.clipboard.writeText(ta.value).then(() => toast(UT('Copied'))));
   }
   $$('[data-ai-reply]').forEach(wireAi);
 
@@ -63,7 +63,7 @@
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-copy]'); if (!b) return;
     const src = b.parentElement.querySelector('[data-copy-src]');
-    navigator.clipboard.writeText(src.value || src.textContent.trim()).then(() => toast('Copied'));
+    navigator.clipboard.writeText(src.value || src.textContent.trim()).then(() => toast(UT('Copied')));
   });
 
   // ---- board ----
@@ -95,8 +95,8 @@
       // Lost needs a reason, Won asks for the deal value: open the card instead of saving blindly
       if (st === 'lost' || st === 'won') { open(card, st); return; }
       const from = card.parentElement; col.insertBefore(card, $('.lcard', col)); recount();
-      try { await post('/admin/leads/' + card.dataset.lead, { status: st }); toast('Moved to ' + $('.col-h b', col).textContent.trim()); }
-      catch { from.appendChild(card); recount(); toast('Could not save, check the connection'); }
+      try { await post('/admin/leads/' + card.dataset.lead, { status: st }); toast(UT('Moved to {}', $('.col-h b', col).textContent.trim())); }
+      catch { from.appendChild(card); recount(); toast(UT('Could not save, check the connection')); }
     });
   });
   board.addEventListener('click', e => {
@@ -116,7 +116,7 @@
   const kindSync = row => {
     const email = row.querySelector('[data-seq-kind]').value === 'email';
     row.querySelector('textarea').hidden = !email;
-    row.querySelector('[name=title]').placeholder = email ? 'Email subject' : 'What to do';
+    row.querySelector('[name=title]').placeholder = email ? UT('Email subject') : UT('What to do');
   };
   f.addEventListener('change', e => { if (e.target.matches('[data-seq-kind]')) kindSync(e.target.closest('.seq-row')); });
   f.addEventListener('click', e => {

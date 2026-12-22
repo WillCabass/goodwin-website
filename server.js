@@ -34,6 +34,8 @@ app.get('/healthz', (req, res) => {
 });
 redirects.seedOnce();
 redirects.thaiOnce(); // old realgoodwin.com Thai URLs → /th/ pages
+redirects.articlesOnce(); // old blog articles → guide / areas / search instead of the home page
+require('./src/content/areas-th').fillOnce(); // Thai texts of the shipped district pages
 require('./src/lib/listing-extras'); // price history trigger + verified column, before anything writes listings
 require('./src/lib/names').normalizeOnce(DB); // project / developer / title spelling, once per site
 app.use(require('./src/lib/crm-host').middleware); // CRM on its own sub-domain (CRM_HOST)

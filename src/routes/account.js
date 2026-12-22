@@ -7,6 +7,8 @@ const { db } = require('../db');
 const BA = require('../lib/buyer-account');
 const { search, BASE, COLS } = require('../lib/search');
 const SEO = require('../lib/seo');
+const { tr } = require('../i18n');
+const { pageMeta } = require('../content/page-meta');
 
 const router = express.Router();
 const back = v => (v && /^\/[a-z0-9/_-]*$/i.test(v) ? v : '/account');
@@ -19,7 +21,7 @@ router.get('/account', (req, res, next) => {
   let data = null;
   if (b) { const o = BA.overview(b); data = { favs: cards(o.favs), viewed: cards(o.viewed.filter(id => !o.favs.includes(id))).slice(0, 8), alerts: o.alerts }; }
   res.render('v2/account', {
-    title: R ? 'Личный кабинет' : 'My account', robots: 'noindex, follow',
+    title: tr(res.locals.lang, 'My account', 'Личный кабинет', 'บัญชีของฉัน'), robots: 'noindex, follow',
     b, data, methods: BA.methods(res.locals.settings), error: req.query.error || null, sent: req.query.sent || null,
   });
 });
@@ -63,7 +65,7 @@ function agentsList() {
 }
 router.get('/agents', (req, res) => {
   const R = res.locals.lang === 'ru';
-  res.render('v2/agents', { title: R ? 'Наши агенты' : 'Our agents', metaDescription: R ? 'Агенты по недвижимости в Паттайе: языки, контакты и объекты каждого агента.' : 'Real estate agents in Pattaya: languages, contacts and listings of every agent.', agents: agentsList() });
+  res.render('v2/agents', { title: tr(res.locals.lang, 'Our agents', 'Наши агенты', 'เอเจนต์ของเรา'), metaDescription: pageMeta(res, 'agents'), agents: agentsList() });
 });
 router.get('/agents/:code', (req, res, next) => {
   const a = db.prepare(`SELECT ${AGENT_COLS} FROM users u WHERE ref_code=? AND active=1 AND COALESCE(public_profile,1)=1 AND role<>'admin'`).get(String(req.params.code).toLowerCase());
@@ -72,15 +74,15 @@ router.get('/agents/:code', (req, res, next) => {
   const listings = search({ agent: a.id, per: 24, featuredFirst: true });
   const done = db.prepare(`SELECT COUNT(*) n FROM listings WHERE agent_id=? AND status IN ('sold','rented')`).get(a.id).n;
   const { baseUrl, u, t } = res.locals;
-  const ld = [SEO.breadcrumbs([[t.home, u('/')], [R ? 'Агенты' : 'Agents', u('/agents')], [a.name]], baseUrl), {
+  const ld = [SEO.breadcrumbs([[t.home, u('/')], [tr(res.locals.lang, 'Agents', 'Агенты', 'เอเจนต์'), u('/agents')], [a.name]], baseUrl), {
     '@context': 'https://schema.org', '@type': 'RealEstateAgent', name: a.name, url: baseUrl + u('/agents/' + a.ref_code),
     image: a.photo ? (s => /^https?:/.test(s) ? s : baseUrl + s)(res.locals.img(a.photo)) : undefined, telephone: a.phone || undefined,
     knowsLanguage: a.languages ? a.languages.split(/[\s·,/]+/).filter(Boolean) : undefined,
     worksFor: { '@id': baseUrl + '/#org' },
   }];
   res.render('v2/agent', {
-    title: R ? `${a.name}, агент по недвижимости в Паттайе` : `${a.name}, real estate agent in Pattaya`,
-    metaDescription: ((a['bio_' + res.locals.lang] || a.bio_en)) ? SEO.plain((a['bio_' + res.locals.lang] || a.bio_en), 155) : (R ? `${a.name}: объекты, языки и контакты. Напишите агенту напрямую в WhatsApp или LINE.` : `${a.name}: listings, languages and contacts. Message the agent directly on WhatsApp or LINE.`),
+    title: tr(res.locals.lang, `${a.name}, real estate agent in Pattaya`, `${a.name}, агент по недвижимости в Паттайе`, `${a.name} เอเจนต์อสังหาริมทรัพย์ในพัทยา`),
+    metaDescription: ((a['bio_' + res.locals.lang] || a.bio_en)) ? SEO.plain((a['bio_' + res.locals.lang] || a.bio_en), 155) : tr(res.locals.lang, `${a.name}: listings, languages and contacts. Message the agent directly on WhatsApp or LINE.`, `${a.name}: объекты, языки и контакты. Напишите агенту напрямую в WhatsApp или LINE.`, `${a.name}: รายการทรัพย์สิน ภาษา และช่องทางติดต่อ ทักเอเจนต์ได้โดยตรงผ่าน WhatsApp หรือ LINE`),
     a, listings, done, ld,
   });
 });

@@ -92,6 +92,7 @@
       out(m, 'monthly', fmt(pay, cur)); out(m, 'loan', fmt(loan, cur)); out(m, 'interest', fmt(Math.max(0, interest), cur));
       out(m, 'summary', LANG === 'ru'
         ? `Первый взнос ${fmt(price - loan, cur)}, затем ${n} платежей по ${fmt(pay, cur)}. Всего: ${fmt(price - loan + pay * n, cur)}.`
+        : LANG === 'th' ? `เงินดาวน์ ${fmt(price - loan, cur)} จากนั้นผ่อน ${n} งวด งวดละ ${fmt(pay, cur)} รวมทั้งหมด ${fmt(price - loan + pay * n, cur)}`
         : `Down payment ${fmt(price - loan, cur)}, then ${n} payments of ${fmt(pay, cur)}. Total: ${fmt(price - loan + pay * n, cur)}.`);
     };
     range.addEventListener('input', () => { down.value = range.value; run(); });
@@ -114,7 +115,7 @@
       out(y, 'gross', price ? (grossYear / price * 100).toFixed(1) + '%' : '—');
       out(y, 'net', price ? (net / price * 100).toFixed(1) + '%' : '—');
       out(y, 'income', fmt(net));
-      out(y, 'payback', net > 0 ? (price / net).toFixed(1) + (LANG === 'ru' ? ' лет' : ' years') : '—');
+      out(y, 'payback', net > 0 ? (price / net).toFixed(1) + (({ ru: ' лет', th: ' ปี' })[LANG] || ' years') : '—');
     };
     y.addEventListener('change', e => {
       if (e.target.dataset.y === 'mode') { const mg = $('[data-y=mgmt]', y); mg.value = mode() === 'short' ? 25 : 10; const oc = $('[data-y=occ]', y); oc.value = mode() === 'short' ? 60 : 85; }

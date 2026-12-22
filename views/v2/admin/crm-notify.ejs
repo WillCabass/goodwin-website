@@ -127,10 +127,10 @@
     if (!r.ok) { if (win) win.close(); alert(r.message); return; }
     if (win) win.location = r.url; else location.href = r.url;
     wait.hidden = false; wait.querySelector('[data-tg-open]').href = r.url;
-    wait.querySelector('[data-msg]').innerHTML = btn.dataset.tgConnect === 'group' ? 'Waiting for Telegram… Choose the group and confirm adding the bot.' : 'Waiting for Telegram… Press <b>Start</b> in the bot.';
+    wait.querySelector('[data-msg]').innerHTML = btn.dataset.tgConnect === 'group' ? UT('Waiting for Telegram… Choose the group and confirm adding the bot.') : UT('Waiting for Telegram… Press <b>Start</b> in the bot.');
     clearInterval(timer); let n = 0;
     timer = setInterval(async () => {
-      if (++n > 60) { clearInterval(timer); wait.querySelector('[data-msg]').textContent = 'Nothing yet. Press the button again when you are ready.'; return; }
+      if (++n > 60) { clearInterval(timer); wait.querySelector('[data-msg]').textContent = UT('Nothing yet. Press the button again when you are ready.'); return; }
       const p = await post('/admin/crm/telegram/poll').catch(() => null);
       if (p && p.ok && p.count > count) { clearInterval(timer); location.href = '/admin/crm/notifications?added=' + (p.just || '') + '#list'; }
     }, 3000);
