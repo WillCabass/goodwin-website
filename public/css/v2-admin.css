@@ -666,3 +666,13 @@ details.howto>ol{margin:0;padding:4px 16px 14px 36px}
 .tb .tb-crm{background:var(--card);color:var(--ink);border:1px solid var(--line)}
 .tb .tb-crm:hover{border-color:var(--ink)}
 .crm-tabs .crm-app-link{margin-left:auto;color:var(--acc);font-weight:600}
+/* big "CRM App" button above the CRM tabs */
+.crm-app-big{display:flex;align-items:center;gap:16px;margin:0 0 16px;padding:18px 22px;border-radius:14px;background:var(--acc);color:#fff;text-decoration:none;box-shadow:0 6px 20px rgba(0,0,0,.12);transition:transform .15s,box-shadow .15s}
+.crm-app-big:hover{transform:translateY(-1px);box-shadow:0 10px 26px rgba(0,0,0,.18)}
+.crm-app-big .cab-i{display:grid;place-items:center;width:48px;height:48px;border-radius:12px;background:rgba(255,255,255,.18);flex:none}
+.crm-app-big .cab-i svg{width:26px;height:26px}
+.crm-app-big .cab-t{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.crm-app-big b{font-size:22px;line-height:1.1}
+.crm-app-big small{opacity:.85;font-size:13px}
+.crm-app-big .cab-go{font-weight:700;font-size:16px;padding:10px 18px;border-radius:10px;background:#fff;color:var(--acc);white-space:nowrap}
+@media (max-width:640px){.crm-app-big{padding:14px}.crm-app-big small{display:none}.crm-app-big b{font-size:19px}}
