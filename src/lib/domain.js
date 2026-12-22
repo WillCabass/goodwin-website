@@ -16,7 +16,7 @@ function middleware(req, res, next) {
   const local = /^(localhost|127\.|0\.0\.0\.0|\[::1\])/.test(host);
   const proto = String(req.get('x-forwarded-proto') || req.protocol).split(',')[0].trim();
   const main = mainHost();
-  if (!local && s.seo_main_host === '1' && main && host && host !== main) return res.redirect(301, `https://${main}${req.originalUrl}`);
+  if (!local && s.seo_main_host === '1' && main && host && host !== main && !require('./crm-host').is(host)) return res.redirect(301, `https://${main}${req.originalUrl}`);
   if (!local && s.seo_force_https === '1' && proto === 'http') return res.redirect(301, `https://${host}${req.originalUrl}`);
   if (!local && s.seo_hsts === '1' && proto === 'https') res.set('Strict-Transport-Security', 'max-age=31536000');
   next();

@@ -35,6 +35,7 @@ app.get('/healthz', (req, res) => {
 redirects.seedOnce();
 redirects.thaiOnce(); // old realgoodwin.com Thai URLs → /th/ pages
 require('./src/lib/listing-extras'); // price history trigger + verified column, before anything writes listings
+app.use(require('./src/lib/crm-host').middleware); // CRM on its own sub-domain (CRM_HOST)
 app.use(require('./src/lib/domain').middleware); // Admin → SEO → Domain & SSL: main host, https, HSTS
 app.use(redirects.middleware); // Admin → SEO → Redirects, plus trailing-slash cleanup
 app.use('/api/alerts', require('./src/routes/alerts-api')); // saved searches + Telegram/LINE webhooks (own body parsers)

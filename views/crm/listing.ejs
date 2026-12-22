@@ -8,7 +8,7 @@
       <div class="facts"><span><b><%= A.labelOf(A.PROP_TYPES, l.type) || l.type %></b></span><span><b><%= l.bedrooms || 'Studio' %></b> <span>bedrooms</span></span><span><b><%= l.bathrooms || '—' %></b> <span>bathrooms</span></span><% if (l.area_sqm) { %><span><b><%= Math.round(l.area_sqm) %></b> m²</span><% } %><% if (l.area) { %><span><b><%= l.area %></b></span><% } %><% if (l.floor) { %><span><span>Floor</span> <b><%= l.floor %></b></span><% } %></div>
       <div class="lp-acts">
         <a class="b sm" href="/property/<%= l.slug %>" target="_blank" rel="noopener"><%- icon('external') %><span>Open on the site</span></a>
-        <% if (canEdit) { %><a class="b sm" href="/admin/listings/<%= l.id %>"><%- icon('edit') %><span>Edit in the site admin</span></a><% } %>
+        <% if (canEdit) { %><a class="b sm" href="<%= locals.adminBase || "" %>/admin/listings/<%= l.id %>"><%- icon('edit') %><span>Edit in the site admin</span></a><% } %>
         <button type="button" class="b sm" data-copy="<%= base %>/property/<%= l.slug %>"><%- icon('copy') %><span>Copy link</span></button>
       </div>
       <% if (canEdit && (l.owner_name || l.owner_phone || l.internal_note)) { %>
