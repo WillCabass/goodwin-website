@@ -6,17 +6,23 @@
 // downloaded again from the same URL, cleaned (src/lib/watermark.js) and replaced; covers of listings on the site go first.
 // If the old CDN does not answer, the existing copy stays.
 //
-//   npm run photos:localize [-- --concurrency 2] [--limit 100]
+//   npm run photos:localize [-- --concurrency 1] [--limit 100]
 const fs = require('fs');
 const path = require('path');
 const { db, DATA_DIR } = require('./db');
 require('./lib/rg-sync').ensureSchema(); // listing_photos.source_url keeps the original URL for the daily sync
 
 // one copy at a time (the daily sync starts this script after adding photos)
+// The lock lives on the persistent disk, so after a deploy it can name a process of the old container. That number is
+// often taken by something else by then (even by a thread of the web server), so check what the process really is.
 const LOCK = path.join(DATA_DIR, 'localize-photos.lock');
+function isCopy(pid) {
+  if (fs.existsSync('/proc/self/cmdline')) return fs.readFileSync(`/proc/${pid}/cmdline`, 'utf8').includes('localize-photos');
+  process.kill(pid, 0); return true; // no /proc (macOS, Windows): it is at least alive
+}
 try {
   const pid = Number(fs.readFileSync(LOCK, 'utf8'));
-  if (pid && pid !== process.pid) { process.kill(pid, 0); console.log(`photos:localize: already running (pid ${pid})`); process.exit(0); }
+  if (pid && pid !== process.pid && isCopy(pid)) { console.log(`photos:localize: already running (pid ${pid})`); process.exit(0); }
 } catch { /* no lock or stale lock */ }
 fs.writeFileSync(LOCK, String(process.pid));
 process.on('exit', () => { try { if (Number(fs.readFileSync(LOCK, 'utf8')) === process.pid) fs.unlinkSync(LOCK); } catch {} });
@@ -24,7 +30,12 @@ const { processImage, removeImage } = require('./lib/images');
 
 const args = process.argv.slice(2);
 const opt = (name, def) => { const i = args.indexOf('--' + name); return i >= 0 ? args[i + 1] : def; };
-const CONC = Number(opt('concurrency', 2));
+const CONC = Number(opt('concurrency', 1));
+// It shares a small server (512 MB) with the site: one photo at a time takes about 180 MB, two with the default
+// settings of sharp took over 400. Start it with MALLOC_ARENA_MAX=2 as well (entrypoint.sh, rg-sync.js).
+const sharp = require('sharp');
+sharp.concurrency(1);
+sharp.cache(false);
 const LIMIT = Number(opt('limit', 0)) || -1;
 
 async function fetchBuf(url, tries = 3) {
@@ -41,7 +52,8 @@ async function fetchBuf(url, tries = 3) {
 }
 
 const pending = (skip) => [
-  ...db.prepare(`SELECT 'listing' AS kind, id, file AS url FROM listing_photos WHERE file LIKE 'http%' ORDER BY listing_id, sort LIMIT ?`).all(LIMIT),
+  ...db.prepare(`SELECT 'listing' AS kind, p.id, p.file AS url FROM listing_photos p JOIN listings l ON l.id=p.listing_id
+    WHERE p.file LIKE 'http%' ORDER BY l.status NOT IN ('published','reserved'), p.sort > 0, p.sort > 4, p.id LIMIT ?`).all(LIMIT),
   ...db.prepare(`SELECT 'project' AS kind, id, cover AS url FROM projects WHERE cover LIKE 'http%' LIMIT ?`).all(LIMIT),
 ].filter(t => !skip.has(t.kind + t.id));
 const CDN = 'https://sites-img.nestopa.com/%';
