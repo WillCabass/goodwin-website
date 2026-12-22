@@ -258,3 +258,47 @@ test('tags from site listings: set from the enquiry and linked listings, follow 
   await c.post('/crm/tags', { form: { delete: String(area) } });
   assert.ok(d.prepare('SELECT id FROM crm_tags WHERE id=?').get(area), 'listing tags cannot be deleted');
 });
+
+test('CRM sub-domain: crm.* opens the CRM, sends the rest of the site to the main host', async () => {
+  const http = require('http');
+  const u = new URL(srv.base);
+  const get = (p, host) => new Promise((ok, no) => http.get({ host: u.hostname, port: u.port, path: p, headers: { host } }, r => { r.resume(); ok(r); }).on('error', no));
+  const prev = process.env.BASE_URL;
+  // the test server has no BASE_URL: the CRM host still serves the CRM and sign-in
+  let r = await get('/', 'crm.example.test');
+  assert.equal(r.statusCode, 302);
+  assert.equal(r.headers.location, '/crm');
+  r = await get('/crm', 'crm.example.test');
+  assert.equal(r.statusCode, 302);
+  assert.equal(r.headers.location, '/admin/login');
+  assert.equal((await get('/admin/login', 'crm.example.test')).statusCode, 200);
+  assert.match(String((await get('/robots.txt', 'crm.example.test')).headers['x-robots-tag']), /noindex/);
+  void prev;
+});
+
+test('CRM sub-domain redirects (CRM_HOST + BASE_URL)', () => {
+  const saved = { b: process.env.BASE_URL, c: process.env.CRM_HOST };
+  process.env.BASE_URL = 'https://listings.example.com'; process.env.CRM_HOST = 'crm.example.com';
+  const H = require('../src/lib/crm-host');
+  const run = (host, path, method = 'GET') => {
+    const out = {}; const req = { method, path: path.split('?')[0], originalUrl: path, get: () => host };
+    const res = { locals: {}, set() {}, type() { return this; }, send(b) { out.body = b; }, redirect(a, b) { out.to = b || a; } };
+    H.middleware(req, res, () => { out.next = true; });
+    return { ...out, locals: res.locals };
+  };
+  try {
+    assert.equal(run('listings.example.com', '/crm/tasks').to, 'https://crm.example.com/crm/tasks', 'main host sends /crm to the CRM host');
+    assert.ok(run('listings.example.com', '/crm/leads/1/note', 'POST').next, 'posts are not redirected');
+    assert.ok(run('listings.example.com', '/admin').next);
+    assert.equal(run('crm.example.com', '/admin/listings').to, 'https://listings.example.com/admin/listings', 'admin pages open on the main host');
+    assert.equal(run('crm.example.com', '/property/x').to, 'https://listings.example.com/property/x');
+    const c = run('crm.example.com', '/crm/tasks');
+    assert.ok(c.next);
+    assert.equal(c.locals.adminBase, 'https://listings.example.com', 'back button goes to the main admin');
+    assert.ok(run('crm.example.com', '/css/crm-app.css').next);
+    assert.ok(run('crm.example.com', '/admin/login/2fa').next);
+  } finally {
+    process.env.BASE_URL = saved.b ?? ''; process.env.CRM_HOST = saved.c ?? '';
+    if (saved.b === undefined) delete process.env.BASE_URL; if (saved.c === undefined) delete process.env.CRM_HOST;
+  }
+});

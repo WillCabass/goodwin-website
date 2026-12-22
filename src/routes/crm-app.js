@@ -3,7 +3,7 @@
 // "Back to website admin" button. Data helpers: src/lib/crm-app.js. Interface strings are English and are
 // translated by src/lib/ui-i18n.js (RU / TH dictionaries in src/locales/*.json).
 const express = require('express');
-const { db, getSettings } = require('../db');
+const { db, getSettings, setSetting } = require('../db');
 const crm = require('../lib/crm');
 const T = require('../lib/crm-tasks');
 const A = require('../lib/crm-app');
@@ -165,12 +165,16 @@ router.post('/channels', needSettings, (req, res) => {
   flash(req, 'Saved');
   res.redirect('/crm/channels#' + (String(req.body.back || '').replace(/[^a-z]/g, '') || ''));
 });
+router.post('/channels/autoreply', needSettings, (req, res) => {
+  for (const k of ['inbox_on', 'inbox_autoreply_en', 'inbox_autoreply_ru']) if (req.body[k] !== undefined) setSetting(k, String(req.body[k]).slice(0, 500));
+  flash(req, 'Saved');
+  res.redirect('/crm/channels#inbox');
+});
 router.post('/channels/check/:ch', needSettings, async (req, res) => {
   try { const who = await Ch.check(req.params.ch); flash(req, `✅ Connected: ${who}`); } catch (e) { flash(req, 'Error: ' + e.message); }
   res.redirect('/crm/channels#' + req.params.ch.replace(/[^a-z]/g, ''));
 });
 router.post('/channels/telegram', needSettings, async (req, res) => {
-  const { setSetting } = require('../db');
   const tok = String((req.body || {}).token || '').trim();
   if (tok) setSetting('alerts_tg_token', tok.slice(0, 200));
   try { const u = await require('../lib/alerts').connectTelegram(res.locals.baseUrl); flash(req, `✅ Telegram bot @${u} connected`); } catch (e) { flash(req, 'Telegram error: ' + e.message); }

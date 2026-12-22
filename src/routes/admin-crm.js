@@ -62,11 +62,6 @@ router.post('/crm/inbox/reply', leadsScope, async (req, res) => {
   try { await Inbox.reply(channel, String(peer), text, req.me); } catch (e) { flash(req, 'Not sent: ' + e.message); }
   res.redirect(back);
 });
-router.post('/crm/inbox/settings', crmOnly, (req, res) => {
-  for (const k of ['inbox_on', 'inbox_autoreply_en', 'inbox_autoreply_ru']) if (req.body[k] !== undefined) setSetting(k, String(req.body[k]).slice(0, 500));
-  flash(req, 'Saved');
-  res.redirect('/crm/channels#inbox');
-});
 
 // ---------- Tasks & follow-up plans (src/lib/crm-tasks.js) ----------
 const T = require('../lib/crm-tasks');

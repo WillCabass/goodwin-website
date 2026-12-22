@@ -43,7 +43,7 @@ test('screens that moved to the CRM redirect with their filters', async () => {
   for (const [from, to] of [['/admin/crm/tasks?when=done', '/crm/tasks?when=done'], ['/admin/crm/inbox?c=telegram:5', '/crm/chats?c=telegram%3A5']]) {
     const r = await c.get(from); assert.equal(r.status, 302); assert.equal(r.headers.get('location'), to);
   }
-  const r = await c.post('/admin/crm/inbox/settings', { form: { inbox_on: '1', inbox_autoreply_en: 'Hello there' } });
+  const r = await c.post('/crm/channels/autoreply', { form: { inbox_on: '1', inbox_autoreply_en: 'Hello there' } });
   assert.equal(r.headers.get('location'), '/crm/channels#inbox');
   assert.match(await (await c.get('/crm/channels')).text(), /value="Hello there"/);
 });

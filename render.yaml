@@ -19,6 +19,8 @@ services:
         generateValue: true
       - key: ADMIN_PASSWORD
         sync: false
+      - key: CRM_HOST # CRM on its own sub-domain, e.g. crm.example.com (add it as a custom domain too); needs BASE_URL
+        sync: false
       - key: NOINDEX
         value: "1"
       - key: IMPORT_ON_EMPTY

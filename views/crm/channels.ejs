@@ -99,7 +99,7 @@
 
 <section class="card chc" id="inbox">
   <div class="chc-h"><span class="chc-i"><%- icon('chat') %></span><div><h3>Automatic reply</h3><span class="muted small">The first message in Telegram and LINE gets this answer at once</span></div></div>
-  <form method="post" action="/admin/crm/inbox/settings">
+  <form method="post" action="/crm/channels/autoreply">
     <label>Save client messages from the bots<select name="inbox_on"><option value="1" <%= settings.inbox_on !== '0' ? 'selected' : '' %>>On</option><option value="0" <%= settings.inbox_on === '0' ? 'selected' : '' %>>Off</option></select></label>
     <label>Auto-reply to the first message (EN)<input name="inbox_autoreply_en" value="<%= settings.inbox_autoreply_en || '' %>" maxlength="500"></label>
     <label>Auto-reply (RU)<input name="inbox_autoreply_ru" value="<%= settings.inbox_autoreply_ru || '' %>" maxlength="500"></label>

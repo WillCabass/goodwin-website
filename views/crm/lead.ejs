@@ -102,7 +102,7 @@
     <% if (same.length) { %><section class="objs"><h3>Other requests from this client</h3>
       <% for (const s of same) { %><a class="same" href="/crm/leads/<%= s.id %>"><span class="stg" style="--sc:<%= A.STAGE_COLOR[s.status] %>"><%= SL(s.status) %></span><span><%= fmtDate(s.created_at, 'date') %></span><%= s.deal_value ? ' · ' + baht(s.deal_value) : '' %></a><% } %>
     </section><% } %>
-    <a class="lnk small open-admin" href="/admin/leads/<%= l.id %>"><%- icon('external') %><span>Deal paperwork, viewing, AI reply and sync — open in the site admin</span></a>
+    <a class="lnk small open-admin" href="<%= locals.adminBase || "" %>/admin/leads/<%= l.id %>"><%- icon('external') %><span>Deal paperwork, viewing, AI reply and sync — open in the site admin</span></a>
   </section>
 
   <section class="lc-feed">

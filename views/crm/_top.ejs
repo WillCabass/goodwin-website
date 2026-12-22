@@ -11,8 +11,8 @@
     <% for (const [k, href, ic, label, n, cls] of NAV) { %><a href="<%= href %>" class="<%= section === k ? 'on' : '' %>"><%- icon(ic) %><span class="t"><%= label %></span><% if (n) { %><i class="cnt <%= cls %>"><%= n %></i><% } %></a><% } %>
   </nav>
   <div class="cs-end">
-    <a href="<%= canSettings ? '/admin/crm/integrations' : '/admin/crm/telegram' %>" class="<%= ['tags', 'channels'].includes(section) ? 'on' : '' %>" title="CRM settings: integrations, channels, Telegram alerts, tags"><%- icon('settings') %><span class="t">Settings</span></a>
-    <a class="cs-back" href="/admin" title="Back to website admin"><%- icon('left') %><span class="t">Admin</span></a>
+    <a href="<%= locals.adminBase || "" %>/admin/crm/<%= canSettings ? 'integrations' : 'telegram' %>" class="<%= ['tags', 'channels'].includes(section) ? 'on' : '' %>" title="CRM settings: integrations, channels, Telegram alerts, tags"><%- icon('settings') %><span class="t">Settings</span></a>
+    <a class="cs-back" href="<%= locals.adminBase || "" %>/admin" title="Back to website admin"><%- icon('left') %><span class="t">Admin</span></a>
   </div>
 </aside>
 <header class="ch">
@@ -28,13 +28,13 @@
       <div class="me-h"><b><%= me.name %></b><span><%= roleName %></span></div>
       <form class="me-row" method="post" action="/admin/lang"><input type="hidden" name="back" value="<%= locals.path && /^\/crm/.test(path) ? path : '/crm' %>"><span>Language</span><span class="seg"><% for (const l of (locals.ADMIN_LANGS || ['en'])) { %><button name="lang" value="<%= l %>" class="<%= locals.uiLang === l ? 'on' : '' %>" translate="no"><%= l.toUpperCase() %></button><% } %></span></form>
       <div class="me-row"><span>Theme</span><span class="seg" data-theme-seg><button type="button" data-v="light">Light</button><button type="button" data-v="dark">Dark</button></span></div>
-      <% for (const i of ((adminNav.menu(perms).groups.find(g => g.key === 'leads') || {}).items || []).slice(1)) { %><a href="<%= i.href %>"><%- icon({ reports: 'trend', buyers: 'users', crmset: 'settings' }[i.key]) %> <span><%= i.label %></span></a><% } %>
-      <a href="/admin/security"><%- icon('shield') %> Security</a>
+      <% for (const i of ((adminNav.menu(perms).groups.find(g => g.key === 'leads') || {}).items || []).slice(1)) { %><a href="<%= locals.adminBase || "" %><%= i.href %>"><%- icon({ reports: 'trend', buyers: 'users', crmset: 'settings' }[i.key]) %> <span><%= i.label %></span></a><% } %>
+      <a href="<%= locals.adminBase || "" %>/admin/security"><%- icon('shield') %> Security</a>
       <form method="post" action="/admin/logout"><button><%- icon('logout') %> Sign out</button></form>
     </div>
   </div>
-  <a class="back-admin" href="/admin" data-back-admin><%- icon('left') %><span>Back to website admin</span></a>
+  <a class="back-admin" href="<%= locals.adminBase || "" %>/admin" data-back-admin><%- icon('left') %><span>Back to website admin</span></a>
 </header>
-<a class="back-admin back-admin-m" href="/admin"><%- icon('left') %><span>Back to website admin</span></a>
+<a class="back-admin back-admin-m" href="<%= locals.adminBase || "" %>/admin"><%- icon('left') %><span>Back to website admin</span></a>
 <main class="cm <%= locals.mainCls || '' %>">
-<% if (['tags', 'channels'].includes(section)) { %><nav class="ctabs" aria-label="CRM settings"><% for (const [k, href, lbl] of adminNav.crmTabs(perms, section)) { %><a href="<%= href %>" class="<%= section === k ? 'on' : '' %>"><%= lbl %></a><% } %></nav><% } %>
+<% if (['tags', 'channels'].includes(section)) { %><nav class="ctabs" aria-label="CRM settings"><% for (const [k, href, lbl] of adminNav.crmTabs(perms, section)) { %><a href="<%= (href.startsWith('/admin') && locals.adminBase || '') + href %>" class="<%= section === k ? 'on' : '' %>"><%= lbl %></a><% } %></nav><% } %>
