@@ -44,7 +44,7 @@ html[data-theme=dark] .tb .brand img{filter:invert(1) hue-rotate(180deg)}
 .tb nav a{flex:1;justify-content:center;padding:0}
 .tb nav a.on:after{top:-1px;bottom:auto;left:30%;right:30%}
 .tb nav a .badge{position:absolute;top:10px;left:52%}
-.tb-r .btn.acc .t,.tb-r [data-theme-toggle]{display:none}
+.tb-r .btn.acc .t,.tb-r .tb-site .t,.tb-r [data-theme-toggle]{display:none}.tb-r .tb-site{padding:0 10px}
 .tb{padding:0 12px;gap:8px}.tb .brand{min-width:0;flex:none}.tb-r{gap:2px;min-width:0}
 .kbd{width:38px;padding:0;justify-content:center}.kbd kbd{display:none}
 .tb-r a.icb[target=_blank]{display:none}.me{padding-left:4px;margin-left:2px;gap:4px}
