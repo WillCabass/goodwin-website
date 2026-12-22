@@ -34,7 +34,10 @@ function fontsHead(lang) {
   if (!facesCss) {
     facesCss = ROBOTO.map(([sub, range]) => {
       return `@font-face{font-family:'Roboto';font-style:normal;font-weight:400 700;font-display:swap;src:url(${asset('/fonts/roboto-' + sub + '.woff2')}) format('woff2');unicode-range:${range}}`;
-    }).join('');
+    }).join('') +
+      // Arial tuned to Roboto's metrics, used until the web font arrives: text wraps the same
+      // before and after the swap, so the page doesn't jump on slow phones (CLS).
+      "@font-face{font-family:'Roboto Fallback';src:local('Arial'),local('ArialMT'),local('Liberation Sans');size-adjust:100.3%;ascent-override:92.49%;descent-override:24.34%;line-gap-override:0%}";
   }
   const pre = lang === 'ru' ? ['latin', 'cyrillic'] : ['latin'];
   return pre.map(sub => `<link rel="preload" href="${asset('/fonts/roboto-' + sub + '.woff2')}" as="font" type="font/woff2" crossorigin>`).join('') + `<style>${facesCss}</style>`;
