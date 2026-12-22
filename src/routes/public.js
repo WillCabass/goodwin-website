@@ -14,9 +14,9 @@ function areasList() {
 
 // ---------- Home ----------
 router.get('/', (req, res) => {
-  const featured = search({ collection: 'featured', per: 8 }).rows;
+  const featured = search({ collection: 'featured', per: 8 }, { group: true }).rows;
   const hot = search({ collection: 'hot', per: 4 }).rows;
-  const latest = search({ per: 8 }).rows;
+  const latest = search({ per: 8 }, { group: true }).rows;
   const projects = db.prepare(`SELECT p.*, a.name_en AS area_name_en, a.name_ru AS area_name_ru, a.name_th AS area_name_th,
       (SELECT COUNT(*) FROM listings l WHERE l.project_id=p.id AND l.status='published') AS n
       FROM projects p LEFT JOIN areas a ON a.id=p.area_id ORDER BY p.featured DESC, p.id DESC LIMIT 4`).all();
@@ -39,7 +39,7 @@ function searchPage(req, res, deal, segs, extra = {}) {
   }
   Object.assign(f, extra.filter || {});
   f.featuredFirst = true;
-  const result = search(f);
+  const result = search(f, { group: true }); // similar units of one project share a card
   const area = seoArea ? db.prepare('SELECT * FROM areas WHERE slug=?').get(seoArea) : null;
   const t = res.locals.t, d = res.locals.d, lang = res.locals.lang;
 
@@ -113,7 +113,12 @@ router.get('/property/:slug', (req, res, next) => {
   const photos = db.prepare('SELECT * FROM listing_photos WHERE listing_id=? ORDER BY sort, id').all(l.id);
   const agent = l.agent_id ? db.prepare("SELECT id,name,phone,whatsapp,line_id,languages,photo,CASE WHEN ref_code<>'' AND public_profile=1 AND role<>'admin' THEN ref_code END AS profile FROM users WHERE id=?").get(l.agent_id) : null;
   const project = l.project_id ? db.prepare('SELECT * FROM projects WHERE id=?').get(l.project_id) : null;
-  const similar = search({ deal: l.deal === 'rent' ? 'rent' : 'sale', type: l.type, area: l.area_slug, per: 5 }).rows.filter(x => x.id !== l.id).slice(0, 4);
+  const gone = ['sold', 'rented'].includes(l.status); // closed: the page offers a similar unit instead of a viewing
+  const sameDeal = l.deal === 'rent' ? 'rent' : 'sale';
+  // closed listings: free units of the same project first
+  const inProject = gone && project ? search({ deal: sameDeal, project: project.slug, per: 4 }).rows : [];
+  const similar = [...inProject, ...search({ deal: sameDeal, type: l.type, area: l.area_slug, per: 9 }, { group: true }).rows]
+    .filter((x, i, a) => x.id !== l.id && a.findIndex(y => y.id === x.id) === i).slice(0, 4);
   const projectUnits = project ? db.prepare(`SELECT COUNT(*) n FROM listings WHERE project_id=? AND status='published'`).get(project.id).n : 0;
   const { lang, t, d, u, settings: S } = res.locals;
   const title = res.locals.loc(l, 'title');
@@ -141,7 +146,7 @@ router.get('/property/:slug', (req, res, next) => {
     ld: [SEO.breadcrumbs(crumbs, res.locals.baseUrl)],
     ogType: 'product',
     ogImage: `/media/og/listing/${l.id}${lang === 'ru' ? '-ru' : ''}.jpg`, // branded preview, src/lib/media.js
-    l, photos, agent, project, similar, projectUnits, amenities: json(l.amenities),
+    l, gone, inProject, photos, agent, project, similar, projectUnits, amenities: json(l.amenities),
     ...(LX => ({ history: LX.priceHistory(l), verifiedInfo: LX.verified(l, S), fair: LX.fairPrice(l, S), nearby: LX.nearby(l, S) }))(require('../lib/listing-extras')),
   });
 });
@@ -180,7 +185,7 @@ router.get('/projects', (req, res) => {
 router.get('/projects/:slug', (req, res, next) => {
   const p = db.prepare(`SELECT p.*, a.name_en AS area_name_en, a.name_ru AS area_name_ru, a.name_th AS area_name_th, a.slug AS area_slug FROM projects p LEFT JOIN areas a ON a.id=p.area_id WHERE p.slug=?`).get(req.params.slug);
   if (!p) return next();
-  const units = search({ project: p.slug, per: 60, sort: 'price_asc' });
+  const units = search({ project: p.slug, per: 200, sort: 'price_asc' });
   const { lang, t, u, settings: S, baseUrl } = res.locals;
   const areaName = p['area_name_' + lang] || p.area_name_en;
   const vars = { name: p.name, area: areaName || 'Pattaya', developer: p.developer || '', year: p.completion_year || '', units_for_sale: units.total,
@@ -222,6 +227,11 @@ router.get('/guide', (req, res) => {
   const c = PAGES.guide[res.locals.lang] || PAGES.guide.en;
   res.render('guide', { title: c.title, metaDescription: c.meta, c });
 });
-router.get('/privacy', (req, res) => res.render('privacy', { title: res.locals.t.privacy }));
+router.get('/privacy', (req, res) => {
+  const { lang, settings: S } = res.locals;
+  const own = S['privacy_body_' + lang] || (lang === 'en' ? '' : S.privacy_body_en); // Settings → Brand: the agency's own text
+  res.render('privacy', { title: res.locals.t.privacy, own: own && own.trim() ? own : '', c: require('../content/privacy').policy(lang, S),
+    metaDescription: tr(lang, `How ${S.company_name} collects, uses and protects personal data under the GDPR and the Thai PDPA.`, `Как ${S.company_name} собирает, использует и защищает персональные данные по GDPR и закону Таиланда PDPA.`, `${S.company_name} เก็บรวบรวม ใช้ และคุ้มครองข้อมูลส่วนบุคคลอย่างไร ตาม GDPR และ PDPA ของไทย`) });
+});
 
 module.exports = router;

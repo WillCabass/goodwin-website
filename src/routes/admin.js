@@ -330,7 +330,7 @@ router.post('/listings/save', upload.array('photos', 40), async (req, res) => {
     let sort = db.prepare('SELECT COALESCE(MAX(sort),0) m FROM listing_photos WHERE listing_id=?').get(listingId).m;
     for (const file of req.files) {
       try {
-        const fid = await processImage(file.buffer, 'l' + listingId);
+        const fid = await processImage(file.buffer, 'l' + listingId, { mark: true });
         db.prepare('INSERT INTO listing_photos (listing_id,file,sort) VALUES (?,?,?)').run(listingId, fid, ++sort);
       } catch (e) { console.error('image failed', e.message); }
     }

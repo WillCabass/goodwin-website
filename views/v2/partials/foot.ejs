@@ -74,7 +74,7 @@
 </footer>
 <%- include('../../partials/nrf', { nrfVariant: 'dark', nrfSource: 'goodwin-listings-site', nrfLines: ['© ' + new Date().getFullYear() + ' <b>' + esc(settings.company_name) + '</b>. ' + esc(t.all_rights), '<a href="' + u('/privacy') + '">' + esc(t.privacy) + '</a> <button type="button" class="ft-cc" data-cc-open hidden>' + (tr('Cookie settings', 'Настройки cookie', 'ตั้งค่าคุกกี้')) + '</button>'] }) %>
 
-<% const sheetLead = (typeof l !== 'undefined' && l && l.ref) ? { kind: 'enquiry', listingId: l.id, message: tr('I am interested in ', 'Интересует объект ', 'สนใจทรัพย์รหัส ') + l.ref } : { kind: 'enquiry' }; %>
+<% const sheetLead = (typeof l !== 'undefined' && l && l.ref) ? ['sold', 'rented'].includes(l.status) ? { kind: 'request', listingId: l.id, message: tr('I am looking for something similar to ', 'Ищу похожий объект на ', 'กำลังหาทรัพย์ที่คล้ายกับรหัส ') + l.ref } : { kind: 'enquiry', listingId: l.id, message: tr('I am interested in ', 'Интересует объект ', 'สนใจทรัพย์รหัส ') + l.ref } : { kind: 'enquiry' }; %>
 <div class="mbar">
   <button type="button" class="req" data-lsheet-open><%- icon('chat') %> <%= lang==='ru' ? 'Оставить заявку' : 'Send request' %></button>
   <a href="https://wa.me/<%= settings.whatsapp %>" target="_blank" rel="noopener" data-track="whatsapp" class="ic wa" aria-label="WhatsApp">WA</a>

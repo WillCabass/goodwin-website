@@ -1,4 +1,6 @@
 // Upload processing: every photo is stored as WebP in two sizes (lg 1600px, sm 640px).
+// opts.mark: put our small watermark in the corner (listing photos); opts.source: URL the photo came from —
+// photos of the old site first lose its big watermark (src/lib/watermark.js).
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
@@ -7,11 +9,17 @@ const sharp = require('sharp');
 const UPLOAD_DIR = process.env.UPLOAD_DIR || path.join(__dirname, '..', '..', 'uploads');
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 
-async function processImage(buffer, prefix = 'img') {
+async function processImage(buffer, prefix = 'img', opts = {}) {
   const id = `${prefix}-${Date.now().toString(36)}-${crypto.randomBytes(4).toString('hex')}`;
-  const img = sharp(buffer, { failOn: 'none' }).rotate();
-  await img.clone().resize({ width: 1600, height: 1200, fit: 'inside', withoutEnlargement: true }).webp({ quality: 80 }).toFile(path.join(UPLOAD_DIR, id + '-lg.webp'));
-  await img.clone().resize({ width: 640, height: 480, fit: 'cover' }).webp({ quality: 72 }).toFile(path.join(UPLOAD_DIR, id + '-sm.webp'));
+  const WM = require('./watermark');
+  let img = sharp(buffer, { failOn: 'none' }).rotate();
+  if (WM.isNestopa(opts.source)) {
+    const c = await WM.clean(buffer);
+    if (c.found) img = sharp(c.data, { raw: c.info });
+  }
+  const finish = async im => (opts.mark ? WM.stamp(im) : im);
+  await (await finish(img.clone().resize({ width: 1600, height: 1200, fit: 'inside', withoutEnlargement: true }))).webp({ quality: 80 }).toFile(path.join(UPLOAD_DIR, id + '-lg.webp'));
+  await (await finish(img.clone().resize({ width: 640, height: 480, fit: 'cover' }))).webp({ quality: 72 }).toFile(path.join(UPLOAD_DIR, id + '-sm.webp'));
   return id;
 }
 

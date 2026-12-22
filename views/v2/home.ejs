@@ -76,7 +76,7 @@
       <a class="pc r" href="<%= u('/projects/' + p.slug) %>">
         <div class="pc-img"><img src="<%= img(p.cover) %>" alt="<%= p.name %>" loading="lazy"><span class="bdg"><%= t['stage_' + p.stage] %><%= p.completion_year ? ' · ' + p.completion_year : '' %></span></div>
         <div class="pc-b"><h3><%= p.name %></h3><span class="muted small"><%- icon('pin') %> <%= (p['area_name_' + lang] || p.area_name_en) %></span>
-          <div class="pc-meta"><span><%= p.price_from ? t.from + ' ' : '' %><b><%= p.price_from ? money(p.price_from, {short:true}) : '' %></b></span><span class="muted"><%= p.n ? p.n + tr(' units', ' объектов', ' ยูนิต') : '' %></span></div></div>
+          <div class="pc-meta"><span><%= p.price_from ? t.from + ' ' : '' %><b><%= p.price_from ? money(p.price_from, {short:true}) : '' %></b></span><span class="muted"><%= p.n ? nUnits(lang, p.n) : '' %></span></div></div>
       </a>
       <% } %>
     </div>

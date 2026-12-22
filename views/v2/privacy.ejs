@@ -1,4 +1,11 @@
 <%- include('partials/head') %>
-<section class="phero"><span class="glow a"></span><div class="w"><div class="crumbs"><a href="<%= u('/') %>"><%= t.home %></a><%- icon('right') %><%= t.privacy %></div><h1 class="h1"><%= t.privacy %></h1></div></section>
-<section class="sec"><div class="w prose" style="max-width:820px"><p class="muted">Placeholder. Edit this text in views/privacy.ejs or move it to the CMS.</p></div></section>
-<%- include('partials/foot', { ctaBg: '#fff' }) %>
+<section class="phero"><span class="glow a"></span><div class="w"><div class="crumbs"><a href="<%= u('/') %>"><%= t.home %></a><%- icon('right') %><%= t.privacy %></div><h1 class="h1"><%= seo.h1 || t.privacy %></h1></div></section>
+<section class="sec"><div class="w prose" style="max-width:820px">
+<% if (own) { %><%- own %><% } else { %>
+  <p class="muted small"><%= tr('Last updated', 'Обновлено', 'ปรับปรุงล่าสุด') %>: <%= new Date(c.updated).toLocaleDateString({ ru: 'ru-RU', th: 'th-TH' }[lang] || 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) %></p>
+  <% for (const b of c.blocks) { if (b.h) { %><h2><%= b.h %></h2>
+  <% } else if (Array.isArray(b)) { %><ul><% for (const x of b) { %><li><%= x %></li><% } %></ul>
+  <% } else { %><p><%= b %></p>
+  <% } } } %>
+</div></section>
+<%- include('partials/foot', { ctaBg: '#fff', noCta: true }) %>

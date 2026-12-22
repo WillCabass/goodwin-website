@@ -44,6 +44,9 @@ CREATE TABLE IF NOT EXISTS sync_runs (
 );`);
   const cols = db.prepare('PRAGMA table_info(listing_photos)').all().map(c => c.name);
   if (!cols.includes('source_url')) db.exec('ALTER TABLE listing_photos ADD COLUMN source_url TEXT');
+  if (!cols.includes('wm')) db.exec('ALTER TABLE listing_photos ADD COLUMN wm INTEGER DEFAULT 0'); // 1 = old watermark removed, ours added
+  const pcols = db.prepare('PRAGMA table_info(projects)').all().map(c => c.name);
+  if (!pcols.includes('cover_wm')) db.exec('ALTER TABLE projects ADD COLUMN cover_wm INTEGER DEFAULT 0');
   db.exec(`UPDATE listing_photos SET source_url=file WHERE source_url IS NULL AND file LIKE 'https://sites-img.nestopa.com/%'`);
   // a run that was cut by a restart
   db.prepare(`UPDATE sync_runs SET status='error', error='Interrupted (server restarted)', finished_at=datetime('now') WHERE status='running' AND started_at < datetime('now','-2 hours')`).run();
@@ -64,7 +67,8 @@ function areaIds() {
 function ctxFor() {
   const areaId = areaIds();
   const proj = new Map(db.prepare(`SELECT source_id, local_id FROM import_items WHERE kind='project'`).all().map(r => [r.source_id, r.local_id]));
-  return { areaId, projectId: id => proj.get(id) || null, proj };
+  const nameOf = db.prepare('SELECT name FROM projects WHERE id=?').pluck();
+  return { areaId, projectId: id => proj.get(id) || null, projectName: id => nameOf.get(proj.get(id) || 0) || null, proj };
 }
 
 // Remember what was imported (called by the one-off importer, and once from the bundled snapshot
