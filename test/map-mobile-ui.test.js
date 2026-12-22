@@ -28,9 +28,10 @@ test('404 is a plain page with links to the catalogue, in each language', async 
   }
 });
 
-test('agents: initials without a photo, the photo after upload, initials again after removal', async () => {
+test('agents: demo portrait, uploaded photo, initials after removal', async () => {
   const c = new Client(srv.base), pub = new Client(srv.base);
-  assert.match(await html(pub, '/agents'), /class="avt"[^>]*>\s*<i[^>]*>[A-Z]{2}<\/i><\/span>/);
+  assert.match(await html(pub, '/agents'), /src="\/img\/agents\/demo-anna\.webp"/);
+  assert.equal((await pub.get('/img/agents/demo-anna.webp')).status, 200);
   await c.login();
   const id = (await html(c, '/admin/users')).match(/\?edit=(\d+)"[\s\S]*?$/) && (await html(c, '/admin/users')).split('Anna Petrova')[1].match(/\?edit=(\d+)/)[1];
   const save = async extra => {
@@ -48,7 +49,9 @@ test('agents: initials without a photo, the photo after upload, initials again a
   await save({ photo: new Blob(['not an image'], { type: 'image/jpeg' }) }); // bad file: the old photo stays
   assert.match(await html(pub, '/agents'), /alt="Anna Petrova"/);
   await save({ photo_remove: '1' });
-  assert.doesNotMatch(await html(pub, '/agents'), /<img[^>]+alt="Anna Petrova"/);
+  const after = await html(pub, '/agents');
+  assert.doesNotMatch(after, /<img[^>]+alt="Anna Petrova"/);
+  assert.match(after, /aria-label="Anna Petrova"><i[^>]*>AP<\/i><\/span>/);
 });
 
 test('home search: typed words and picked filters end up in one URL', async () => {

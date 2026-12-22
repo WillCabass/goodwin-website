@@ -144,6 +144,7 @@ app.use((req, res) => {
 app.use(security.errorHandler); // 400/413 for bad bodies, 500 with a ref id (also in the log)
 process.on('unhandledRejection', e => console.error('[unhandledRejection]', e));
 
+require('./src/lib/demo-photos').fillDemoPhotos(); // stand-in portraits for the seeded demo agents (once)
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => console.log(`Goodwin site on http://localhost:${PORT}  (admin: /admin)`));
 // JOBS=0 (tests, one-off scripts): don't start schedulers

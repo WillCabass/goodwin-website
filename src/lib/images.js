@@ -25,7 +25,7 @@ async function processAvatar(buffer) {
 }
 
 function removeImage(id) {
-  if (!id || id.startsWith('demo-')) return; // shared demo images
+  if (!id || id.startsWith('demo-') || id.startsWith('/')) return; // shared demo images
   for (const s of ['lg', 'sm']) {
     const f = path.join(UPLOAD_DIR, `${id}-${s}.webp`);
     if (fs.existsSync(f)) fs.unlinkSync(f);
