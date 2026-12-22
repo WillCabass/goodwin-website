@@ -28,7 +28,7 @@
 <% } %><% if (settings.bing_verification) { %><meta name="msvalidate.01" content="<%= settings.bing_verification %>">
 <% } %><%- S.ld || '' %>
 <%- fontsHead(lang) %>
-<link rel="stylesheet" href="<%= asset('/css/v2.css') %>"><%- brandCss('site') %><link rel="stylesheet" href="<%= asset('/css/nrf.css') %>">
+<link rel="stylesheet" href="<%= asset('/css/tokens.css') %>"><link rel="stylesheet" href="<%= asset('/css/v2.css') %>"><%- brandCss('site') %><link rel="stylesheet" href="<%= asset('/css/nrf.css') %>">
 <link rel="icon" href="<%= brand.favicon %>" type="image/png" sizes="32x32"><link rel="apple-touch-icon" href="/img/apple-touch-icon.png"><meta name="theme-color" content="#0F1D24">
 <%- include('../../partials/analytics') %>
 <%- settings.head_code || '' %>

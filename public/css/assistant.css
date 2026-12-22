@@ -64,7 +64,7 @@
 .gwai-send{flex:none;width:42px;height:42px;border:0;border-radius:13px;display:grid;place-items:center;cursor:pointer;color:#fff;background:var(--ai)}
 .gwai-send:hover{background:var(--ai-d)}
 .gwai.busy .gwai-send{opacity:.45;pointer-events:none}
-.gwai-ft{display:flex;justify-content:space-between;gap:10px;padding:0 14px 10px;background:#fff;font-size:11.5px;color:var(--ai-mut)}
+.gwai-ft{display:flex;justify-content:space-between;gap:10px;padding:0 14px 10px;background:#fff;font-size:12px;color:var(--ai-mut)}
 .gwai-ft a{color:#1DA851;font-weight:600;white-space:nowrap;text-decoration:none}
 html[data-theme=dark] .gwai-admin{--ai-ink:#E8EEF0;--ai-bg:#11191E;--ai-line:#26343B;--ai-mut:#93A4AA}
 html[data-theme=dark] .gwai-admin .gwai-panel,html[data-theme=dark] .gwai-admin .gwai-t,html[data-theme=dark] .gwai-admin .gwai-f,html[data-theme=dark] .gwai-admin .gwai-ft,html[data-theme=dark] .gwai-admin .gwai-chip,html[data-theme=dark] .gwai-admin .gwai-st{background:#18232A;color:var(--ai-ink)}

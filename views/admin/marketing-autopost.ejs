@@ -25,12 +25,12 @@
       <label>Photos per post (max 10)<input type="number" name="max_photos" min="1" max="10" value="<%= c.max_photos %>"></label>
     </div>
     <label>Hashtags for Instagram<input name="hashtags" value="<%= c.hashtags %>"></label>
-    <button class="btn">💾 Save</button>
+    <button class="btn">Save</button>
   </form>
 
   <div class="card p0" id="queue"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 16px 0;flex-wrap:wrap"><h2 style="margin:0">Posts</h2>
     <div class="small"><a href="?#queue" class="<%= !status?'on':'' %>">All</a><% for (const [k, [ic, n]] of Object.entries(ST)) { if (counts[k]) { %> · <a href="?status=<%= k %>#queue"><%= ic %> <%= n %> (<%= counts[k] %>)</a><% } } %></div></div>
-    <% if (counts.draft) { %><form method="post" action="/admin/marketing/posts-approve-all" style="padding:10px 16px 0" onsubmit="return confirm('Send all posts that wait for approval?')"><button class="btn sec sm">Send all waiting (<%= counts.draft %>)</button></form><% } %>
+    <% if (counts.draft) { %><form method="post" action="/admin/marketing/posts-approve-all" style="padding:10px 16px 0" data-confirm="Send all posts that wait for approval?"><button class="btn sec sm">Send all waiting (<%= counts.draft %>)</button></form><% } %>
     <table class="tbl list small">
     <% for (const p of posts) { const editable = ['draft','error'].includes(p.status); %><tr>
       <td style="width:38%"><a href="/admin/listings/<%= p.listing_id %>"><b><%= p.ref || '—' %></b></a> <span class="muted"><%= (p.title_en || '').slice(0, 50) %></span><br>
@@ -42,7 +42,7 @@
         <% if (editable) { %><textarea name="text" rows="6" style="font-size:13px"><%= p.text %></textarea>
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="btn sm" name="action" value="send"><%= p.status === 'error' ? '↻ Retry' : '➤ Send' %></button><button class="btn sec sm" name="action" value="save">Save text</button><button class="btn sec sm" name="action" value="skip">Skip</button></div>
         <% } else { %><div class="small" style="white-space:pre-wrap;max-height:120px;overflow:auto"><%= p.text || '' %></div>
-          <button class="linkbtn small" name="action" value="delete" onclick="return confirm('Remove from this list?')">Remove from list</button><% } %>
+          <button class="linkbtn small" name="action" value="delete" data-confirm="Remove from this list?">Remove from list</button><% } %>
       </form></td></tr><% } %>
     <% if (!posts.length) { %><tr><td class="muted"><span class="hl-en">No posts yet. They appear here when a new listing is published or a price goes down — or create one by hand below.</span><span class="hl-ru">Постов пока нет. Они появятся, когда опубликуют новый объект или снизят цену, — или создайте пост вручную ниже.</span></td></tr><% } %>
     </table>
@@ -57,18 +57,18 @@
 <section>
   <% if (!https) { %><p class="hint">⚠️ <span class="hl-en">You opened the admin on <%= base %>. Instagram and LINE download photos from your site, so open the admin once from your real https domain before posting there.</span><span class="hl-ru">Админка открыта по адресу <%= base %>. Instagram и LINE скачивают фото с вашего сайта, поэтому перед публикацией туда один раз откройте админку с настоящего https-домена.</span></p><% } %>
 
-  <form method="post" action="/admin/marketing/channel/telegram" class="card lform" id="ch-telegram"><h2>✈️ Telegram channel <%- c.channels.telegram.on ? '<span class="ok small">● On</span>' : '<span class="muted small">○ Off</span>' %></h2>
+  <form method="post" action="/admin/marketing/channel/telegram" class="card lform" id="ch-telegram"><h2>Telegram channel <%- c.channels.telegram.on ? '<span class="ok small">● On</span>' : '<span class="muted small">○ Off</span>' %></h2>
     <label>Bot token <span class="muted small"><%= sec.telegram ? '(saved: ' + sec.tgMask + ')' : sec.telegramLeadBot ? '(empty — the bot from Settings → leads is used)' : '(not set)' %></span>
       <input name="token" type="password" autocomplete="off" placeholder="123456:ABC… (leave empty to keep)"></label>
     <% if (sec.telegram) { %><label class="ck"><input type="checkbox" name="token_clear"> Remove saved token</label><% } %>
     <div class="g2"><label>Channel<input name="chat_id" value="<%= c.channels.telegram.chat_id %>" placeholder="@yourchannel or -100…"></label>
       <label>Language of posts<select name="lang"><option value="en" <%= c.channels.telegram.lang==='en'?'selected':'' %>>English</option><option value="ru" <%= c.channels.telegram.lang==='ru'?'selected':'' %>>Русский</option></select></label></div>
     <label class="ck"><input type="checkbox" name="on" <%= on(c.channels.telegram.on) %>> On</label>
-    <div style="display:flex;gap:8px"><button class="btn">💾 Save</button><button class="btn sec" formaction="/admin/marketing/channel/telegram/test">▶ Test</button></div>
+    <div style="display:flex;gap:8px"><button class="btn">Save</button><button class="btn sec" formaction="/admin/marketing/channel/telegram/test">▶ Test</button></div>
     <details style="margin-top:14px"><summary class="small"><b><span class="hl-en">How to connect — step by step</span><span class="hl-ru">Как подключить — по шагам</span></b></summary><%- include('_guide', { g: GUIDE.telegram }) %></details>
   </form>
 
-  <div class="card" id="ch-facebook"><h2>📘 Facebook page & Instagram</h2>
+  <div class="card" id="ch-facebook"><h2>Facebook page & Instagram</h2>
     <% if (c.channels.facebook.page_id) { %>
       <p class="small">Page: <b><%= c.channels.facebook.page_name %></b> · Instagram: <b><%= c.channels.instagram.ig_username ? '@' + c.channels.instagram.ig_username : '— not linked' %></b></p>
       <% for (const k of ['facebook', 'instagram']) { if (k === 'instagram' && !c.channels.instagram.ig_user_id) continue; %>
@@ -79,7 +79,7 @@
       </form><% } %>
       <p class="hint"><span class="hl-en">Instagram: up to 10 photos per post (carousel); the link can't be clicked there, so the text asks people to DM you. Limit: 100 posts a day.</span><span class="hl-ru">Instagram: до 10 фото в посте (карусель); ссылки там не кликаются, поэтому в тексте приглашение написать в Direct. Лимит — 100 постов в сутки.</span></p>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn sec" href="/admin/marketing/meta/connect">↻ Choose another page</a>
-        <form method="post" action="/admin/marketing/meta/disconnect" onsubmit="return confirm('Disconnect Facebook and Instagram?')"><button class="btn danger">Disconnect</button></form></div>
+        <form method="post" action="/admin/marketing/meta/disconnect" data-confirm="Disconnect Facebook and Instagram?"><button class="btn danger">Disconnect</button></form></div>
     <% } else { %>
       <% if (pages) { %><form method="post" action="/admin/marketing/meta/page" class="lform"><label>Your pages<select name="page_id"><% for (const p of pages) { %><option value="<%= p.id %>"><%= p.name %><%= p.ig ? ' + Instagram @' + p.ig.username : '' %></option><% } %></select></label><button class="btn">Use this page</button></form>
       <% } else { %><p><a class="btn" href="/admin/marketing/meta/connect">Connect with Facebook</a></p>
@@ -92,13 +92,13 @@
     <details style="margin-top:14px" <%= c.channels.facebook.page_id ? '' : 'open' %>><summary class="small"><b><span class="hl-en">How to connect — step by step</span><span class="hl-ru">Как подключить — по шагам</span></b></summary><%- include('_guide', { g: GUIDE.meta }) %></details>
   </div>
 
-  <form method="post" action="/admin/marketing/channel/line" class="card lform" id="ch-line"><h2>💚 LINE Official Account <%- c.channels.line.on ? '<span class="ok small">● On</span>' : '<span class="muted small">○ Off</span>' %></h2>
+  <form method="post" action="/admin/marketing/channel/line" class="card lform" id="ch-line"><h2>LINE Official Account <%- c.channels.line.on ? '<span class="ok small">● On</span>' : '<span class="muted small">○ Off</span>' %></h2>
     <label>Channel access token <span class="muted small"><%= sec.line ? '(saved: ' + sec.lineMask + ')' : '(not set)' %></span><input name="token" type="password" autocomplete="off" placeholder="leave empty to keep"></label>
     <% if (sec.line) { %><label class="ck"><input type="checkbox" name="token_clear"> Remove saved token</label><% } %>
     <label>Language of posts<select name="lang"><option value="en" <%= c.channels.line.lang==='en'?'selected':'' %>>English</option><option value="ru" <%= c.channels.line.lang==='ru'?'selected':'' %>>Русский</option></select></label>
     <label class="ck"><input type="checkbox" name="on" <%= on(c.channels.line.on) %>> On</label>
     <p class="hint"><span class="hl-en">Each post is a message to <b>every</b> friend of your account and counts against the monthly message limit of your LINE plan (1 post × 500 friends = 500 messages). Keep the mode “Approve first” or post only price drops.</span><span class="hl-ru">Каждый пост — это сообщение <b>каждому</b> другу аккаунта, и оно расходует месячный лимит сообщений тарифа LINE (1 пост × 500 друзей = 500 сообщений). Оставьте режим «Approve first» или публикуйте только снижения цен.</span></p>
-    <div style="display:flex;gap:8px"><button class="btn">💾 Save</button><button class="btn sec" formaction="/admin/marketing/channel/line/test">▶ Test</button></div>
+    <div style="display:flex;gap:8px"><button class="btn">Save</button><button class="btn sec" formaction="/admin/marketing/channel/line/test">▶ Test</button></div>
     <details style="margin-top:14px"><summary class="small"><b><span class="hl-en">How to connect — step by step</span><span class="hl-ru">Как подключить — по шагам</span></b></summary><%- include('_guide', { g: GUIDE.line }) %></details>
   </form>
 </section>

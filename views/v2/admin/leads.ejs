@@ -1,6 +1,6 @@
 <%- include('_head', { section: 'leads', wide: true }) %>
 <% const chLabel = k => CHANNELS[k] || k || 'Direct';
-   const qMeta = { good: ['👍', 'Target'], bad: ['👎', 'Not target'], spam: ['🚫', 'Spam'] };
+   const qMeta = { good: ['', 'Target'], bad: ['👎', 'Not target'], spam: ['🚫', 'Spam'] };
    const ini = n => (n || '?').split(' ').map(x => x[0]).join('').slice(0,2).toUpperCase();
    const ago = t => { const m = Math.round((Date.now() - new Date(t.replace(' ', 'T') + 'Z')) / 60000); return m < 60 ? m + ' min' : m < 1440 ? Math.round(m / 60) + ' h' : Math.round(m / 1440) + ' d'; };
    const qs = o => { const u = new URLSearchParams(Object.entries({ ...f, ...o }).filter(([, v]) => v)); return u.toString() ? '?' + u : ''; };

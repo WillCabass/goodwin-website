@@ -4,7 +4,7 @@
    const usd = v => '$' + Number(v || 0).toFixed(2);
    const modelSel = (name, val) => `<select name="${name}">` + M.map(([m, n, p]) => `<option value="${m}" ${val === m ? 'selected' : ''}>${n} · ${p}</option>`).join('') + '</select>';
    const effSel = (name, val) => `<select name="${name}">` + [['low', 'low — fastest, cheapest'], ['medium', 'medium — more careful'], ['high', 'high — slow, for hard tasks']].map(([x, n]) => `<option value="${x}" ${val === x ? 'selected' : ''}>${n}</option>`).join('') + '</select>'; %>
-<% if (!aiOn) { %><div class="card" style="border-left:4px solid #f59e0b"><b>⚠️ <span class="hl-en">Step 1: add the Claude API key</span><span class="hl-ru">Шаг 1: добавьте API-ключ Claude</span></b>
+<% if (!aiOn) { %><div class="card" style="border-left:3px solid var(--warn)"><b>⚠️ <span class="hl-en">Step 1: add the Claude API key</span><span class="hl-ru">Шаг 1: добавьте API-ключ Claude</span></b>
   <p class="small"><span class="hl-en">Both bots use the same key as the ✨ buttons. Until the key is added, the bots are hidden everywhere.</span><span class="hl-ru">Оба бота работают на том же ключе, что и кнопки ✨. Пока ключа нет, боты нигде не показываются.</span> <a class="btn sm" href="/admin/ai">→ AI buttons (Claude API)</a></p></div><% } %>
 
 <div class="cols wide2">
@@ -12,7 +12,7 @@
   <!-- ================= SITE BOT ================= -->
   <form method="post" action="/admin/ai/assistants" class="card lform" id="site"><input type="hidden" name="bot" value="site">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
-      <h2 style="margin:0">💬 <span class="hl-en">AI assistant for visitors</span><span class="hl-ru">AI-помощник для посетителей сайта</span></h2>
+      <h2 style="margin:0"><span class="hl-en">AI assistant for visitors</span><span class="hl-ru">AI-помощник для посетителей сайта</span></h2>
       <label class="ck" style="font-size:16px;font-weight:600"><input type="checkbox" name="bot_site_enabled" <%= on('bot_site_enabled') ? 'checked' : '' %>> <span class="hl-en">On the site</span><span class="hl-ru">Включён на сайте</span></label>
     </div>
     <p class="status-line"><%- on('bot_site_enabled') && aiOn ? '<span class="ok">● Working — the ✨ Ask AI button is in the bottom corner of every page.</span> <a href="/" target="_blank">Open the site ↗</a>' : '<span class="muted">○ Not shown on the site' + (aiOn ? '' : ' (no API key yet)') + '</span>' %></p>
@@ -71,13 +71,13 @@
       <label><span class="hl-en">Questions in one conversation, max</span><span class="hl-ru">Вопросов в одном диалоге, макс.</span><input type="number" name="bot_site_max_turns" min="5" max="200" value="<%= c.bot_site_max_turns %>"></label>
     </div>
     <p class="hint"><span class="hl-en">When a limit is reached, the bot politely offers WhatsApp/LINE instead — the site keeps working. You pay Anthropic directly; set a spending limit in the Anthropic Console too.</span><span class="hl-ru">Когда лимит исчерпан, бот вежливо предлагает написать в WhatsApp/LINE — сайт продолжает работать. Оплата идёт напрямую Anthropic; поставьте лимит расходов и в Anthropic Console.</span></p>
-    <button class="btn">💾 Save</button>
+    <button class="btn">Save</button>
   </form>
 
   <!-- ================= ADMIN BOT ================= -->
   <form method="post" action="/admin/ai/assistants" class="card lform" id="admin"><input type="hidden" name="bot" value="admin">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
-      <h2 style="margin:0">🧑‍💻 <span class="hl-en">AI assistant in the CMS (for your team)</span><span class="hl-ru">AI-помощник в админке (для команды)</span></h2>
+      <h2 style="margin:0"><span class="hl-en">AI assistant in the CMS (for your team)</span><span class="hl-ru">AI-помощник в админке (для команды)</span></h2>
       <label class="ck" style="font-size:16px;font-weight:600"><input type="checkbox" name="bot_admin_enabled" <%= on('bot_admin_enabled') ? 'checked' : '' %>> <span class="hl-en">On</span><span class="hl-ru">Включён</span></label>
     </div>
     <p class="status-line"><%- on('bot_admin_enabled') && aiOn ? '<span class="ok">● Working — the ✨ AI button is in the bottom-right corner of every CMS page (shortcut Ctrl+J).</span>' : '<span class="muted">○ Off</span>' %></p>
@@ -98,12 +98,12 @@
     </div>
     <label><span class="hl-en">Instructions for the team assistant</span><span class="hl-ru">Инструкции для помощника команды</span>
       <textarea name="bot_admin_instructions" rows="3" placeholder="Titles in Russian always start with the property type. Our main areas are Jomtien and Wongamat."><%= c.bot_admin_instructions %></textarea></label>
-    <button class="btn">💾 Save</button>
+    <button class="btn">Save</button>
   </form>
 </section>
 
 <section>
-  <div class="card"><h2>🚀 <span class="hl-en">How to switch it on — 3 steps</span><span class="hl-ru">Как включить — 3 шага</span></h2>
+  <div class="card"><h2><span class="hl-en">How to switch it on — 3 steps</span><span class="hl-ru">Как включить — 3 шага</span></h2>
     <ol class="small hl-en">
       <li>Add the Claude API key in <a href="/admin/ai">AI buttons (Claude API)</a> — if the ✨ buttons already work, skip this.</li>
       <li>Tick <b>On the site</b> and press <b>Save</b>. The <b>✨ Ask AI</b> button appears in the corner of the site at once.</li>
@@ -115,12 +115,12 @@
       <li>Откройте сайт и задайте боту 2–3 вопроса, как клиент. Потом прочитайте диалог в <a href="/admin/ai/chats">Bot conversations</a>. Чего не хватило — допишите в поле <b>FAQ</b>.</li>
     </ol>
   </div>
-  <div class="card"><h2>💰 <span class="hl-en">How much it costs</span><span class="hl-ru">Сколько это стоит</span></h2>
+  <div class="card"><h2><span class="hl-en">How much it costs</span><span class="hl-ru">Сколько это стоит</span></h2>
     <p class="small hl-en">You pay Anthropic per word processed. A typical visitor conversation (3–5 questions with a property search) costs about <b>5–12 cents on Opus 5.5</b>, 3–6 cents on Sonnet 5.5 and under half a cent on Haiku 5.5. 1,000 conversations a month ≈ $50–120 on Opus or ≈ $2–5 on Haiku. The real cost of every conversation is shown in Bot conversations. The limits on the left stop the bot before the budget is spent.</p>
     <p class="small hl-ru">Оплата Anthropic — за объём текста. Типичный диалог посетителя (3–5 вопросов с поиском объектов) стоит около <b>5–12 центов на Opus 5.5</b>, 3–6 центов на Sonnet 5.5 и меньше полуцента на Haiku 5.5. 1000 диалогов в месяц ≈ $50–120 на Opus или ≈ $2–5 на Haiku. Точная стоимость каждого диалога видна в Bot conversations. Лимиты слева остановят бота раньше, чем закончится бюджет.</p>
     <p class="hint"><span class="hl-en">Recommendation: start with Opus 5.5 + low (best answers). If traffic grows, try Haiku 5.5 and compare the conversations.</span><span class="hl-ru">Рекомендация: начните с Opus 5.5 + low (лучшие ответы). Если трафик вырастет, попробуйте Haiku 5.5 и сравните диалоги.</span></p>
   </div>
-  <div class="card"><h2>🔒 <span class="hl-en">Safety</span><span class="hl-ru">Безопасность</span></h2>
+  <div class="card"><h2><span class="hl-en">Safety</span><span class="hl-ru">Безопасность</span></h2>
     <ul class="small hl-en"><li>The site bot can only read published listings and create a lead. It cannot change anything on the site.</li><li>It never asks for passports or card numbers and does not give legal guarantees.</li><li>Visitor conversations are stored in the CMS for quality control; delete any of them in <a href="/admin/ai/chats">Bot conversations</a>.</li><li>Other chat services (Chatfuel, Tidio, Jivo…) are in <a href="/admin/ai/bots">Third-party chat bots</a>. Don’t show two chat buttons at once.</li></ul>
     <ul class="small hl-ru"><li>Бот на сайте может только читать опубликованные объекты и создавать заявку. Изменить что-то на сайте он не может.</li><li>Он не спрашивает паспорт и номер карты и не даёт юридических гарантий.</li><li>Диалоги посетителей хранятся в CMS для контроля качества; любой можно удалить в <a href="/admin/ai/chats">Bot conversations</a>.</li><li>Сторонние чаты (Chatfuel, Tidio, Jivo…) — в <a href="/admin/ai/bots">Third-party chat bots</a>. Не показывайте две кнопки чата одновременно.</li></ul>
   </div>

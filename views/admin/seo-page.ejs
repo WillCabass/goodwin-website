@@ -2,7 +2,7 @@
 <%- include('_seo-tabs') %>
 <p><a href="/admin/seo">← All pages</a></p>
 <h2 style="margin-top:0">SEO for <code><%= path %></code></h2>
-<% if (redirect) { %><div class="flash" style="background:#fef3c7;color:#92400e">⚠️ This URL is redirected (<%= redirect.code %>) to <code><%= redirect.to %></code> — visitors never see this page. <a href="/admin/seo/redirects?q=<%= encodeURIComponent(path) %>">Manage redirect</a></div><% } %>
+<% if (redirect) { %><div class="flash" style="background:color-mix(in srgb,var(--warn) 16%,var(--card));color:var(--warn-t)">⚠️ This URL is redirected (<%= redirect.code %>) to <code><%= redirect.to %></code> — visitors never see this page. <a href="/admin/seo/redirects?q=<%= encodeURIComponent(path) %>">Manage redirect</a></div><% } %>
 <form method="post" action="/admin/seo/page" class="lform">
 <input type="hidden" name="path" value="<%= path %>">
 <div class="tabs" data-tabs><button type="button" data-tab="en" class="on">English · <%= path %></button><button type="button" data-tab="ru">Русский · <%= path === '/' ? '/ru' : '/ru' + path %></button></div>
@@ -44,7 +44,7 @@
 </div>
 </div>
 <% } %>
-<p><button class="btn big">💾 Save SEO (both languages)</button></p>
+<p><button class="btn big">Save SEO (both languages)</button></p>
 </form>
-<% if (rows.en.id || rows.ru.id) { %><form method="post" action="/admin/seo/page/delete" onsubmit="return confirm('Remove all manual SEO for this URL?')"><input type="hidden" name="path" value="<%= path %>"><button class="btn danger">Reset to automatic</button></form><% } %>
+<% if (rows.en.id || rows.ru.id) { %><form method="post" action="/admin/seo/page/delete" data-confirm="Remove all manual SEO for this URL?"><input type="hidden" name="path" value="<%= path %>"><button class="btn danger">Reset to automatic</button></form><% } %>
 <%- include('_foot') %>

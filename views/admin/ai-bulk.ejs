@@ -11,7 +11,7 @@
       <script>setInterval(async () => { const j = await (await fetch('/admin/ai/bulk/status')).json(); if (!j.running) location.reload(); document.querySelector('[data-bulk-progress]').textContent = j.done + ' / ' + j.total; document.querySelector('[data-bulk-errors]').textContent = j.errors; document.querySelector('[data-bulk-last]').textContent = j.last; }, 3000);</script>
     <% } else { %>
       <% if (bulk.started) { %><p class="ok small">Last run: <%= bulk.done %> / <%= bulk.total %> done, <%= bulk.errors %> errors. <%= bulk.last %></p><% } %>
-      <form method="post" action="/admin/ai/bulk/start" onsubmit="return confirm('Start? AI writes the texts straight into the listings (only empty fields).')">
+      <form method="post" action="/admin/ai/bulk/start" data-confirm="Start? AI writes the texts straight into the listings (only empty fields).">
         <label>What to do
           <select name="kind">
             <option value="ru">Add Russian (+ Thai) texts where they are missing — <%= counts.ru %> listings</option>

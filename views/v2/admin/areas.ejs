@@ -4,7 +4,7 @@
   <div><h1>Areas & SEO</h1><p>Each area gets landing pages like <code>/buy/jomtien</code>, <code>/buy/condo/jomtien</code>, <code>/rent/jomtien</code> in EN and RU. The intro shows under the H1, the SEO text and FAQ below the listings.</p></div>
   <div class="acts"><% if (edit) { %><a class="btn ghost" href="/admin/areas"><%- icon('plus') %> New area</a><% } %></div>
 </div>
-<div class="cols" style="grid-template-columns:1fr 1.25fr">
+<div class="cols">
   <div class="rows">
     <% for (const a of rows) { %><a class="row" href="?edit=<%= a.id %>" data-pal-item="<%= a.name_en %>" style="grid-template-columns:36px 1fr auto;<%= edit && edit.id === a.id ? 'background:var(--bg)' : '' %>">
       <span class="muted small"><%= String(a.sort).padStart(2, '0') %></span>
@@ -36,7 +36,7 @@
       <label><span class="lb">FAQ <small>· คำถาม :: คำตอบ</small></span><textarea class="code" name="faq_th" rows="5"><%= faqText(e.faq_th) %></textarea></label>
     </div>
     <p class="help">FAQ is shown on the page and as FAQ rich results in Google.</p>
-    <p style="margin-top:20px"><button class="btn acc"><%- icon('save') %> Save</button> <% if (edit) { %><a class="lnk small" style="margin-left:12px" href="/admin/areas">Cancel</a><% } %></p>
+    <p style="margin-top:20px"><button class="btn acc">Save</button> <% if (edit) { %><a class="lnk small" style="margin-left:12px" href="/admin/areas">Cancel</a><% } %></p>
   </form>
 </div>
 <%- include('_foot') %>

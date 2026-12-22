@@ -15,7 +15,7 @@
     </form>
   </div>
 
-  <div class="card" id="meta"><h2>🎯 Meta (Facebook & Instagram) catalogue</h2>
+  <div class="card" id="meta"><h2>Meta (Facebook & Instagram) catalogue</h2>
     <%- row('Home listings, English', F('meta-home-listings.xml')) %>
     <%- row('Home listings, Russian', F('meta-home-listings.xml?lang=ru')) %>
     <%- row('Only for sale / only for rent', F('meta-home-listings.xml?deal=sale'), 'or ?deal=rent') %>
@@ -23,14 +23,14 @@
     <p class="hint"><span class="hl-en">The universal feed also works for TikTok, Pinterest and Criteo catalogues.</span><span class="hl-ru">Универсальный фид подходит и для каталогов TikTok, Pinterest и Criteo.</span></p>
   </div>
 
-  <div class="card" id="google"><h2>🟦 Google Ads</h2>
+  <div class="card" id="google"><h2>Google Ads</h2>
     <%- row('Real estate feed (CSV), English', F('google-real-estate.csv')) %>
     <%- row('Real estate feed (CSV), Russian', F('google-real-estate.csv?lang=ru')) %>
   </div>
 
-  <div class="card"><h2>🔑 Feed links</h2>
+  <div class="card"><h2>Feed links</h2>
     <p class="small muted"><span class="hl-en">Links contain a secret key so competitors can't download your whole catalogue. If a link leaked, create new ones — then update them in Meta, Google and the portals.</span><span class="hl-ru">В ссылках есть секретный ключ, чтобы конкуренты не скачали весь каталог. Если ссылка утекла, создайте новые — и обновите их в Meta, Google и на порталах.</span></p>
-    <form method="post" action="/admin/marketing/feeds" onsubmit="return confirm('Create new links? The old ones stop working immediately.')"><input type="hidden" name="action" value="newkey"><button class="btn danger sm">Create new links</button></form>
+    <form method="post" action="/admin/marketing/feeds" data-confirm="Create new links? The old ones stop working immediately."><input type="hidden" name="action" value="newkey"><button class="btn danger sm">Create new links</button></form>
   </div>
 </section>
 <section>

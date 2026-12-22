@@ -14,7 +14,7 @@
 </form>
 <% for (const [name, rows] of groups) { if (!rows.length && name !== 'Overdue') continue; %>
 <section class="blk tk-grp<%= name === 'Overdue' && rows.length ? ' late' : '' %>"><div class="blk-h"><h2><%= name %> <span class="cnt"><%= rows.length %></span></h2></div>
-  <% if (!rows.length) { %><p class="muted small">Nothing overdue. 👍</p><% } %>
+  <% if (!rows.length) { %><p class="muted small">Nothing overdue.</p><% } %>
   <ul class="tk-list"><% for (const t of rows) { %>
     <li class="<%= t.done_at ? 'done' : '' %><%= t.skipped ? ' skip' : '' %><%= name === 'Overdue' ? ' late' : '' %>">
       <form method="post" action="/admin/crm/tasks/<%= t.id %>/done"><% if (t.done_at) { %><input type="hidden" name="undo" value="1"><% } %><button class="tk-chk" title="<%= t.done_at ? 'Mark as not done' : 'Mark as done' %>" <%= t.kind === 'email' && !t.done_at ? 'disabled' : '' %>><%- t.done_at ? icon('check') : '' %></button></form>

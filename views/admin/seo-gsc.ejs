@@ -1,7 +1,7 @@
 <%- include('_head') %>
 <%- include('_seo-tabs') %>
-<% if (noindex) { %><div class="flash" style="background:#fef3c7;color:#92400e">⚠️ This copy runs with NOINDEX=1 (staging): robots.txt blocks Google. Submit the sitemap from the production site.</div><% } %>
-<% if (error) { %><div class="flash" style="background:#fee2e2;color:#991b1b"><%= error %></div><% } %>
+<% if (noindex) { %><div class="flash" style="background:color-mix(in srgb,var(--warn) 16%,var(--card));color:var(--warn-t)">⚠️ This copy runs with NOINDEX=1 (staging): robots.txt blocks Google. Submit the sitemap from the production site.</div><% } %>
+<% if (error) { %><div class="flash" style="background:color-mix(in srgb,var(--bad) 12%,var(--card));color:var(--bad-t)"><%= error %></div><% } %>
 <div class="cols wide2">
 <section>
   <div class="card"><h2>Google Search Console</h2>
@@ -12,12 +12,12 @@
     <p><a class="btn big" href="/admin/seo/gsc/connect">Connect Google Search Console</a></p>
   <% } else { %>
     <p class="small">✅ Connected<%= s.gsc_email ? ' as ' + s.gsc_email : '' %>. Property: <b><%= s.gsc_site || 'not chosen yet — it is created and verified on first submit' %></b></p>
-    <form method="post" action="/admin/seo/gsc/submit"><button class="btn big">📤 Submit sitemap to Google</button></form>
+    <form method="post" action="/admin/seo/gsc/submit"><button class="btn big">Submit sitemap to Google</button></form>
     <p class="muted small">Sends <code><%= baseUrl %>/sitemap.xml</code>. If the property does not exist yet, it is added and verified via the meta tag automatically.<% if (s.gsc_last_submit) { %> Last submitted: <%= s.gsc_last_submit.slice(0,16).replace('T',' ') %> UTC.<% } %></p>
     <% if (sites.length) { %>
     <form method="post" action="/admin/seo/gsc/site" class="lform"><label>Search Console property<select name="site" onchange="this.form.submit()"><option value="">auto (<%= baseUrl %>/)</option><% for (const x of sites) { %><option value="<%= x.siteUrl %>" <%= s.gsc_site===x.siteUrl?'selected':'' %>><%= x.siteUrl %> — <%= x.permissionLevel %></option><% } %></select></label></form>
     <% } %>
-    <form method="post" action="/admin/seo/gsc/disconnect" onsubmit="return confirm('Disconnect Google Search Console?')" style="margin-top:10px"><button class="linkbtn">Disconnect</button></form>
+    <form method="post" action="/admin/seo/gsc/disconnect" data-confirm="Disconnect Google Search Console?" style="margin-top:10px"><button class="linkbtn">Disconnect</button></form>
   <% } %>
   </div>
   <% if (sitemaps.length) { %>
@@ -36,7 +36,7 @@
     <label>Client secret <span class="muted small"><%= s.google_client_secret ? '(saved)' : '' %></span><input name="google_client_secret" type="password" placeholder="leave empty to keep"></label>
     <button class="btn sec">Save</button><% } %>
   </form>
-  <div class="card"><h2>🔍 <span class="hl-en">One-time setup, step by step (~10 min)</span><span class="hl-ru">Настройка один раз, по шагам (~10 мин)</span></h2>
+  <div class="card"><h2><span class="hl-en">One-time setup, step by step (~10 min)</span><span class="hl-ru">Настройка один раз, по шагам (~10 мин)</span></h2>
     <%- include('_guide', { g }) %></div>
 </section>
 </div>

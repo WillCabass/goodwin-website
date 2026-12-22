@@ -3,7 +3,7 @@
 <script>(function(){var t=localStorage.getItem('gw_theme')||'light';if(t==='auto')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;})();</script>
 <script><%- uiClient() %></script>
 <%- fontsHead('en') %>
-<link rel="stylesheet" href="<%= asset('/css/crm-app.css') %>"><%- brandCss('admin') %><link rel="icon" href="<%= brand.favicon %>" type="image/png"><link rel="manifest" href="/app.webmanifest?for=crm"><link rel="apple-touch-icon" href="/app-icon-180.png"><meta name="apple-mobile-web-app-title" content="<%= 'CRM' %>"></head>
+<link rel="stylesheet" href="<%= asset('/css/tokens.css') %>"><link rel="stylesheet" href="<%= asset('/css/ui.css') %>"><link rel="stylesheet" href="<%= asset('/css/crm-app.css') %>"><%- brandCss('admin') %><link rel="icon" href="<%= brand.favicon %>" type="image/png"><link rel="manifest" href="/app.webmanifest?for=crm"><link rel="apple-touch-icon" href="/app-icon-180.png"><meta name="apple-mobile-web-app-title" content="<%= 'CRM' %>"></head>
 <body class="crm">
 <% const NAV = [['pipeline','/crm','board','Leads', counters.fresh, ''],['listings','/crm/listings','nav-listings','Listings', 0, ''],['chats','/crm/chats','chat','Chats', counters.unread, ''],['tasks','/crm/tasks','check','Tasks', counters.late, 'late'],['calendar','/crm/calendar','calendar','Calendar', 0, ''],['contacts','/crm/contacts','users','Contacts', 0, ''],['stats','/crm/stats','trend','Stats', 0, '']]; %>
 <aside class="cs" aria-label="CRM menu">
@@ -30,7 +30,7 @@
     <div class="me-menu" data-me-menu hidden>
       <div class="me-h"><b><%= me.name %></b><span><%= roleName %></span></div>
       <form class="me-row" method="post" action="/admin/lang"><input type="hidden" name="back" value="<%= locals.path && /^\/crm/.test(path) ? path : '/crm' %>"><span>Language</span><span class="seg"><% for (const l of (locals.ADMIN_LANGS || ['en'])) { %><button name="lang" value="<%= l %>" class="<%= locals.uiLang === l ? 'on' : '' %>" translate="no"><%= l.toUpperCase() %></button><% } %></span></form>
-      <div class="me-row"><span>Theme</span><span class="seg" data-theme-seg><button type="button" data-v="light">Light</button><button type="button" data-v="dark">Dark</button></span></div>
+      <div class="me-row"><span>Theme</span><span class="seg" data-theme-seg><button type="button" data-v="light">Light</button><button type="button" data-v="dark">Dark</button><button type="button" data-v="auto">Auto</button></span></div>
       <a href="<%= locals.adminBase || "" %>/admin/security"><%- icon('shield') %> Security</a>
       <form method="post" action="/admin/logout"><button><%- icon('logout') %> Sign out</button></form>
     </div>

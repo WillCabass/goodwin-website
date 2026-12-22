@@ -49,7 +49,7 @@ const OBJ_STATES = [
 ];
 // The open pipeline shown as columns; won / lost / spam are the closing drop-zones at the bottom (like Kommo)
 const OPEN = ['new', 'in_progress', 'qualified', 'viewing'];
-const STAGE_COLOR = { new: '#99ccfd', in_progress: '#fffd7f', qualified: '#ffcc66', viewing: '#ccc8f9', won: '#87f2c0', lost: '#d5d8db', spam: '#f3beb8' };
+const STAGE_COLOR = require('./stage-colors');
 const labelOf = (list, k) => (list.find(x => x.key === k) || {}).label || '';
 
 const nowSql = () => new Date().toISOString().replace('T', ' ').slice(0, 19);

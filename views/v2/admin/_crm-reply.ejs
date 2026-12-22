@@ -4,7 +4,7 @@
   <div class="crm-ai-h"><b>✨ Reply draft</b>
     <select data-ai-channel><option value="whatsapp" <%= /line/i.test(l.messenger || '') ? '' : 'selected' %>>WhatsApp</option><option value="line" <%= /line/i.test(l.messenger || '') ? 'selected' : '' %>>LINE</option><option value="telegram">Telegram</option><option value="email">Email</option></select>
     <select data-ai-tone><option value="friendly">Friendly</option><option value="formal">Formal</option><option value="short">Short</option></select>
-    <button type="button" class="btn sm" data-ai-go>Write</button></div>
+    <button type="button" class="btn ghost sm" data-ai-go>Write</button></div>
   <textarea rows="7" data-ai-text hidden placeholder="The draft appears here. Edit it before sending."></textarea>
   <div class="crm-ai-a" data-ai-acts hidden><button type="button" class="btn sm ghost" data-ai-copy>Copy</button><a class="btn sm ghost" data-ai-send target="_blank" rel="noopener">Open in WhatsApp</a></div>
   <p class="muted small" data-ai-msg hidden></p>

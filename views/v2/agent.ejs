@@ -17,7 +17,7 @@
         </div>
         <div class="c-btns ag-btns">
           <a class="btn btn-w sheen" href="https://wa.me/<%= wa %>?agent=<%= a.ref_code %>" target="_blank" rel="noopener" data-track="whatsapp"><%- icon('chat') %> WhatsApp</a>
-          <a class="btn btn-l" href="https://line.me/R/ti/p/<%= encodeURIComponent(line) %>" target="_blank" rel="noopener" data-track="line">LINE</a>
+          <a class="btn btn-l" href="https://line.me/R/ti/p/<%= encodeURIComponent(line) %>" target="_blank" rel="noopener" data-track="line"><%- icon('chat') %> LINE</a>
           <a class="btn btn-s" href="tel:<%= String(phone).replace(/\s/g,'') %>" data-track="call"><%- icon('phone') %> <%= phone %></a>
         </div>
       </div>

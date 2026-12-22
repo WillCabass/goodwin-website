@@ -36,7 +36,7 @@
         <tr><td><span class="muted"><%= p.name %> ·</span> <%= st.name %></td><td><select name="map_<%= st.id %>"><option value="">— don't change —</option><% for (const x of STATUSES) { %><option value="<%= x.key %>" <%= (kmap[st.id] || def) === x.key ? 'selected' : '' %>><%= x.label %></option><% } %></select></td></tr><% } } %></table>
       <p class="muted small">Pipelines loaded <%= (kcache.at || '').slice(0, 16).replace('T', ' ') %>. Press Save again to reload them.</p>
     <% } %>
-    <div class="crm-btns"><button class="btn acc"><%- icon('save') %> Save & check</button></div>
+    <div class="crm-btns"><button class="btn acc">Save & check</button></div>
   </form>
   <% if (k.on) { %><form method="post" action="/admin/crm/kommo/test" class="crm-btns"><button class="btn ghost">Send test lead</button><% if (kommoLast) { %><span class="small <%= kommoLast.ok ? 'ok' : 'bad' %>">Last: <%= fmtDate(kommoLast.created_at, 'short') %> · <%= kommoLast.ok ? 'OK' : 'Error' %> · <%= (kommoLast.response || '').slice(0, 140) %></span><% } %></form><% } %>
   <div class="crm-copy"><span class="lb">Kommo → website (paste in Kommo Web hooks, event “Lead status changed”)</span>
@@ -69,7 +69,7 @@
       <td class="small"><%= x.events.split(',').map(e => EVN[e] || e).join(', ') %></td>
       <td class="small nowrap"><% if (x.last_at) { %><span class="st st-<%= x.last_ok ? 'won' : 'lost' %>"><%= x.last_ok ? 'OK' : 'Error' %></span> <%= x.last_at.slice(5, 16) %><% } else { %><span class="muted">never</span><% } %><% if (x.fails) { %><br><span class="bad"><%= x.fails %> errors in 7 days</span><% } %></td>
       <td class="nowrap"><form method="post" action="/admin/crm/hooks/<%= x.id %>/test" style="display:inline"><button class="btn sm ghost">Test</button></form> <a class="btn sm ghost" href="?edit=<%= x.id %>#hooks">Edit</a>
-        <form method="post" action="/admin/crm/hooks/<%= x.id %>/delete" style="display:inline" onsubmit="return confirm('Delete this webhook?')"><button class="icb" title="Delete"><%- icon('trash') %></button></form></td></tr><% } %></table><% } %>
+        <form method="post" action="/admin/crm/hooks/<%= x.id %>/delete" style="display:inline" data-confirm="Delete this webhook?"><button class="icb" title="Delete"><%- icon('trash') %></button></form></td></tr><% } %></table><% } %>
   <details class="crm-how crm-add" <%= edit || !hooks.length ? 'open' : '' %>><summary><%= edit ? 'Edit webhook “' + edit.name + '”' : '+ Add webhook' %></summary>
   <form method="post" action="/admin/crm/hooks" class="f" style="margin-top:14px">
     <% if (edit) { %><input type="hidden" name="id" value="<%= edit.id %>"><% } %>
@@ -80,7 +80,7 @@
     <% for (const [ek, el] of Object.entries(EVN)) { %><label class="sw"><input type="checkbox" name="events" value="<%= ek %>" <%= h.events.split(',').includes(ek) ? 'checked' : '' %>><i></i><span><%= el %></span></label><% } %>
     <div class="g2"><label><span class="lb">Secret for signature <small>· optional, for developers</small></span><input name="secret" value="<%= h.secret || '' %>" autocomplete="off"></label>
       <label class="sw" style="margin-top:26px!important"><input type="checkbox" name="active" <%= h.active ? 'checked' : '' %>><i></i><span>Active</span></label></div>
-    <button class="btn acc"><%- icon('save') %> Save webhook</button> <% if (edit) { %><a class="lnk small" href="/admin/crm/integrations#hooks">Cancel</a><% } %>
+    <button class="btn acc">Save webhook</button> <% if (edit) { %><a class="lnk small" href="/admin/crm/integrations#hooks">Cancel</a><% } %>
   </form></details>
   </div></details>
 </section>
@@ -94,7 +94,7 @@
   <% } else { %>
   <div class="crm-copy"><span class="lb">API token <small>· send as <code>Authorization: Bearer …</code></small></span>
     <div class="crm-link"><code data-copy-src class="blur" title="Click Copy"><%= apiToken %></code><button type="button" class="btn sm ghost" data-copy>Copy</button>
-    <form method="post" action="/admin/crm/tokens" style="display:inline" onsubmit="return confirm('The old token stops working immediately. Continue?')"><input type="hidden" name="which" value="api"><button class="btn sm ghost">New token</button></form></div></div>
+    <form method="post" action="/admin/crm/tokens" style="display:inline" data-confirm="The old token stops working immediately. Continue?"><input type="hidden" name="which" value="api"><button class="btn sm ghost">New token</button></form></div></div>
   <% } %>
   <details class="crm-how"><summary>Endpoints and examples</summary>
   <table class="ltbl small"><tr><th>What</th><th>Request</th></tr>
@@ -127,7 +127,7 @@ curl -X POST <%= origin %>/api/crm/status \
   <form method="post" action="/admin/crm/gads" class="f"><div class="g2">
     <label><span class="lb">Conversion name for Qualified</span><input name="crm_gads_qualified" value="<%= s.crm_gads_qualified || 'Qualified lead' %>"></label>
     <label><span class="lb">Conversion name for Won</span><input name="crm_gads_won" value="<%= s.crm_gads_won || 'Closed deal' %>"></label></div>
-    <button class="btn acc"><%- icon('save') %> Save</button></form>
+    <button class="btn acc">Save</button></form>
   <% if (gadsToken) { %><div class="crm-copy"><span class="lb">File address (HTTPS source)</span><div class="crm-link"><code data-copy-src><%= gadsUrl %></code><button type="button" class="btn sm ghost" data-copy>Copy</button></div>
     <span class="lb">Password (token)</span><div class="crm-link"><code data-copy-src class="blur"><%= gadsToken %></code><button type="button" class="btn sm ghost" data-copy>Copy</button><a class="btn sm ghost" target="_blank" href="<%= gadsUrl %>?token=<%= gadsToken %>">Open file</a>
     <form method="post" action="/admin/crm/tokens" style="display:inline"><input type="hidden" name="which" value="gads"><button class="btn sm ghost">New token</button></form></div></div><% } %>

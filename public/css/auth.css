@@ -1,11 +1,6 @@
 /* Goodwin CMS — sign-in screens (login, two-step code, invitation / new password, forgot password).
    Stand-alone: does not need v2-admin.css. Light and dark (follows the admin theme or the system). */
-:root{
-  --ink:#0B0908;--txt:#2a2a2a;--muted:#6f7477;--muted2:#9ba1a4;--line:#e4e6e7;--bg:#f5f6f6;--card:#fff;
-  --teal:#00A89E;--teal-d:#007B64;--bad:#d9423b;--ok:#1a9f5b;--ring:rgba(0,168,158,.22);
-  --f:'Roboto',system-ui,-apple-system,'Segoe UI',Arial,sans-serif;--ease:cubic-bezier(.22,.61,.36,1);
-}
-html[data-theme=dark]{--ink:#f4f5f5;--txt:#d9dcdd;--muted:#99a2a5;--muted2:#6d777a;--line:#2b3438;--bg:#141b1e;--card:#0f1518;--ring:rgba(0,168,158,.35)}
+:root{--ring:color-mix(in srgb,var(--teal) 24%,transparent)}
 *{box-sizing:border-box}
 html,body{height:100%}
 body{margin:0;font:400 15px/1.5 var(--f);color:var(--txt);background:var(--card);-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
@@ -44,8 +39,7 @@ button,input{font:inherit;color:inherit}
 .au-msg{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:12px;margin:0 0 20px;font-size:14px;line-height:1.45;animation:au-shake .4s}
 .au-msg svg{width:18px;height:18px;flex:none;margin-top:1px}
 .au-msg.err{background:rgba(217,66,59,.08);color:var(--bad)}
-.au-msg.info{background:rgba(0,168,158,.09);color:var(--teal-d);animation:none}
-html[data-theme=dark] .au-msg.info{color:#4fd1c5}
+.au-msg.info{background:rgba(0,168,158,.09);color:var(--teal-t);animation:none}
 @keyframes au-shake{20%,60%{transform:translateX(-4px)}40%,80%{transform:translateX(4px)}}
 
 /* ---------- SSO buttons ---------- */
@@ -60,7 +54,7 @@ html[data-theme=dark] .au-msg.info{color:#4fd1c5}
 .sso .sb.off{color:var(--muted);background:var(--bg);border-color:transparent}
 .sso .sb.off svg{filter:grayscale(1);opacity:.55}
 .sso .sb.off:hover{box-shadow:none;border-color:var(--line)}
-.sso .tag{position:absolute;top:-8px;right:10px;height:18px;padding:0 7px;border-radius:9px;font-size:10.5px;font-weight:700;letter-spacing:.03em;line-height:18px;background:var(--ink);color:var(--card)}
+.sso .tag{position:absolute;top:-8px;right:10px;height:18px;padding:0 7px;border-radius:9px;font-size:12px;font-weight:700;letter-spacing:.03em;line-height:18px;background:var(--ink);color:var(--card)}
 .sso .sb.off .tag{background:var(--line);color:var(--muted)}
 .sso-note{margin:10px 0 0;font-size:13px;color:var(--muted)}
 .or{display:flex;align-items:center;gap:14px;color:var(--muted2);font-size:12.5px;margin:24px 0}
@@ -68,7 +62,7 @@ html[data-theme=dark] .au-msg.info{color:#4fd1c5}
 
 /* ---------- fields with floating labels ---------- */
 .fld{position:relative;margin:0 0 14px}
-.fld input{width:100%;height:56px;padding:22px 16px 6px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:16px;color:var(--ink);outline:0;
+.fld input{width:100%;height:56px;padding:22px 16px 6px;border-radius:12px;border:1px solid var(--line-c);background:var(--card);font-size:16px;color:var(--ink);outline:0;
   transition:border-color .15s,box-shadow .15s}
 .fld input:hover{border-color:var(--muted2)}
 .fld input:focus{border-color:var(--teal);box-shadow:0 0 0 4px var(--ring)}
@@ -81,14 +75,13 @@ html[data-theme=dark] .au-msg.info{color:#4fd1c5}
 .fld .eye svg{width:20px;height:20px}
 .fld .eye .hide,.fld.show .eye .see{display:none}.fld.show .eye .hide{display:block}
 .hint{font-size:12.5px;color:var(--muted);margin:-6px 0 14px 4px}
-.hint.warn{color:#b26b00}
-html[data-theme=dark] .hint.warn{color:#f0b04a}
+.hint.warn{color:var(--warn-t)}
 
 /* password strength */
 .meter{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:-4px 0 6px}
 .meter i{height:4px;border-radius:2px;background:var(--line);transition:background .2s}
 .meter[data-s="1"] i:nth-child(-n+1){background:var(--bad)}
-.meter[data-s="2"] i:nth-child(-n+2){background:#f0a500}
+.meter[data-s="2"] i:nth-child(-n+2){background:var(--warn)}
 .meter[data-s="3"] i:nth-child(-n+3){background:var(--teal)}
 .meter[data-s="4"] i{background:var(--ok)}
 
@@ -101,19 +94,19 @@ html[data-theme=dark] .hint.warn{color:#f0b04a}
 .sw input:checked+i{background:var(--teal)}
 .sw input:checked+i:after{transform:translateX(16px)}
 .sw input:focus-visible+i{box-shadow:0 0 0 4px var(--ring)}
-.lnk{color:var(--teal-d);text-decoration:none;font-weight:500}
-html[data-theme=dark] .lnk{color:#4fd1c5}
+.lnk{color:var(--teal-t);text-decoration:none;font-weight:500}
 .lnk:hover{text-decoration:underline}
 
 /* ---------- main button ---------- */
-.go{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:54px;border:0;border-radius:12px;background:var(--ink);color:var(--card);
+.go{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:54px;border:0;border-radius:var(--r-pill);background:var(--acc-b);color:#fff;
   font-size:15.5px;font-weight:500;cursor:pointer;transition:transform .15s,box-shadow .2s,opacity .2s;text-decoration:none}
-.go:hover{box-shadow:0 10px 24px rgba(11,9,8,.18)}
+.go:hover{background:var(--acc-bd)}
 .go:active{transform:scale(.985)}
 .go:focus-visible{outline:0;box-shadow:0 0 0 4px var(--ring)}
 .go svg{width:18px;height:18px;transition:transform .2s var(--ease)}
 .go:hover svg{transform:translateX(3px)}
-.go.ghost{background:none;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.go.ghost,.go.ghost:hover{background:none}
+.go.ghost{color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
 .go.ghost:hover{box-shadow:inset 0 0 0 1px var(--ink)}
 .go.busy{pointer-events:none;opacity:.85}
 .go.busy>*{visibility:hidden}

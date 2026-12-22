@@ -32,7 +32,7 @@
       <span class="lg" style="background:#2AABEE;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:600">T</span>
       <div style="flex:1;min-width:200px"><b><%= bot.name || 'Your bot' %></b> <% if (bot.username) { %><a href="https://t.me/<%= bot.username %>" target="_blank" rel="noopener">@<%= bot.username %></a><% } %><br>
         <span class="muted small">Also used for: <%= [shared.buyers && 'new listings for buyers (Buyers)', shared.marketing && 'posting to your Telegram channel (Auto posting)'].filter(Boolean).join(', ') || 'only these notifications' %></span></div>
-      <form method="post" action="/admin/crm/telegram/bot" onsubmit="return confirm('Disconnect the bot? Notifications stop until you connect a bot again.')"><input type="hidden" name="disconnect" value="1"><button class="btn sm ghost">Disconnect</button></form>
+      <form method="post" action="/admin/crm/telegram/bot" data-confirm="Disconnect the bot? Notifications stop until you connect a bot again."><input type="hidden" name="disconnect" value="1"><button class="btn sm ghost">Disconnect</button></form>
     </div>
     <details class="crm-how" style="margin-top:12px"><summary>Change the bot</summary>
       <form method="post" action="/admin/crm/telegram/bot" class="f" style="margin-top:12px"><label><span class="lb">New bot token</span><input name="token" type="password" autocomplete="off" placeholder="1234567890:AAH…" required></label><button class="btn">Connect bot</button></form></details>
@@ -52,9 +52,9 @@
   <div class="tg-connect">
     <% if (isAdmin) { %><label class="tg-for"><span class="lb">Who is the chat for?</span><select id="tgAgent"><option value="">Everyone: all leads</option><% for (const u of team) { %><option value="<%= u.id %>">Agent <%= u.name %>: only their leads</option><% } %></select></label><% } %>
     <div class="tg-btns">
-      <button type="button" class="btn acc" data-tg-connect="private">✈️ <%= isAdmin ? 'Connect a private chat' : 'Connect my Telegram' %></button>
-      <% if (isAdmin) { %><button type="button" class="btn" data-tg-connect="group">👥 Connect a group</button>
-      <a class="btn ghost" href="#tg-channel" data-tg-channel>📢 Connect a channel</a><% } %>
+      <button type="button" class="btn acc" data-tg-connect="private">️ <%= isAdmin ? 'Connect a private chat' : 'Connect my Telegram' %></button>
+      <% if (isAdmin) { %><button type="button" class="btn" data-tg-connect="group">Connect a group</button>
+      <a class="btn ghost" href="#tg-channel" data-tg-channel>Connect a channel</a><% } %>
     </div>
     <div class="tg-wait" id="tgWait" hidden><span class="spin"></span> <span data-msg>Waiting for Telegram… Press <b>Start</b> in the bot.</span> <a href="#" data-tg-open target="_blank" rel="noopener">Open Telegram again</a></div>
   </div>
@@ -96,7 +96,7 @@
       <% if (isAdmin) { %><label class="tg-for"><span class="lb">Leads</span><select name="agent_id"><option value="">All leads</option><% for (const u of team) { %><option value="<%= u.id %>" <%= ch.agent_id === u.id ? 'selected' : '' %>>Only <%= u.name %>’s</option><% } %></select></label><% } %>
       <button class="btn acc sm">Save</button>
       <button class="btn sm ghost" formaction="/admin/crm/telegram/chats/<%= ch.id %>/test">Test</button>
-      <button class="btn sm danger" formaction="/admin/crm/telegram/chats/<%= ch.id %>/delete" onclick="return confirm('Disconnect “<%= ch.title.replace(/['"]/g, '') %>”?')">Disconnect</button>
+      <button class="btn sm danger" formaction="/admin/crm/telegram/chats/<%= ch.id %>/delete" data-confirm="Disconnect “<%= ch.title.replace(/['"]/g, '') %>”?">Disconnect</button>
       <span class="muted small" style="margin-left:auto">Chat ID <code><%= ch.chat_id %></code></span>
     </div>
   </form><% } %>

@@ -12,7 +12,7 @@
       <label>Effort<select name="ai_effort"><% for (const [x, n] of [['low','low — fast (recommended)'],['medium','medium'],['high','high — slower, more careful']]) { %><option value="<%= x %>" <%= s.ai_effort===x?'selected':'' %>><%= n %></option><% } %></select></label>
     </div>
     <p class="hint"><span class="hl-en">Not sure? Keep the defaults: Opus 5.5 + low. Haiku is ~40× cheaper — good when you generate texts for hundreds of listings.</span><span class="hl-ru">Не уверены — оставьте как есть: Opus 5.5 + low. Haiku примерно в 40 раз дешевле — подходит, если генерировать тексты для сотен объектов.</span></p>
-    <button class="btn">💾 Save</button>
+    <button class="btn">Save</button>
   </form>
   <% if (aiOn) { %><form method="post" action="/admin/ai/test" class="card"><h2>Test</h2>
     <p class="muted small"><span class="hl-en">Sends one small request to Claude and shows the answer at the top of the page.</span><span class="hl-ru">Отправляет Claude один маленький запрос и показывает ответ вверху страницы.</span></p>

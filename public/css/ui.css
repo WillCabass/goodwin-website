@@ -1,0 +1,88 @@
+/* Shared components of the CMS, the CRM and the sign-in screens, built on tokens.css.
+   Loaded before v2-admin.css / crm-app.css / auth.css, which hold only the layout of their own screens.
+   Class pairs (.btn and .b, .st and .stg, .tabs-u and .subnav…) are the same component under two names. */
+
+/* ---------- buttons: one filled (main action), everything else outlined ---------- */
+.btn,.b{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:var(--h);padding:0 18px;border:1px solid transparent;border-radius:var(--r-pill);background:var(--acc-b);color:#fff;font:500 14px/1 var(--f);white-space:nowrap;text-decoration:none;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+.btn:hover,.b-acc:hover{background:var(--acc-bd)}
+.b,.btn.ghost,.btn.sec{background:var(--card);border-color:var(--line);color:var(--ink)}
+.b:hover,.btn.ghost:hover,.btn.sec:hover{background:var(--card);border-color:var(--ink)}
+.b.b-acc{background:var(--acc-b);border-color:transparent;color:#fff}.b.b-acc:hover{background:var(--acc-bd)}
+.btn.danger,.b.danger{background:var(--card);border-color:color-mix(in srgb,var(--bad) 40%,transparent);color:var(--bad-t)}
+.btn.danger:hover,.b.danger:hover{background:color-mix(in srgb,var(--bad) 8%,var(--card));border-color:var(--bad)}
+.btn.sm,.b.sm{height:var(--h-sm);padding:0 14px;font-size:13px}
+.btn.lg,.btn.big{height:var(--h-lg);padding:0 26px;font-size:15px}
+.btn.full{width:100%}
+.btn[disabled],.b[disabled]{opacity:.5;cursor:default;pointer-events:none}
+.btn .i,.b .i{width:17px;height:17px;vertical-align:0}
+.lnk{color:var(--ink);text-decoration:underline;text-decoration-color:var(--line-c);text-underline-offset:3px}
+.lnk:hover{text-decoration-color:currentColor}
+button.lnk{border:0;background:none;padding:0;font:inherit;cursor:pointer}
+
+/* ---------- fields: one boxed field, label above ---------- */
+:where(input:not([type=checkbox],[type=radio],[type=file],[type=range],[type=color],[type=hidden]),select,textarea){height:var(--h);padding:0 12px;border:1px solid var(--line-c);border-radius:var(--r-c);background-color:var(--card);color:var(--ink);font:400 14px var(--f);outline:0;min-width:0;max-width:100%;transition:border-color .15s,box-shadow .15s}
+:where(textarea){height:auto;min-height:76px;padding:10px 12px;line-height:1.5;resize:vertical}
+:where(select:not([multiple])){-webkit-appearance:none;appearance:none;padding-right:32px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%2387969A' stroke-width='1.5' fill='none'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;text-overflow:ellipsis;cursor:pointer}
+:where(input,select,textarea):hover{border-color:var(--muted)}
+:where(input,select,textarea):focus{border-color:var(--teal);box-shadow:0 0 0 3px color-mix(in srgb,var(--teal) 22%,transparent)}
+:where(input,textarea)::placeholder{color:var(--muted2);opacity:1}
+:where(input[type=checkbox],input[type=radio]){width:17px;height:17px;accent-color:var(--teal-t);flex:none}
+:where(input[type=file]){max-width:100%;font-size:13px;color:var(--muted)}
+input::file-selector-button{height:var(--h-sm);margin-right:10px;padding:0 14px;border:1px solid var(--line);border-radius:var(--r-pill);background:var(--card);color:var(--ink);font:500 13px var(--f);cursor:pointer}
+.f :is(input:not([type=checkbox],[type=radio],[type=file],[type=color]),select,textarea),.legacy .lform :is(input:not([type=checkbox],[type=radio],[type=file],[type=color]),select,textarea){width:100%}
+/* fields in filter rows and tables are compact */
+.fsel,.toolbar select,.filters :is(input,select),.filters-row :is(input,select),.lupd :is(input,select){height:var(--h-sm);font-size:13px}
+.fsel.set{border-color:var(--ink);font-weight:500}
+:is(a,button,summary,[tabindex]):focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+
+/* ---------- tabs = sections of a page · segments = view of the same data ---------- */
+.tabs-u,.subnav,.legacy .tabs{display:flex;gap:24px;margin:0 0 24px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.tabs-u::-webkit-scrollbar,.subnav::-webkit-scrollbar{display:none}
+.tabs-u>:is(a,button),.subnav>a,.legacy .tabs>button{display:flex;align-items:center;gap:8px;padding:11px 0;border:0;border-bottom:2px solid transparent;background:none;color:var(--muted);font:500 14px/1.4 var(--f);white-space:nowrap;text-decoration:none;cursor:pointer}
+.tabs-u>:hover,.subnav>:hover,.legacy .tabs>:hover{color:var(--ink)}
+.tabs-u>.on,.subnav>.on,.legacy .tabs>.on{color:var(--ink);border-color:var(--acc)}
+.tabs-u .n{color:var(--muted2);font-weight:400}
+.seg,.segr,.vt,.me-seg{display:inline-flex;flex-wrap:wrap;gap:2px;padding:3px;border:0;border-radius:var(--r-c);background:var(--soft)}
+.seg :is(a,button),.segr span,.vt :is(a,button),.me-seg button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:28px;padding:0 12px;border:0;border-radius:7px;background:none;color:var(--muted);font:500 13px var(--f);cursor:pointer;transition:background .15s,color .15s}
+.seg :is(a,button):hover,.segr label:hover span,.vt :is(a,button):hover,.me-seg button:hover{color:var(--ink)}
+.seg .on,.segr input:checked+span,.vt .on,.me-seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(15,29,36,.16)}
+
+/* ---------- status: dot + word on a light tint, same colours everywhere ---------- */
+.st,.stg{--sc:var(--s-lost);display:inline-flex;align-items:center;gap:6px;min-height:22px;padding:0 9px;border-radius:var(--r-pill);background:color-mix(in srgb,var(--sc) 14%,var(--card));color:var(--ink);font:500 12px/1.3 var(--f);white-space:nowrap}
+.st::before,.stg::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--sc);flex:none}
+.st-new{--sc:var(--s-new)}.st-in_progress,.st-reserved{--sc:var(--s-in_progress)}.st-qualified{--sc:var(--s-qualified)}.st-viewing{--sc:var(--s-viewing)}
+.st-won,.st-published,.stg.ok{--sc:var(--s-won)}.st-spam{--sc:var(--s-spam)}.st-sold,.st-rented{--sc:var(--s-new)}.st-lost,.st-draft,.stg.off{--sc:var(--s-lost)}
+select.st-sel{--sc:var(--s-lost);height:30px;padding:0 28px 0 12px;border-color:color-mix(in srgb,var(--sc) 55%,var(--line));border-radius:var(--r-pill);background-color:color-mix(in srgb,var(--sc) 12%,var(--card));background-position:right 10px center;color:var(--ink);font-size:12.5px;font-weight:500}
+select.st-sel:is(.st-new,.st-sold,.st-rented){--sc:var(--s-new)}select.st-sel:is(.st-in_progress,.st-reserved){--sc:var(--s-in_progress)}select.st-sel.st-qualified{--sc:var(--s-qualified)}select.st-sel.st-viewing{--sc:var(--s-viewing)}select.st-sel:is(.st-won,.st-published){--sc:var(--s-won)}select.st-sel.st-spam{--sc:var(--s-spam)}
+/* a finished task: the same round tick in the CMS and the CRM */
+.tk-chk,button.chk{display:inline-flex;align-items:center;justify-content:center;flex:none;width:24px;height:24px;padding:0;border:2px solid var(--line-c);border-radius:50%;background:var(--card);color:transparent;cursor:pointer}
+.tk-chk svg,button.chk .i{width:14px;height:14px}
+.tk-chk:hover,button.chk:hover{border-color:var(--ok);color:var(--ok)}
+.done .tk-chk,button.chk.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.tk-chk:disabled{opacity:.4;cursor:default}
+
+/* ---------- tables ---------- */
+.tbl th,.ltbl th,.legacy .tbl th,.rmx thead th{padding:10px 12px;border-bottom:1px solid var(--line);color:var(--muted);font:500 13px/1.3 var(--f);text-align:left;text-transform:none;letter-spacing:0}
+
+/* ---------- messages, toast, dialog ---------- */
+.flash,.legacy .flash{padding:12px 16px;margin-bottom:20px;border:1px solid color-mix(in srgb,var(--ok) 35%,transparent);border-radius:var(--r-s);background:color-mix(in srgb,var(--ok) 9%,var(--card));color:var(--ink)}
+.toast{position:fixed;left:50%;bottom:28px;z-index:130;display:flex;align-items:center;gap:10px;max-width:min(560px,92vw);padding:12px 18px;border-radius:var(--r-s);background:var(--side);color:#fff;font-size:14px;box-shadow:var(--sh-pop);translate:-50% 0;animation:toast 5s var(--ease) forwards}
+.toast .i{color:#5FD39A}.toast.bad .i{color:#FF8A83}
+@keyframes toast{0%{opacity:0;transform:translateY(16px)}6%,90%{opacity:1;transform:none}100%{opacity:0;transform:translateY(8px);visibility:hidden}}
+.dlg{width:min(520px,94vw);padding:0;border:0;border-radius:var(--r);background:var(--card);color:var(--txt);box-shadow:var(--sh-pop)}
+.dlg::backdrop{background:rgba(10,21,27,.5)}
+.dlg h2{margin:0;color:var(--ink);font-size:19px;font-weight:500}
+.dlg.ask{width:min(420px,92vw);padding:24px}
+.dlg.ask p{margin:0 0 22px;color:var(--ink);font-size:16px;line-height:1.5}
+.dlg-a{display:flex;justify-content:flex-end;gap:8px}
+
+@media(max-width:760px){
+  /* thumbs: 44 px targets, and 16 px text so that iPhones do not zoom into a field */
+  :root{--h:44px;--h-sm:38px}
+  :where(input:not([type=checkbox],[type=radio],[type=file]),select,textarea){font-size:16px}
+  .fsel,.toolbar select,.filters :is(input,select),.filters-row :is(input,select){font-size:16px}
+}
+@media(prefers-reduced-motion:reduce){*,::before,::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* long labels (Russian) wrap on the narrowest phones instead of pushing the page sideways */
+@media(max-width:420px){.btn{max-width:100%;white-space:normal}}

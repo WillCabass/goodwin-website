@@ -31,7 +31,7 @@
 
 <% const pending = rows.filter(u => u.status === 'pending'); if (pending.length) { %><div class="help-tip" style="margin:0 0 24px;border-left:3px solid var(--warn)"><b><%= pending.length %> access request(s) waiting.</b> These people signed in with Google, LINE or Microsoft. Open the person, check the role, switch “Active” on and press Save.</div><% } %>
 
-<div class="cols" style="grid-template-columns:1.25fr 1fr">
+<div class="cols">
   <div class="rows">
     <% for (const u of rows) { const st = ST[u.status]; const r = roleOf(u.role); %><div class="row <%= u.active ? '' : 'off' %>" style="<%= edit && edit.id === u.id ? 'background:var(--bg)' : '' %>">
       <% if (u.photo) { %><img class="th sm" src="<%= img(u.photo) %>" alt=""><% } else { %><span class="ava" style="width:48px;height:48px"><%= (u.name||'?').split(' ').map(x => x[0]).join('').slice(0,2).toUpperCase() %></span><% } %>
@@ -78,7 +78,7 @@
       <label class="drop" style="margin-bottom:22px"><%- icon('upload') %><b><%= e.photo ? 'Replace photo' : 'Photo' %></b><span class="small">Portrait or square, at least 800 px, face in the middle. Shown on the agent page, About and next to their listings. Without a photo the site shows initials.</span><input type="file" name="photo" accept="image/*"></label>
       <% if (edit && e.totp_secret) { %><label class="sw"><input type="checkbox" name="reset_2fa" value="1"><i></i><span>Reset two-step sign-in<small>Use when the person lost their phone. They sign in with the password and set it up again.</small></span></label><% } %>
       <label class="sw"><input type="checkbox" name="active" <%= e.active?'checked':'' %>><i></i><span>Active<small>Can sign in. Switch off when someone leaves: their listings and leads stay.</small></span></label>
-      <p style="margin-top:20px"><button class="btn acc"><%- icon('save') %> Save</button></p>
+      <p style="margin-top:20px"><button class="btn acc">Save</button></p>
     </form>
   <% if (!edit) { %></details><% } %>
 
@@ -94,7 +94,7 @@
     <section class="box" style="margin-top:28px">
       <h3 style="margin:0 0 6px">Remove from Users</h3>
       <p class="muted small" style="margin:0 0 12px">Usually it is enough to switch “Active” off. Remove only if the person should disappear completely. Their <%= e.n_listings %> listings and <%= e.n_leads %> leads go to:</p>
-      <form method="post" action="/admin/users/<%= e.id %>/delete" class="f" onsubmit="return confirm('Remove <%= e.name.replace(/'/g, '') %> for good?')">
+      <form method="post" action="/admin/users/<%= e.id %>/delete" class="f" data-confirm="Remove <%= e.name.replace(/'/g, '') %> for good?">
         <select name="transfer_to"><option value="">— nobody (unassigned) —</option><% for (const u of rows.filter(x => x.id !== e.id && x.active)) { %><option value="<%= u.id %>" <%= u.id === me.id ? 'selected' : '' %>><%= u.name %></option><% } %></select>
         <button class="btn danger sm" style="margin-top:10px"><%- icon('trash') %> Remove</button>
       </form>

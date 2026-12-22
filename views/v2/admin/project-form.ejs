@@ -3,7 +3,7 @@
 <div class="phd">
   <div><div class="eyebrow"><a href="/admin/projects">Projects</a> / <%= p.id ? p.slug : 'new' %></div><h1><%= p.id ? p.name : 'New project' %></h1></div>
   <div class="acts"><% if (p.id) { %><a class="btn ghost" href="/projects/<%= p.slug %>" target="_blank"><%- icon('external') %> View on site</a>
-    <form method="post" action="/admin/projects/<%= p.id %>/delete" onsubmit="return confirm('Delete project? Listings stay but lose the link.')"><button class="btn danger"><%- icon('trash') %></button></form><% } %></div>
+    <form method="post" action="/admin/projects/<%= p.id %>/delete" data-confirm="Delete project? Listings stay but lose the link."><button class="btn danger"><%- icon('trash') %></button></form><% } %></div>
 </div>
 <form method="post" action="/admin/projects/save" enctype="multipart/form-data" class="f" data-dirty data-tr-form="project" data-ai="<%= aiOn ? 1 : 0 %>">
   <input type="hidden" name="id" value="<%= p.id || '' %>">
@@ -46,6 +46,6 @@
       <div class="box"><h3>Placement</h3><label class="sw" style="margin:0!important"><input type="checkbox" name="featured" <%= p.featured?'checked':'' %>><i></i><span>Featured<small>Shown on the home page</small></span></label></div>
     </aside>
   </div>
-  <div class="savebar always"><div class="in"><span data-save-state><%= p.id ? 'All changes saved' : 'New project, not saved yet' %></span><a class="btn ghost" href="/admin/projects">Cancel</a><button class="btn acc"><%- icon('save') %> Save</button></div></div>
+  <div class="savebar always"><div class="in"><span data-save-state><%= p.id ? 'All changes saved' : 'New project, not saved yet' %></span><a class="btn ghost" href="/admin/projects">Cancel</a><button class="btn acc">Save</button></div></div>
 </form>
 <%- include('_foot') %>

@@ -14,7 +14,7 @@
           <% if (!url) { %><form method="post" style="margin-top:8px"><input type="hidden" name="action" value="create"><button class="btn sm acc">Create link</button></form>
           <% } else { %><span class="in-st st-on"><i></i>Link is ready</span><% } %></li>
         <li><b>Paste the formula into Google Sheets.</b> Open <a class="lnk" href="https://sheets.new" target="_blank" rel="noopener">a new Google table</a>, click cell <b>A1</b>, paste the formula and press Enter.
-          <% if (url) { %><div class="in-copy" style="margin-top:8px"><input id="sh-f" readonly value='<%= formula %>'><button type="button" class="btn sm" data-copy-from="#sh-f">Copy formula</button></div><% } %>
+          <% if (url) { %><div class="in-copy" style="margin-top:8px"><input id="sh-f" readonly value='<%= formula %>'><button type="button" class="btn ghost sm" data-copy-from="#sh-f">Copy formula</button></div><% } %>
           <span class="muted small">Google updates the data about once an hour. To refresh now: change any letter in the formula and press Enter.</span></li>
       </ol>
       <% if (url) { %><p class="muted small">Want it in Excel or another tool? Use the link itself: <button type="button" class="btn sm ghost" data-copy="<%= url %>">Copy CSV link</button></p><% } %>

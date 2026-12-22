@@ -25,13 +25,13 @@
     <div class="aichat">
     <% for (const m of sel.items) { %><div class="aim <%= m.role %>"><div><%= m.text %></div><% if (m.cards) { %><div class="small muted">🏠 <%= m.cards.map(c => c.ref).join(', ') %></div><% } %></div><% } %>
     </div>
-    <form method="post" action="/admin/ai/chats/<%= sel.id %>/delete" onsubmit="return confirm('Delete this conversation?')" style="margin-top:12px"><input type="hidden" name="bot" value="<%= bot %>"><button class="btn danger sm">Delete</button></form>
+    <form method="post" action="/admin/ai/chats/<%= sel.id %>/delete" data-confirm="Delete this conversation?" style="margin-top:12px"><input type="hidden" name="bot" value="<%= bot %>"><button class="btn danger sm">Delete</button></form>
   </div><% } else { %>
-  <div class="card"><h2>📖 <span class="hl-en">Why read conversations</span><span class="hl-ru">Зачем читать диалоги</span></h2>
+  <div class="card"><h2><span class="hl-en">Why read conversations</span><span class="hl-ru">Зачем читать диалоги</span></h2>
     <ol class="small hl-en"><li>Click a conversation on the left to read it.</li><li>See what clients ask most often and where the bot was unsure.</li><li>Add the right answers to the <b>FAQ</b> in <a href="/admin/ai/assistants">AI bots</a> — the bot uses them from the next question.</li><li>“● lead” means the bot sent a request to <a href="/admin/leads">Leads</a>.</li></ol>
     <ol class="small hl-ru"><li>Нажмите на диалог слева, чтобы прочитать его.</li><li>Смотрите, что клиенты спрашивают чаще всего и где бот отвечал неуверенно.</li><li>Допишите правильные ответы в <b>FAQ</b> в <a href="/admin/ai/assistants">AI bots</a> — бот начнёт использовать их со следующего вопроса.</li><li>«● lead» — бот отправил заявку в <a href="/admin/leads">Leads</a>.</li></ol>
   </div><% } %>
 </section>
 </div>
-<style>.aichat{display:flex;flex-direction:column;gap:8px;max-height:70vh;overflow:auto}.aim{max-width:85%;padding:8px 12px;border-radius:12px;background:#f1f5f9;white-space:pre-wrap;font-size:14px}.aim.user{align-self:flex-end;background:#0F1D24;color:#fff}tr.on td{background:rgba(0,168,158,.08)}</style>
+<style>.aichat{display:flex;flex-direction:column;gap:8px;max-height:70vh;overflow:auto}.aim{max-width:85%;padding:8px 12px;border-radius:12px;background:var(--bg);white-space:pre-wrap;font-size:14px}.aim.user{align-self:flex-end;background:#0F1D24;color:#fff}tr.on td{background:rgba(0,168,158,.08)}</style>
 <%- include('_foot') %>

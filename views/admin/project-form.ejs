@@ -1,7 +1,7 @@
 <%- include('_head') %>
 <% const fac = json(p.facilities || '[]'); const sel = (a,b) => String(a ?? '') === String(b ?? '') ? 'selected' : ''; %>
 <div class="topbar"><h1><%= p.id ? p.name : 'New project' %></h1>
-<% if (p.id) { %><form method="post" action="/admin/projects/<%= p.id %>/delete" onsubmit="return confirm('Delete project? Listings stay but lose the link.')"><button class="btn danger">Delete</button></form><% } %></div>
+<% if (p.id) { %><form method="post" action="/admin/projects/<%= p.id %>/delete" data-confirm="Delete project? Listings stay but lose the link."><button class="btn danger">Delete</button></form><% } %></div>
 <form method="post" action="/admin/projects/save" enctype="multipart/form-data" class="card lform">
   <input type="hidden" name="id" value="<%= p.id || '' %>">
   <div class="g4">
