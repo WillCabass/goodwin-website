@@ -94,6 +94,26 @@
   const scrim = document.querySelector('[data-dd-scrim]'); if (scrim) scrim.addEventListener('click', close);
 })();
 
+// ---- Sideways scrolling (filter bar, compare table): .can-l / .can-r on the parent show fades and a hint ----
+(() => {
+  const paint = el => {
+    const max = el.scrollWidth - el.clientWidth, p = el.parentElement;
+    p.classList.toggle('can-l', max > 4 && el.scrollLeft > 4);
+    p.classList.toggle('can-r', max > 4 && el.scrollLeft < max - 4);
+    p.parentElement.classList.toggle('scrolls', max > 4);
+  };
+  const init = el => {
+    if (el.dataset.hs) return; el.dataset.hs = 1;
+    el.addEventListener('scroll', () => paint(el), { passive: true });
+    if ('ResizeObserver' in window) { const ro = new ResizeObserver(() => paint(el)); ro.observe(el); if (el.firstElementChild) ro.observe(el.firstElementChild); }
+    paint(el);
+  };
+  const all = () => document.querySelectorAll('[data-hscroll]').forEach(init);
+  all();
+  const cl = document.getElementById('client-list'); // the compare table arrives by fetch
+  if (cl) new MutationObserver(all).observe(cl, { childList: true });
+})();
+
 // ---- Floating "Send request" button opens a lead form sheet ----
 (() => {
   const sh = document.querySelector('[data-lsheet]'); if (!sh) return;

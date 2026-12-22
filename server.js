@@ -60,6 +60,7 @@ app.use(express.static(PUBLIC_DIR, { maxAge: '1h', setHeaders: (res, file) => {
   if (res.req && res.req.query && res.req.query.v) res.set('Cache-Control', 'public, max-age=31536000, immutable');
   else if (/[\\/]fonts[\\/]/.test(file)) res.set('Cache-Control', 'public, max-age=2592000');
 } }));
+app.use('/vendor/markercluster', express.static(path.join(__dirname, 'node_modules', 'leaflet.markercluster', 'dist'), { maxAge: '30d' }));
 app.use('/vendor/leaflet', express.static(path.join(__dirname, 'node_modules', 'leaflet', 'dist'), { maxAge: '30d' }));
 app.use(require('./src/lib/pwa')); // admin and CRM on the phone's home screen: manifest + icons
 app.use(session({
@@ -146,6 +147,7 @@ app.use((req, res) => {
 app.use(security.errorHandler); // 400/413 for bad bodies, 500 with a ref id (also in the log)
 process.on('unhandledRejection', e => console.error('[unhandledRejection]', e));
 
+require('./src/lib/demo-photos').fillDemoPhotos(); // stand-in portraits for the seeded demo agents (once)
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => console.log(`Goodwin site on http://localhost:${PORT}  (admin: /admin)`));
 // JOBS=0 (tests, one-off scripts): don't start schedulers

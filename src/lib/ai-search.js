@@ -20,8 +20,17 @@ function num(s, unit) {
   else if (n < 1000) n *= 1e6; // "under 5" for a sale means 5M
   return Math.round(n);
 }
-function rules(q) {
-  const t = lower(q), f = {};
+// Values picked in the home search form next to the text (deal, type, area, budget). The text wins where both say something.
+function base(b) {
+  const o = {}; if (!b || typeof b !== 'object') return o;
+  if (b.deal === 'rent') o.deal = 'rent';
+  if (TYPES.includes(b.type)) o.type = b.type;
+  if (b.area && areas().some(a => a.slug === b.area)) o.area = b.area;
+  if (Number(b.pmax) > 0) o.pmax = Math.round(Number(b.pmax));
+  return o;
+}
+function rules(q, picked = {}) {
+  const t = lower(q), f = picked.deal === 'rent' && !/\b(buy|purchase|for sale)\b|купить|куплю|покупк|продаж/.test(t) ? { deal: 'rent' } : { deal: 'sale' };
   if (/\b(rent|rental|lease|per month|monthly)\b|аренд|снять|сним|в месяц|помесячн/.test(t)) f.deal = 'rent';
   const typeRx = [['condo', /condo|apartment|flat|кондо|квартир|апартамент/], ['villa', /villa|вилл/], ['townhouse', /town ?house|таунхаус/], ['house', /\bhouse|\bhome\b|(?:^|[^а-яё])дом/], ['land', /\bland\b|plot|земл|участ/], ['commercial', /commercial|shop|office|коммерч|магазин|офис/]];
   for (const [k, rx] of typeRx) if (rx.test(t)) { f.type = k; break; }
@@ -66,7 +75,7 @@ const SCHEMA = {
     project: { type: 'string', description: 'project slug from the list or empty' },
   },
 };
-async function viaClaude(q, lang) {
+async function viaClaude(q, lang, picked = {}) {
   const ai = require('./ai');
   if (!ai.enabled()) return null;
   const s = getSettings();
@@ -74,7 +83,7 @@ async function viaClaude(q, lang) {
 """${String(q).slice(0, 300)}"""
 
 Turn it into search filters. Prices are in Thai baht (THB); convert other currencies with 1 USD = ${s.rate_USD ? (1 / Number(s.rate_USD)).toFixed(1) : '33'} THB, 1 EUR = ${s.rate_EUR ? (1 / Number(s.rate_EUR)).toFixed(1) : '36'} THB, 1 RUB = ${s.rate_RUB ? (1 / Number(s.rate_RUB)).toFixed(3) : '0.4'} THB. "5M" or "5 млн" means 5,000,000. For rent the price is per month.
-deal is "rent" only if they want to rent; otherwise "sale". Leave a field empty / 0 / false if the request does not say it. Never guess an area or a project that is not clearly named.
+${picked.deal === 'rent' ? 'They opened the Rent tab: deal is "rent" unless they clearly want to buy.' : 'deal is "rent" only if they want to rent; otherwise "sale".'} Leave a field empty / 0 / false if the request does not say it. Never guess an area or a project that is not clearly named.
 Areas (slug: names): ${areas().map(a => `${a.slug}: ${a.name_en} / ${a.name_ru || ''}`).join('; ')}
 Projects (slug: name): ${projects().map(p => `${p.slug}: ${p.name}`).join('; ')}`;
   const r = await ai.ask(prompt, SCHEMA, { maxTokens: 400, system: 'You convert real estate search requests into structured filters. Answer only with the JSON object.' });
@@ -99,13 +108,15 @@ function toUrl(f, lang) {
   return path + (qs.toString() ? '?' + qs : '');
 }
 
-async function parse(q, lang = 'en') {
+async function parse(q, lang = 'en', picked = {}) {
   q = String(q || '').trim().slice(0, 300);
-  if (!q) return { url: toUrl({}, lang), filters: {}, how: 'empty' };
+  if (!q) return { url: toUrl(picked, lang), filters: picked, how: 'empty' };
   let f = null, how = 'rules';
-  try { f = await viaClaude(q, lang); if (f) how = 'ai'; } catch (e) { console.warn('[ai-search] ' + e.message); }
-  if (!f) f = rules(q);
+  try { f = await viaClaude(q, lang, picked); if (f) how = 'ai'; } catch (e) { console.warn('[ai-search] ' + e.message); }
+  if (!f) f = rules(q, picked);
+  const { pmax, ...rest } = picked;
+  f = { ...rest, ...(pmax && !(f.pmin >= pmax) && (picked.deal || 'sale') === f.deal ? { pmax } : {}), ...f };
   return { url: toUrl(f, lang), filters: f, how };
 }
 
-module.exports = { parse, rules, toUrl };
+module.exports = { parse, rules, toUrl, base };

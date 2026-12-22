@@ -1,4 +1,5 @@
-<div class="cmp-wrap"><table class="cmp-t">
+<% if (rows.length > 1) { %><p class="cmp-hint"><%- icon('arrow') %> <%= ({ ru: 'Листайте вбок, чтобы увидеть все объекты', th: 'ปัดไปด้านข้างเพื่อดูทุกรายการ' })[lang] || 'Swipe sideways to see every property' %></p><% } %>
+<div class="cmp-box"><div class="cmp-wrap" data-hscroll tabindex="0" role="region" aria-label="<%= t.compare %>"><table class="cmp-t">
   <tr><th></th><% for (const l of rows) { %><td><a href="<%= u('/property/' + l.slug) %>"><img src="<%= img(l.cover) %>" alt=""><b><%= cardTitle(l, lang) %></b></a><br><button class="link small" onclick="Compare.remove(<%= l.id %>);location.reload()"><%- icon('x') %> <%= lang==='ru'?'Убрать':'Remove' %></button></td><% } %></tr>
   <tr><th><%= t.price %></th><% for (const l of rows) { %><td><b style="font-size:19px"><%= l.price_sale ? money(l.price_sale) : money(l.price_rent) + t.per_month %></b></td><% } %></tr>
   <tr><th><%= t.price_per_sqm %></th><% for (const l of rows) { %><td><%= l.price_sale && l.area_sqm ? money(Math.round(l.price_sale/l.area_sqm)) : '—' %></td><% } %></tr>
@@ -12,4 +13,4 @@
   <tr><th><%= t.view %></th><% for (const l of rows) { %><td><%= l.view ? d('view', l.view) : '—' %></td><% } %></tr>
   <tr><th><%= t.gross_yield %></th><% for (const l of rows) { %><td><%= l.rental_yield ? l.rental_yield + '%' : '—' %></td><% } %></tr>
   <tr><th><%= t.in_project %></th><% for (const l of rows) { %><td><%= l.project_name || '—' %></td><% } %></tr>
-</table></div>
+</table></div></div>
