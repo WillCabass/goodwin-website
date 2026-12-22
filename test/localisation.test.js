@@ -30,6 +30,7 @@ test('phrases with numbers and names are translated, word forms included', () =>
   assert.equal(ru('Good morning, Anna'), 'Доброе утро, Anna');
   assert.equal(ru('No such phrase here'), 'No such phrase here');
   assert.match(translateHtml(`<a onclick="return confirm('Delete this photo?')">x</a>`, 'ru'), /confirm\('Удалить это фото\?'\)/);
+  assert.equal(translateHtml('<option selected>published</option>', 'ru'), '<option selected value="published">опубликован</option>');
   // a name inside a phrase cannot break out of the page or of the script
   assert.ok(!ru('Good morning, &lt;img src=x&gt;').includes('<img'));
   assert.ok(!translateHtml(`<a onclick="return confirm('Disconnect “a&#39;b”?')">x</a>`, 'ru').includes("a'b"));
@@ -44,6 +45,12 @@ test('Russian dashboard and CRM have no English headings', async () => {
   for (const s of ['Good morning', 'Good afternoon', 'Good evening', 'What to do today', 'Sales funnel', 'Agent rating', 'Catalogue quality', 'System status', 'Latest leads']) assert.ok(!text.includes(s), s);
   assert.ok(text.includes('Воронка продаж'));
   assert.ok(visible(await page(admin, '/crm')).includes('Квалифицирован'));
+});
+
+test('AI summary without a key is in Russian too', async () => {
+  const j = await (await admin.post('/admin/dashboard/brief', { json: { force: 1, lang: 'ru' } })).json();
+  assert.ok(j.ok && j.brief.focus.length);
+  for (const f of j.brief.focus) assert.match(f.text, /[а-я]/i);
 });
 
 test('listing title has type, area, deal and price, and differs by language', async () => {

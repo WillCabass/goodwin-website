@@ -105,6 +105,8 @@ function lookup(m, raw, depth = 0) {
   }
   return null;
 }
+// One phrase, for texts that do not go through an HTML page (JSON answers)
+const text = (s, lang) => (lang && lang !== 'en' && lookup(dict(lang), s)) || s;
 const CONFIRM = /(\b(?:confirm|alert)\(')([^'\\]+)('\))/g; // onclick="return confirm('Delete?')"
 function translateHtml(html, lang) {
   if (!lang || lang === 'en' || typeof html !== 'string') return html;
@@ -116,6 +118,11 @@ function translateHtml(html, lang) {
   }).replace(CONFIRM, (a, open, val, close) => {
     const tr = lookup(m, val);
     return tr ? open + encAttr(tr).replace(/'/g, '’') + close : a;
+  });
+  // <option>published</option>: the text is also the value that the form sends, so keep it in value=""
+  html = html.replace(/<option\b((?:(?!\svalue=)[^<>])*)>([^<]+)(?=<)/gi, (a, rest, txt) => {
+    const tr = lookup(m, txt);
+    return tr && tr !== norm(txt) ? `<option${rest} value="${encAttr(norm(txt))}">${txt}` : a;
   });
   let skip = null, skipDepth = 0, no = null, noDepth = 0, lastTag = '';
   const out = html.replace(/<!--[\s\S]*?-->|<\/?([a-zA-Z][\w-]*)[^>]*>|[^<]+/g, (tok, name) => {
@@ -247,4 +254,4 @@ async function aiFill(lang, ai) {
   return job;
 }
 
-module.exports = { translateHtml, uiClient, middleware, dict, save, clear, collect, strings, stats, missing, aiFill, job, norm };
+module.exports = { translateHtml, text, uiClient, middleware, dict, save, clear, collect, strings, stats, missing, aiFill, job, norm };
