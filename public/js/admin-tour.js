@@ -1,4 +1,5 @@
-// Guided tour of the CMS with an animated mascot. Steps and texts: src/lib/admin-tour.js (GET /admin/tour.json).
+// Guided tours of the CMS with an animated mascot: one for the Basic view, one for Pro. Steps and texts:
+// src/lib/admin-tour.js; GET /admin/tour.json gives the tour of the current view in the interface language.
 // Starts by itself on the first visit (script data-auto="1"), restart: any [data-tour-start] button.
 // The tour walks across pages: before a step on another page the guide "clicks" the menu item,
 // the step index is kept in localStorage and the tour resumes after the page loads.
@@ -9,15 +10,10 @@
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const $ = (s, r = document) => r.querySelector(s);
   const wait = ms => new Promise(r => setTimeout(r, ms));
-  let cfg = null, steps = [], i = 0, root = null, typing = 0, busy = false;
+  let cfg = null, steps = [], i = 0, root = null, typing = 0, busy = false, hidden = [];
 
-  const lang = () => {
-    const l = localStorage.getItem('gt_lang') || (cfg && cfg.lang) || localStorage.getItem('hl') || ((navigator.language || '').toLowerCase().startsWith('ru') ? 'ru' : 'en');
-    return cfg && cfg.ui[l] ? l : 'en';
-  };
-  const T = (obj) => (obj && (obj[lang()] || obj.en)) || ['', ''];
-  const U = k => ((cfg.ui[lang()] || cfg.ui.en)[k] || cfg.ui.en[k] || k);
-  const fill = s => String(s).replace(/\{name\}/g, cfg.name).replace(/\{short\}/g, cfg.short);
+  const phone = () => innerWidth <= 700;
+  const U = k => cfg.ui[k] || k;
 
   async function load() {
     if (cfg) return cfg;
@@ -25,9 +21,10 @@
     if (!r.ok) throw new Error('tour');
     cfg = await r.json(); steps = cfg.steps; return cfg;
   }
-  const save = st => st ? localStorage.setItem(LS, JSON.stringify({ i: st.i, t: Date.now() })) : localStorage.removeItem(LS);
-  const saved = () => { try { const s = JSON.parse(localStorage.getItem(LS)); return s && Date.now() - s.t < 30 * 60e3 ? s : null; } catch { return null; } };
-  const done = () => fetch('/admin/tour', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ done: 1 }) }).catch(() => {});
+  // hidden = steps whose target is missing on their page, so that the counter stays the same on the next pages
+  const save = st => st ? localStorage.setItem(LS, JSON.stringify({ i: st.i, dir: st.dir || 1, tour: cfg.tour, v: cfg.version, hidden, t: Date.now() })) : localStorage.removeItem(LS);
+  const saved = () => { try { const s = JSON.parse(localStorage.getItem(LS)); return s && s.tour && Date.now() - s.t < 30 * 60e3 ? s : null; } catch { return null; } };
+  const done = () => fetch('/admin/tour', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ done: 1, tour: cfg.tour }) }).catch(() => {});
   const here = p => p && location.pathname.replace(/\/+$/, '') === p.replace(/\/+$/, '');
 
   // ---------- mascot (inline SVG, coloured with the CMS accent = brand colour) ----------
@@ -52,31 +49,30 @@
     root = document.createElement('div');
     root.className = 'gt';
     root.innerHTML = `<div class="gt-block"></div><div class="gt-hole" hidden></div><div class="gt-click" hidden></div>
-      <div class="gt-card" role="dialog" aria-live="polite" aria-label="Guided tour">
+      <div class="gt-card" role="dialog" aria-live="polite" aria-labelledby="gt-t">
         <div class="gt-m">${MASCOT}</div>
-        <div class="gt-b"><button type="button" class="gt-x" data-gt="skip" aria-label="Close">×</button>
-          <b class="gt-t"></b><p class="gt-p"></p>
-          <div class="gt-f"><span class="gt-n"></span><span class="gt-lang"></span><span class="gt-acts"></span></div>
+        <div class="gt-b"><button type="button" class="gt-x" data-gt="skip" aria-label="${U('close')}">×</button>
+          <b class="gt-t" id="gt-t"></b><p class="gt-p"></p>
+          <div class="gt-f"><span class="gt-n"></span><span class="gt-acts"></span></div>
           <div class="gt-bar"><i></i></div></div></div>`;
     document.body.appendChild(root);
     root.addEventListener('click', e => {
       const b = e.target.closest('[data-gt]'); if (!b) return;
       const a = b.dataset.gt;
       if (a === 'next') go(i + 1); else if (a === 'back') go(i - 1, -1);
-      else if (a === 'skip') close(true); else if (a === 'finish') close(true, true);
+      else if (a === 'skip') close(true); else if (a === 'finish') close(true);
       else if (a === 'start') { root.classList.remove('invite'); go(0); }
       else if (a === 'later') { sessionStorage.setItem(LATER, '1'); close(false); }
       else if (a === 'never') close(true);
-      else if (a === 'lang') { localStorage.setItem('gt_lang', b.dataset.v); render(); }
     });
     document.addEventListener('keydown', onKey);
-    addEventListener('resize', () => root && !root.hidden && place(), { passive: true });
+    addEventListener('resize', () => { if (!root || root.hidden || root.classList.contains('invite')) return; const el = findTarget(steps[i] || {}); if (el) spot(el); place(el); }, { passive: true });
     return root;
   }
   function onKey(e) {
     if (!root || root.hidden || root.classList.contains('invite')) return;
     if (e.key === 'Escape') close(true);
-    else if (e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); go(i + 1); }
+    else if (e.key === 'ArrowRight' || (e.key === 'Enter' && !e.target.closest('.gt button'))) { e.preventDefault(); go(i + 1); }
     else if (e.key === 'ArrowLeft') go(i - 1, -1);
   }
 
@@ -90,28 +86,33 @@
   };
   // A step is allowed when its menu item exists (rights); on its own page the target must exist too
   const allowed = st => !st.nav || !!navLink(st.nav);
-  const showable = st => allowed(st) && (!st.target || (st.path && !here(st.path)) || !!findTarget(st));
+  const showable = st => {
+    if (!allowed(st)) return false;
+    if (!st.target || (st.path && !here(st.path))) return true;
+    const ok = !!findTarget(st);
+    hidden = hidden.filter(id => id !== st.id); if (!ok) hidden.push(st.id);
+    return ok;
+  };
 
   async function go(n, dir = 1) {
     if (busy) return; busy = true;
     try {
       while (n >= 0 && n < steps.length && !showable(steps[n])) n += dir;
-      if (n < 0) n = Math.max(0, i);
-      if (n >= steps.length) { busy = false; return close(true, true); }
+      if (n < 0) { n = 0; while (n < steps.length && !showable(steps[n])) n++; }
+      if (n >= steps.length) { busy = false; return close(true); }
       const st = steps[n];
-      if (st.path && !here(st.path)) { await travel(st, n); return; }
+      if (st.path && !here(st.path)) { await travel(st, n, dir); return; }
       i = n; save({ i }); await show(st);
     } finally { busy = false; }
   }
 
   // Leave for another page: point at the menu item, "click" it, then open the page
-  async function travel(st, n) {
-    save({ i: n });
+  async function travel(st, n, dir) {
+    save({ i: n, dir });
     build(); root.hidden = false; root.classList.remove('invite');
     const link = st.nav && navLink(st.nav);
     if (link && !RM) {
-      const [title] = T(st.text);
-      setText(U('opening') + ' ' + fill(title).replace(/:.*$/, '') + '…', '', true);
+      setText(U('opening') + ': ' + ($('.t', link) || link).textContent.trim(), '', true);
       link.scrollIntoView({ block: 'nearest', inline: 'center' });
       await spot(link); pose('point'); place(link);
       await wait(650);
@@ -127,42 +128,42 @@
     build(); root.hidden = false; root.classList.remove('invite');
     document.documentElement.classList.add('gt-on');
     const el = findTarget(st);
-    if (el) {
+    if (el && !el.closest('.tb')) {
       const r = el.getBoundingClientRect();
-      const tall = r.height > innerHeight * .6, topOk = r.top >= 70 && r.top < innerHeight * .55;
-      if (tall ? !topOk : (r.top < 70 || r.bottom > innerHeight - 20)) { if (tall) scrollBy({ top: r.top - 90, behavior: RM ? 'auto' : 'smooth' }); else el.scrollIntoView({ block: 'center', behavior: RM ? 'auto' : 'smooth' }); await wait(RM ? 0 : 450); }
+      const tall = r.height > innerHeight * (phone() ? .3 : .6), topOk = r.top >= 70 && r.top < innerHeight * (phone() ? .2 : .55);
+      if (tall ? !topOk : (r.top < 70 || r.bottom > floor(el) - 20)) { if (tall) scrollBy({ top: r.top - 90, behavior: RM ? 'auto' : 'smooth' }); else el.scrollIntoView({ block: 'center', behavior: RM ? 'auto' : 'smooth' }); await wait(RM ? 0 : 450); }
     }
-    await spot(el);
     root.classList.toggle('center', !el);
-    render(); place(el);
+    render(); // first the text: the size of the bubble decides how much of a big target can stay lit
+    await spot(el); place(el);
     pose(st.pose || (el ? 'point' : 'wave'));
     if (st.final) confetti();
   }
 
   function render() {
     const st = steps[i]; if (!st) return;
-    const [title, body] = T(st.text);
-    const list = steps.filter(showable), pos = list.indexOf(st) + 1;
+    const list = steps.filter(s => allowed(s) && !hidden.includes(s.id)), pos = list.indexOf(st) + 1;
     $('.gt-n', root).textContent = pos + ' ' + U('of') + ' ' + list.length;
     $('.gt-bar i', root).style.width = (pos / list.length * 100) + '%';
-    const langs = Object.keys(cfg.ui);
-    $('.gt-lang', root).innerHTML = langs.length > 1 ? langs.map(l => `<button type="button" data-gt="lang" data-v="${l}" class="${l === lang() ? 'on' : ''}">${l.toUpperCase()}</button>`).join('') : '';
     $('.gt-acts', root).innerHTML = st.final
-      ? `<button type="button" class="gt-btn acc" data-gt="finish">${U('done')}</button>`
-      : (pos > 1 ? `<button type="button" class="gt-btn" data-gt="back">${U('back')}</button>` : `<button type="button" class="gt-btn ghost" data-gt="skip">${U('skip')}</button>`) +
-        `<button type="button" class="gt-btn acc" data-gt="next">${U('next')} →</button>`;
-    setText(fill(title), fill(body));
+      ? `<button type="button" class="btn sm" data-gt="finish">${U('done')}</button>`
+      : (pos > 1 ? `<button type="button" class="btn ghost sm" data-gt="back">${U('back')}</button>` : `<button type="button" class="btn ghost sm" data-gt="skip">${U('skip')}</button>`) +
+        `<button type="button" class="btn sm" data-gt="next">${U('next')}</button>`;
+    setText(st.title, (phone() && st.phone) || st.body);
     const nb = $('[data-gt="next"], [data-gt="finish"]', root); if (nb) nb.focus({ preventScroll: true });
   }
 
+  // The text appears letter by letter; the rest is already there, invisible, so the bubble doesn't grow
   function setText(title, body, quick) {
     $('.gt-t', root).textContent = title;
     const p = $('.gt-p', root); clearInterval(typing);
+    p.hidden = !body;
     if (RM || quick || !body) { p.textContent = body; root.classList.remove('talk'); return; }
-    let k = 0; p.textContent = ''; root.classList.add('talk');
-    p.dataset.full = body;
+    let k = 0; root.classList.add('talk');
+    const on = document.createElement('span'), off = document.createElement('span'); off.className = 'gt-off'; off.textContent = body;
+    p.replaceChildren(on, off);
     typing = setInterval(() => {
-      k += 2; p.textContent = body.slice(0, k);
+      k += 2; on.textContent = body.slice(0, k); off.textContent = body.slice(k);
       if (k >= body.length) { clearInterval(typing); root.classList.remove('talk'); }
     }, 14);
   }
@@ -175,16 +176,29 @@
 
   const vw = () => Math.min(innerWidth, document.documentElement.clientWidth || innerWidth, (window.visualViewport && visualViewport.width) || innerWidth);
 
+  // Lower edge of the free area: on phones the menu lies along the bottom of the screen
+  const floor = el => { const sb = $('.sb'), t = sb && !(el && el.closest('.sb')) ? sb.getBoundingClientRect().top : 0; return t > innerHeight / 2 ? t : innerHeight; };
+  const GAP = 12, PAD = 6;
+  // The lit part of the target. When the bubble fits neither beside nor above a big target, the target is lit
+  // only as far down as the bubble allows, so the bubble never covers what it explains.
+  function lit(el) {
+    const r = el.getBoundingClientRect(), W = vw(), H = floor(el), card = $('.gt-card', root);
+    const cw = card.offsetWidth, need = card.offsetHeight + 2 * GAP;
+    const top = Math.max(4, r.top - PAD), left = Math.max(4, r.left - PAD), right = Math.min(W - 4, r.right + PAD);
+    let bottom = Math.min(H - 4, r.bottom + PAD);
+    const beside = !phone() && (W - right >= cw + 2 * GAP || left >= cw + 2 * GAP);
+    if (!beside && top < need && H - bottom < need) bottom = Math.max(top + 56, H - need);
+    return { top, left, right, bottom, width: Math.max(24, right - left), height: Math.max(24, bottom - top) };
+  }
+
   // Spotlight: a rounded hole over the target, the rest of the screen is dimmed
   async function spot(el) {
     const h = $('.gt-hole', root);
     if (!el) { h.hidden = true; root.classList.add('dim'); return; }
     root.classList.remove('dim');
-    const r = el.getBoundingClientRect(), pad = 6;
-    const top = Math.max(4, r.top - pad), left = Math.max(4, r.left - pad);
-    const bottom = Math.min(innerHeight - 4, r.bottom + pad), right = Math.min(vw() - 4, r.right + pad);
+    const r = lit(el);
     h.hidden = false;
-    Object.assign(h.style, { top: top + 'px', left: left + 'px', width: Math.max(24, right - left) + 'px', height: Math.max(24, bottom - top) + 'px' });
+    Object.assign(h.style, { top: r.top + 'px', left: r.left + 'px', width: r.width + 'px', height: r.height + 'px' });
     h.dataset.big = (r.width * r.height > vw() * innerHeight * .25) ? '1' : '';
     await wait(RM ? 0 : 120);
   }
@@ -192,28 +206,18 @@
   // Put the mascot + bubble next to the target, mascot on the side facing it, arm and eyes aimed at it
   function place(el) {
     el = el || findTarget(steps[i] || {});
-    const card = $('.gt-card', root), W = vw(), H = innerHeight, M = 12;
-    const cw = Math.min(card.offsetWidth || 440, W - 2 * M), ch = card.offsetHeight || 200;
-    let x, y;
-    if (!el) { x = (W - cw) / 2; y = (H - ch) / 2; aim(null); }
-    else {
-      const r = el.getBoundingClientRect();
-      const hole = { top: Math.max(0, r.top - 8), bottom: Math.min(H, r.bottom + 8), left: Math.max(0, r.left - 8), right: Math.min(W, r.right + 8) };
-      const narrow = W < 700;
-      const opts = narrow ? [] : [
-        ['right', hole.right + M, r.top + r.height / 2 - ch / 2, W - hole.right - M >= cw],
-        ['left', hole.left - M - cw, r.top + r.height / 2 - ch / 2, hole.left - M >= cw],
-      ];
-      opts.push(['below', r.left + r.width / 2 - cw / 2, hole.bottom + M, H - hole.bottom - M >= ch]);
-      opts.push(['above', r.left + r.width / 2 - cw / 2, hole.top - M - ch, hole.top - M >= ch]);
-      const pick = opts.find(o => o[3]);
-      if (pick) { x = pick[1]; y = pick[2]; }
-      else { x = W - cw - M; y = (r.top + r.height / 2 > H / 2) ? M + 60 : H - ch - M; } // big target: dock in a free corner
-      x = Math.max(M, Math.min(W - cw - M, x)); y = Math.max(M, Math.min(H - ch - M, y));
-      card.style.setProperty('--x', x + 'px'); card.style.setProperty('--y', y + 'px');
-      aim(r, x, y, cw, ch); return;
+    const card = $('.gt-card', root), W = vw(), cw = card.offsetWidth, ch = card.offsetHeight;
+    let x = (W - cw) / 2, y = (innerHeight - ch) / 2, r = null;
+    if (el) {
+      r = lit(el);
+      const H = floor(el), cx = r.left + r.width / 2 - cw / 2, cy = r.top + r.height / 2 - ch / 2;
+      const opts = phone() ? [] : [[r.right + GAP, cy, W - r.right >= cw + 2 * GAP], [r.left - GAP - cw, cy, r.left >= cw + 2 * GAP]];
+      opts.push([cx, r.bottom + GAP, H - r.bottom >= ch + 2 * GAP], [cx, r.top - GAP - ch, r.top >= ch + 2 * GAP], [cx, H - ch - GAP, true]);
+      [x, y] = opts.find(o => o[2]);
+      x = Math.max(GAP, Math.min(W - cw - GAP, x)); y = Math.max(GAP, Math.min(H - ch - GAP, y));
     }
     card.style.setProperty('--x', x + 'px'); card.style.setProperty('--y', y + 'px');
+    aim(r, x, y, cw, ch);
   }
   function aim(r, x, y, cw, ch) {
     const card = $('.gt-card', root), m = $('.gm', root);
@@ -258,17 +262,15 @@
     build(); root.hidden = false; root.classList.add('invite'); root.classList.remove('center', 'dim');
     $('.gt-hole', root).hidden = true;
     $('.gt-n', root).textContent = ''; $('.gt-bar i', root).style.width = '0';
-    const [title] = T(steps[0].text);
-    $('.gt-lang', root).innerHTML = '';
-    $('.gt-acts', root).innerHTML = `<button type="button" class="gt-btn ghost" data-gt="never">${U('never')}</button><button type="button" class="gt-btn" data-gt="later">${U('later')}</button><button type="button" class="gt-btn acc" data-gt="start">${U('start')}</button>`;
-    setText(fill(title), fill(U('invite')));
+    $('.gt-acts', root).innerHTML = `<button type="button" class="gt-never" data-gt="never">${U('never')}</button><button type="button" class="btn ghost sm" data-gt="later">${U('later')}</button><button type="button" class="btn sm" data-gt="start">${U('start')}</button>`;
+    setText(steps[0].title, U('invite'));
     const card = $('.gt-card', root); card.classList.remove('rev'); card.style.removeProperty('--x'); card.style.removeProperty('--y');
     pose('wave');
   }
 
   async function start(n = 0) {
     try { await load(); } catch { return; }
-    i = n; go(n);
+    hidden = []; i = n; go(n);
   }
 
   document.addEventListener('click', e => {
@@ -282,7 +284,11 @@
   // Resume after a page change, or offer the tour on the first visit
   (async () => {
     const st = saved();
-    if (st) { try { await load(); } catch { return; } i = st.i; go(st.i); return; }
+    if (st) {
+      try { await load(); } catch { return; }
+      if (st.tour === cfg.tour && st.v === cfg.version) { i = st.i; hidden = st.hidden || []; go(st.i, st.dir); return; }
+      save(null); // the view was switched halfway: the other view has its own tour
+    }
     if (AUTO && !sessionStorage.getItem(LATER) && !/\/admin\/(setup|login|invite)/.test(location.pathname)) {
       try { await load(); } catch { return; }
       await wait(700); invite();

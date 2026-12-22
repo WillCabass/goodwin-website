@@ -23,5 +23,6 @@ Settings → Brand overrides `--coral`, `--teal` and `--ink` through `src/lib/br
 8. **Confirmation.** Put `data-confirm="Question?"` on the form, button or link. Never `onclick="return confirm(…)"`. Messages go through `uiToast(text, isError)`.
 9. **Dark theme.** Colours come from variables, so a screen works in both themes. The choice (Light / Dark / Auto) is shared by the CMS and the CRM.
 10. **Phones.** Columns stack, wide tables scroll inside their own box, the page itself never scrolls sideways.
+11. **Guided tours.** Basic and Pro have their own tours in `src/lib/admin-tour.js`. A new or renamed menu section needs a step there; button and tab names go in as `[[Label]]`, so they follow the translations.
 
 `test/design-code.test.js` checks the parts of this list that a script can check.

@@ -1,11 +1,11 @@
-/* Guided tour with the animated mascot (public/js/admin-tour.js, steps in src/lib/admin-tour.js).
+/* Guided tours with the animated mascot (public/js/admin-tour.js, steps in src/lib/admin-tour.js).
    The mascot takes the CMS accent colour (--acc = Settings → Brand colour), so it fits any client brand. */
 .gt{position:fixed;inset:0;z-index:400;pointer-events:none;font-family:var(--f)}
 .gt[hidden]{display:none}
 .gt-block{position:absolute;inset:0;pointer-events:auto;background:transparent;transition:background .35s}
 .gt.dim .gt-block{background:rgba(10,14,16,.55)}
 .gt.invite .gt-block{display:none}
-.gt-hole{position:fixed;border-radius:12px;box-shadow:0 0 0 9999px rgba(10,14,16,.55);transition:top .45s cubic-bezier(.4,1.3,.5,1),left .45s cubic-bezier(.4,1.3,.5,1),width .45s cubic-bezier(.4,1.3,.5,1),height .45s cubic-bezier(.4,1.3,.5,1)}
+.gt-hole{position:fixed;border-radius:var(--r-s);box-shadow:0 0 0 9999px rgba(10,14,16,.55);transition:top .45s cubic-bezier(.4,1.3,.5,1),left .45s cubic-bezier(.4,1.3,.5,1),width .45s cubic-bezier(.4,1.3,.5,1),height .45s cubic-bezier(.4,1.3,.5,1)}
 .gt-hole::after{content:"";position:absolute;inset:-4px;border-radius:15px;border:2px solid var(--acc);animation:gt-ring 1.8s ease-out infinite}
 .gt-hole[data-big="1"]::after{animation:none;opacity:.8}
 @keyframes gt-ring{0%{transform:scale(1);opacity:.9}70%{transform:scale(1.06);opacity:0}100%{opacity:0}}
@@ -22,7 +22,7 @@
 @keyframes gt-in{from{opacity:0;transform:translateY(10px) scale(.96)}}
 @keyframes gt-pop{0%{opacity:0;transform:translateY(60px) scale(.7)}100%{opacity:1}}
 .gt-m{flex:none;width:96px;margin-bottom:-4px}
-.gt-b{position:relative;flex:1;min-width:0;background:var(--card);color:var(--txt);border-radius:16px;padding:16px 18px 12px;box-shadow:0 18px 50px rgba(0,0,0,.28),0 0 0 1px var(--line)}
+.gt-b{position:relative;flex:1;min-width:0;background:var(--card);color:var(--txt);border-radius:var(--r);padding:16px 18px 12px;box-shadow:var(--sh-pop),0 0 0 1px var(--line)}
 .gt-b::before{content:"";position:absolute;left:-7px;bottom:30px;width:14px;height:14px;background:var(--card);transform:rotate(45deg);box-shadow:-1px 1px 0 var(--line)}
 .gt-card.rev .gt-b::before{left:auto;right:-7px;box-shadow:1px -1px 0 var(--line)}
 .gt-t{display:block;font-size:16px;font-weight:700;color:var(--ink);padding-right:22px;line-height:1.3}
@@ -31,19 +31,15 @@
 .gt-x:hover{color:var(--ink);background:var(--line2)}
 .gt-f{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .gt-n{font-size:12px;color:var(--muted);white-space:nowrap}
-.gt-lang{display:inline-flex;gap:2px}
-.gt-lang button{border:0;background:none;font:600 12px var(--f);color:var(--muted2);cursor:pointer;padding:3px 5px;border-radius:5px}
-.gt-lang button.on{color:var(--ink);background:var(--line2)}
 .gt-acts{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
-.gt-btn{height:34px;padding:0 14px;border-radius:18px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:500 13px var(--f);cursor:pointer;white-space:nowrap}
-.gt-btn:hover{border-color:var(--muted2)}
-.gt-btn.acc{background:var(--acc);border-color:var(--acc);color:#fff}
-.gt-btn.acc:hover{background:var(--acc-d)}
-.gt-btn.ghost{border-color:transparent;color:var(--muted)}
-.gt-btn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.gt-never{border:0;background:none;padding:8px 4px;font:500 13px var(--f);color:var(--muted);cursor:pointer}
+.gt-never:hover{color:var(--ink);text-decoration:underline}
+.gt-off{visibility:hidden}
 .gt-bar{height:3px;background:var(--line2);border-radius:2px;margin-top:10px;overflow:hidden}
 .gt-bar i{display:block;height:100%;background:var(--acc);transition:width .4s}
-.gt.invite .gt-bar{display:none}
+.gt.invite :is(.gt-bar,.gt-n){display:none}
+.gt.invite .gt-acts{margin:0;width:100%;align-items:center}
+.gt.invite .gt-never{order:1;flex-basis:100%;text-align:right;padding:4px 2px 0}
 .gt.center .gt-card{width:min(520px,calc(100vw - 24px))}
 .gt.center .gt-m{width:120px}
 
@@ -97,7 +93,7 @@
 
 @media (max-width:700px){
   .gt-m{width:70px}.gt.center .gt-m{width:86px}
-  .gt-b{padding:14px 14px 10px}.gt-t{font-size:15px}.gt-p{font-size:13.5px}
+  .gt-b{padding:14px 14px 10px}.gt-t{font-size:15px}
   .gt.invite .gt-card{right:12px;bottom:76px}
 }
 @media (prefers-reduced-motion:reduce){

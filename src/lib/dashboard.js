@@ -63,7 +63,7 @@ function layout(sc) {
   const src = saved && Array.isArray(saved.order) ? saved : base;
   const order = [...src.order.filter(k => allowed.includes(k)), ...allowed.filter(k => !src.order.includes(k))];
   const hidden = (src.hidden || []).filter(k => allowed.includes(k));
-  return { order, hidden, lang: saved && saved.lang || (sc.uiLang === 'en' ? 'en' : 'ru'), custom: !!saved };
+  return { order, hidden, lang: saved && saved.lang || (!sc.uiLang || sc.uiLang === 'ru' ? 'ru' : 'en'), custom: !!saved };
 }
 function saveLayout(sc, { order, hidden, lang, reset }) {
   const key = 'dash_layout_' + sc.uid;
