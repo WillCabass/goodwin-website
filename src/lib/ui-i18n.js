@@ -5,6 +5,10 @@
 // string (text between tags + placeholder / title / aria-label / data-tip / alt) for its translation.
 // Listing/project texts are NOT touched: they have their own _ru/_th columns.
 //
+// Phrases with changing parts are one dictionary entry: "#" stands for any number, "{}" for any text
+// ("#% above average", "Prices in {}"). In the translation the values are put back in the same order;
+// "#1", "#2" / "{1}", "{2}" change the order. Word forms after a number: "# [лид|лида|лидов]".
+//
 // Dictionaries: src/locales/<lang>.json (shipped) + table ui_translations (AI or manual, wins).
 // Admin → Settings → Languages shows how much is translated and fills the rest with Claude in one click.
 const fs = require('fs');
@@ -54,10 +58,52 @@ function clear(lang, source) {
 // ---------- HTML translation ----------
 const SKIP = new Set(['script', 'style', 'textarea', 'pre', 'code', 'svg']);
 const ATTRS = /\s(placeholder|title|aria-label|data-tip|alt|data-confirm)="([^"]*)"/g;
+const NUM = /\d+(?:[.,\u00a0]\d+)*/g;
+const plural = (n, f) => { // Russian forms: 1 лид, 2 лида, 5 лидов
+  const v = Number(String(n).replace(/[,\u00a0]/g, ''));
+  if (!Number.isInteger(v)) return f[1] || f[0];
+  const a = v % 100, b = v % 10;
+  return a > 10 && a < 20 ? f[2] || f[1] : b === 1 ? f[0] : b > 1 && b < 5 ? f[1] : f[2] || f[1];
+};
+function putNumbers(dst, nums) {
+  let i = 0, last = nums[0];
+  return dst.replace(/#(\d?)|\[([^\[\]|]+(?:\|[^\[\]|]+)+)\]/g, (a, idx, forms) => {
+    if (forms) return plural(last, forms.split('|'));
+    last = nums[idx ? idx - 1 : i++] ?? '';
+    return last;
+  });
+}
+const patterns = new WeakMap(); // dictionary → compiled "{}" phrases, longest first
+function patternsOf(m) {
+  let p = patterns.get(m);
+  if (!p) {
+    p = [...m].filter(([k]) => k.includes('{}')).sort((a, b) => b[0].length - a[0].length).map(([k, v]) => {
+      const parts = k.split('{}');
+      return { start: parts[0], end: parts[parts.length - 1], re: new RegExp('^' + parts.map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/#/g, '(\\d+(?:[.,]\\d+)*)')).join('(.+?)') + '$', 'u'), kinds: k.match(/\{\}|#/g), dst: v };
+    });
+    patterns.set(m, p);
+  }
+  return p;
+}
 function lookup(m, raw) {
   const k = norm(raw);
   if (!k || !/\p{L}/u.test(k)) return null;
-  return m.get(k) || null;
+  const exact = m.get(k);
+  if (exact) return exact;
+  if (k.length > 400) return null;
+  const nums = k.match(NUM);
+  if (nums) { const t = m.get(k.replace(NUM, '#')); if (t) return putNumbers(t, nums); }
+  for (const p of patternsOf(m)) {
+    if (!k.startsWith(p.start) || !k.endsWith(p.end)) continue;
+    const r = k.match(p.re);
+    if (!r) continue;
+    const n = [], txt = [];
+    p.kinds.forEach((x, i) => (x === '#' ? n : txt).push(r[i + 1]));
+    let j = 0;
+    // numbers first: the inserted text may itself contain "#"
+    return putNumbers(p.dst, n).replace(/\{(\d?)\}/g, (a, idx) => { const v = txt[idx ? idx - 1 : j++] ?? ''; return m.get(v) || v; });
+  }
+  return null;
 }
 function translateHtml(html, lang) {
   if (!lang || lang === 'en' || typeof html !== 'string') return html;

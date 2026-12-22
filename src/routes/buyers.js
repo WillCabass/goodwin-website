@@ -7,6 +7,8 @@ const express = require('express');
 const { db, getSettings } = require('../db');
 const fx = require('../lib/fx');
 const alerts = require('../lib/alerts');
+const { tr } = require('../i18n');
+const { pageMeta } = require('../content/page-meta');
 
 const router = express.Router();
 
@@ -16,8 +18,8 @@ router.get('/tools', (req, res) => {
   const price = Math.max(0, parseInt(req.query.price, 10) || 0);
   const l = req.query.ref ? db.prepare(`SELECT ref, slug, title_en, title_ru, price_sale, price_rent, area_sqm FROM listings WHERE ref=? AND status != 'draft'`).get(String(req.query.ref)) : null;
   res.render('v2/tools', {
-    title: R ? 'Калькуляторы: ипотека, доходность аренды, конвертер валют' : 'Property calculators: mortgage, rental yield, currency converter',
-    metaDescription: R ? 'Рассчитайте ежемесячный платёж по ипотеке или рассрочке, доходность сдачи в аренду и цену объекта в рублях, долларах, евро и других валютах.' : 'Work out the monthly mortgage or instalment payment, the rental yield of a Pattaya property and its price in USD, EUR, GBP and other currencies.',
+    title: tr(res.locals.lang, 'Property calculators: mortgage, rental yield, currency converter', 'Калькуляторы: ипотека, доходность аренды, конвертер валют', 'เครื่องคำนวณอสังหาฯ: สินเชื่อ ผลตอบแทนค่าเช่า แปลงสกุลเงิน'),
+    metaDescription: pageMeta(res, 'tools'),
     rates: fx.rates(S), CUR_ALL: fx.ALL, fxUpdated: S.fx_updated_at,
     defaults: {
       price: price || (l && l.price_sale) || 5000000, rent: (l && l.price_rent) || 0, size: (l && l.area_sqm) || 35,
@@ -44,7 +46,7 @@ router.get('/property/:slug/pdf', async (req, res, next) => {
 
 function page(res, row, kind) {
   const R = res.locals.lang === 'ru';
-  res.render('v2/alert-status', { title: R ? 'Подписка на новые объекты' : 'Property alert', robots: 'noindex, nofollow', row, kind });
+  res.render('v2/alert-status', { title: tr(res.locals.lang, 'Property alert', 'Подписка на новые объекты', 'การแจ้งเตือนทรัพย์สิน'), robots: 'noindex, nofollow', row, kind });
 }
 router.get('/alerts/confirm/:token', async (req, res) => {
   const row = alerts.byToken(req.params.token);

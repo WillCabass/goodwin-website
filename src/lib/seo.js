@@ -10,10 +10,10 @@ const { db, getSettings } = require('../db');
 // Default templates. Each can be changed in Admin → SEO → Templates (settings key seo_tpl_<name>_<lang>).
 const TEMPLATES = {
   listing_title: {
-    en: '{title} — {ref}',
-    ru: '{title} — {ref}',
-    th: '{title} — {ref}',
-    help: '{title} {ref} {type} {deal} {beds} {area} {price} {size} {project}',
+    en: '{beds_type} {for_deal} in {area}, {project}, {price_short} — {ref}',
+    ru: '{deal_verb} {beds_type}, {area}, {project}, {price_short} — {ref}',
+    th: '{deal_verb}{beds_type} {area} {project} {price_short} — {ref}',
+    help: '{beds_type} {for_deal} {deal_verb} {area} {project} {price_short} {ref} {title} {type} {deal} {beds} {price} {size}',
   },
   listing_description: {
     en: '{type} for {deal} in {area}: {beds}, {size}, {price}. Ref {ref}. Photos, location and details from {company}, Pattaya.',
@@ -57,7 +57,7 @@ function fill(str, vars) {
   vars = { company: getSettings().company_name || '', ...vars };
   return String(str || '')
     .replace(/\{(\w+)\}/g, (m, k) => (vars[k] == null ? '' : String(vars[k])))
-    .replace(/\s+([,.:;])/g, '$1').replace(/([,:;])(\s*[,:;])+/g, '$1').replace(/[,:;]\s*\./g, '.').replace(/\(\s*\)/g, '')
+    .replace(/\s+([,.:;])/g, '$1').replace(/([,:;])(\s*[,:;])+/g, '$1').replace(/[,:;]\s*\./g, '.').replace(/[,:;]\s*([—–])/g, ' $1').replace(/\(\s*\)/g, '')
     .replace(/\s{2,}/g, ' ').replace(/^[\s,–—-]+|[\s,–—-]+$/g, '').trim();
 }
 
@@ -66,6 +66,41 @@ function plain(html, max = 160) {
   if (s.length <= max) return s;
   const cut = s.slice(0, max - 1);
   return cut.slice(0, Math.max(cut.lastIndexOf(' '), max - 20)).replace(/[,.;:\s]+$/, '') + '…';
+}
+
+// Placeholders of the listing title: "2-bedroom condo" + "for sale" + "in Jomtien", "Купить кондо, 2 спальни", "ขายคอนโด 2 ห้องนอน"
+const TYPE_ACC_RU = { condo: 'кондо', house: 'дом', villa: 'виллу с бассейном', townhouse: 'таунхаус', land: 'землю', commercial: 'коммерческую недвижимость' };
+function listingWords(l, lang) {
+  const rent = l.deal === 'rent', gone = l.status === 'sold' || l.status === 'rented', sold = l.status === 'sold';
+  const n = ['land', 'commercial'].includes(l.type) ? 0 : Number(l.bedrooms) || 0;
+  const studio = l.type === 'condo' && l.bedrooms === 0;
+  const type = require('../i18n').d('type', l.type, lang);
+  const price = Number(rent ? l.price_rent : l.price_sale) || 0;
+  const m = Math.round(price / 1e4) / 100; // 12.95
+  const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+  if (lang === 'ru') {
+    const beds = studio ? 'студия' : n ? `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'спальня' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'спальни' : 'спален'}` : '';
+    const noun = gone ? type.charAt(0).toLowerCase() + type.slice(1) : TYPE_ACC_RU[l.type] || type;
+    return {
+      beds, beds_type: noun + (beds ? ', ' + beds : ''),
+      for_deal: gone ? (sold ? 'продано' : 'сдано') : rent ? 'в аренду' : 'на продажу',
+      deal_verb: gone ? (sold ? 'Продано:' : 'Сдано:') : rent ? 'Снять' : 'Купить',
+      price_short: !price ? '' : rent ? `฿${price.toLocaleString('en-US')}/мес` : price >= 1e6 ? `฿${String(m).replace('.', ',')} млн` : `฿${price.toLocaleString('en-US')}`,
+    };
+  }
+  if (lang === 'th') return {
+    beds_type: type + (studio ? ' สตูดิโอ' : n ? ` ${n} ห้องนอน` : ''),
+    for_deal: gone ? (sold ? 'ขายแล้ว' : 'เช่าแล้ว') : rent ? 'ให้เช่า' : 'ขาย',
+    deal_verb: gone ? (sold ? 'ขายแล้ว: ' : 'เช่าแล้ว: ') : rent ? 'ให้เช่า' : 'ขาย',
+    price_short: !price ? '' : rent ? `฿${price.toLocaleString('en-US')}/เดือน` : price >= 1e6 ? `฿${m} ล้าน` : `฿${price.toLocaleString('en-US')}`,
+  };
+  const noun = type.toLowerCase();
+  return {
+    beds_type: cap(studio ? 'studio ' + noun : n ? `${n}-bedroom ${noun}` : l.type === 'commercial' ? 'commercial property' : noun),
+    for_deal: gone ? (sold ? 'sold' : 'rented out') : rent ? 'for rent' : 'for sale',
+    deal_verb: gone ? (sold ? 'Sold:' : 'Rented out:') : rent ? 'Rent' : 'Buy',
+    price_short: !price ? '' : rent ? `฿${price.toLocaleString('en-US')}/mo` : price >= 1e6 ? `฿${m}M` : `฿${price.toLocaleString('en-US')}`,
+  };
 }
 
 // ---------- per-URL overrides ----------
@@ -151,4 +186,4 @@ function organization(settings, baseUrl) {
   };
 }
 
-module.exports = { PAGE_FIELDS, upsertPageOverride, TEMPLATES, template, fill, plain, normPath, splitLang, getOverride, ROBOTS, hasFilterParams, ldScript, breadcrumbs, organization };
+module.exports = { listingWords, PAGE_FIELDS, upsertPageOverride, TEMPLATES, template, fill, plain, normPath, splitLang, getOverride, ROBOTS, hasFilterParams, ldScript, breadcrumbs, organization };

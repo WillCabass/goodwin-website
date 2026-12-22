@@ -141,4 +141,30 @@ function thaiOnce() {
   invalidate();
 }
 
-module.exports = { middleware, save, remove, moved, importCsv, exportCsv, seedOnce, thaiOnce, resolve, invalidate, normTarget };
+// Old blog articles used to land on the home page → closest section of the new site, in EN / RU / TH (once).
+// Rows the client already pointed somewhere else are left alone.
+function articlesOnce() {
+  if (getSettings().redirects_articles_v1 === '1') return;
+  const { ARTICLES, FOLDERS, targetFor } = require('../content/article-redirects');
+  const get = db.prepare('SELECT to_path FROM redirects WHERE from_path=?');
+  let n = 0;
+  db.transaction(() => {
+    for (const [lang, folders] of Object.entries(FOLDERS)) for (const folder of folders) {
+      const prefix = lang === 'en' ? '' : '/' + lang;
+      const known = Object.keys(ARTICLES).map(slug => folder + (slug ? '/' + slug : ''));
+      const stored = db.prepare('SELECT from_path FROM redirects WHERE from_path LIKE ?').all(folder + '/%').map(r => r.from_path);
+      for (const from of new Set([...known, ...stored])) {
+        const cur = get.get(from);
+        if (cur && !['/', '/ru', '/th'].includes(cur.to_path)) continue;
+        db.prepare(`INSERT INTO redirects (from_path, to_path, code, note) VALUES (?,?,301,'realgoodwin.com: blog')
+          ON CONFLICT(from_path) DO UPDATE SET to_path=excluded.to_path, note=excluded.note`).run(from, prefix + targetFor(from));
+        n++;
+      }
+    }
+  })();
+  if (n) console.log(`redirects: ${n} old blog URLs now point to matching sections`);
+  setSetting('redirects_articles_v1', '1');
+  invalidate();
+}
+
+module.exports = { articlesOnce, middleware, save, remove, moved, importCsv, exportCsv, seedOnce, thaiOnce, resolve, invalidate, normTarget };
