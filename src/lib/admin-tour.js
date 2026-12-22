@@ -45,9 +45,6 @@ const STEPS = [
   { id: 'catalog', nav: 'projects', target: '.sb a[data-k="projects"], .sb a[data-k="areas"]', pose: 'point', text: {
     en: ['Projects and areas', 'Projects are buildings and villages; areas are districts. Each one gets its own page on the site with all its listings, so they bring search traffic too.'],
     ru: ['Проекты и районы', 'Проекты — это кондоминиумы и посёлки, районы — части города. У каждого своя страница на сайте со всеми объектами, они тоже приводят трафик из поиска.'] } },
-  { id: 'seo', nav: 'seo', target: '.sb a[data-k="seo"]', pose: 'think', text: {
-    en: ['SEO', 'Titles, descriptions, redirects from the old site, Google Search Console and an audit that lists what to fix. Everything is editable without a programmer.'],
-    ru: ['SEO', 'Заголовки, описания, редиректы со старого сайта, Google Search Console и аудит со списком того, что поправить. Всё меняется без программиста.'] } },
   { id: 'crm', path: '/admin/leads', nav: 'leads', target: '[data-crm], .kanban', pose: 'point', text: {
     en: ['CRM: every lead in one place', 'Requests from the site, the AI bot, calls and messengers land here with their source and ad campaign. Drag a card between columns as the deal moves: New → Contacted → Viewing → Won.'],
     ru: ['CRM: все заявки в одном месте', 'Заявки с сайта, от AI-бота, звонки и мессенджеры падают сюда вместе с источником и рекламной кампанией. Перетаскивайте карточку по колонкам по ходу сделки: New → Contacted → Viewing → Won.'] } },
@@ -67,11 +64,14 @@ const STEPS = [
     en: ['Analytics', 'Connect Google Analytics, Meta Pixel and Yandex Metrica in a few clicks, without touching code.'],
     ru: ['Аналитика', 'Google Analytics, Meta Pixel и Яндекс Метрика подключаются в пару кликов, без кода.'] } },
   { id: 'marketing', path: '/admin/marketing', nav: 'marketing', target: 'main.pg .phd, main.pg h1', pose: 'cheer', text: {
-    en: ['Marketing', 'New listings post themselves to Telegram, Facebook, Instagram and LINE. Feeds for Meta and Google ads and for property portals update on their own.'],
-    ru: ['Маркетинг', 'Новые объекты сами публикуются в Telegram, Facebook, Instagram и LINE. Фиды для рекламы Meta и Google и для порталов недвижимости обновляются сами.'] } },
+    en: ['Auto posting', 'New listings post themselves to Telegram, Facebook, Instagram and LINE. Feeds for Meta and Google ads and for property portals update on their own.'],
+    ru: ['Автопостинг', 'Новые объекты сами публикуются в Telegram, Facebook, Instagram и LINE. Фиды для рекламы Meta и Google и для порталов недвижимости обновляются сами.'] } },
   { id: 'ai', path: '/admin/ai', nav: 'ai', target: 'main.pg .phd, main.pg h1', pose: 'think', text: {
     en: ['AI', 'One place for all AI settings: the chat assistant for site visitors, your copilot in the CMS, bulk texts and translations. Add a Claude key once and everything switches on.'],
     ru: ['AI', 'Все настройки AI в одном месте: чат-помощник для посетителей сайта, ваш помощник в CMS, массовые тексты и переводы. Добавьте ключ Claude один раз — и всё включится.'] } },
+  { id: 'seo', nav: 'seo', target: '.sb a[data-k="seo"]', pose: 'think', text: {
+    en: ['SEO', 'Titles, descriptions, redirects from the old site, Google Search Console and an audit that lists what to fix. Everything is editable without a programmer.'],
+    ru: ['SEO', 'Заголовки, описания, редиректы со старого сайта, Google Search Console и аудит со списком того, что поправить. Всё меняется без программиста.'] } },
   { id: 'integrations', path: '/admin/integrations', nav: 'integrations', target: '.in-grid, main.pg .phd', pose: 'point', text: {
     en: ['Integrations', 'Kommo, Google Sheets, a viewings calendar, team chat alerts, Canva and more. Each card says in plain words what it does and how to switch it on.'],
     ru: ['Интеграции', 'Kommo, Google Таблицы, календарь показов, уведомления в чат команды, Canva и другое. На каждой карточке простыми словами: что делает и как включить.'] } },

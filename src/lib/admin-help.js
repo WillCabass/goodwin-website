@@ -203,7 +203,7 @@ module.exports = {
       'For an agent, connect their own chat with “For agent”: they get only their leads.',
       'Press Test next to a chat to check it.',
     ],
-    tips: ['The same bot also sends new listings to buyers (Buyers) and can post to your channel (Marketing), so one bot is enough.'],
+    tips: ['The same bot also sends new listings to buyers (Buyers) and can post to your channel (Auto posting), so one bot is enough.'],
   },
   'admin/crm-integrations': {
     title: 'Connect your CRM',
@@ -361,7 +361,7 @@ module.exports = {
     steps: [
       'Every card is one outside service your website can work with. A green dot means it already works.',
       'Press a card to open its page. Each page has step-by-step instructions, usually 3–5 minutes of work.',
-      'Cards marked “New” are set up right here. Other cards open the section where that service lives (CRM, Analytics, SEO, AI, Marketing).',
+      'Cards marked “New” are set up right here. Other cards open the section where that service lives (CRM, Analytics, SEO, AI, Auto posting).',
       'Start with the alerts about new leads, the viewings calendar and Canva: they help agents every day.',
     ],
     tips: ['Agents see only the cards they can use themselves: the calendar and Canva.'],

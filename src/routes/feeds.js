@@ -22,7 +22,7 @@ router.get('/media/og/:kind/:file', async (req, res, next) => {
 // ---------- feeds: /feeds/<key>/... ----------
 router.use('/feeds/:key', (req, res, next) => {
   const key = getSettings().feeds_key;
-  if (!key || req.params.key !== key) return res.status(404).type('text/plain').send('Feed not found. Copy the current link from Admin → Marketing → Ad feeds.');
+  if (!key || req.params.key !== key) return res.status(404).type('text/plain').send('Feed not found. Copy the current link from Admin → Auto posting → Ad feeds.');
   res.set({ 'X-Robots-Tag': 'noindex', 'Cache-Control': 'public, max-age=900' });
   next();
 });
@@ -34,7 +34,7 @@ router.get('/feeds/:key/portal/:name.xml', (req, res, next) => {
   const M = require('../lib/marketing');
   const p = M.config().portals[req.params.name];
   if (!p) return next();
-  if (!p.on) return res.status(404).type('text/plain').send('This portal feed is switched off in Admin → Marketing → Portals.');
+  if (!p.on) return res.status(404).type('text/plain').send('This portal feed is switched off in Admin → Auto posting → Portals.');
   res.type('application/xml').send(feeds.portalXml(req, req.params.name));
 });
 
