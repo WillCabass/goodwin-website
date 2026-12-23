@@ -331,7 +331,7 @@ async function interactions(page, vp, report) {
       try {
         await page.fill('input[name=email]', ADMIN_EMAIL);
         await page.fill('input[name=password]', ADMIN_PASS);
-        await Promise.all([page.waitForNavigation({ timeout: 15000 }), page.click('button[type=submit], form button')]);
+        await Promise.all([page.waitForNavigation({ timeout: 15000 }), page.click('form[action="/admin/login"] button[type=submit]')]);
         for (const [name, url, auth] of ADMIN_PAGES) if (auth) await auditPage(page, name, url, vp, report);
       } catch (e) { report.push({ page: 'admin', url: '/admin/login', viewport: vp.name, status: 0, issues: [{ type: 'admin', severity: 'low', msg: 'Admin login skipped: ' + e.message.split('\n')[0] }], shot: null }); }
     }
